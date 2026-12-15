@@ -31,7 +31,8 @@ jobs:
         run: |
           echo "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx -y firebase-tools@latest deploy --only firestore:rules --project annivgrinder --non-interactive
+          npm install --no-save --silent google-auth-library@9
+          node scripts/deploy-rules.mjs
           rm -f "$RUNNER_TEMP/sa.json"
 
   site:
