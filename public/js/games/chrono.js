@@ -2,10 +2,12 @@ import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { CHRONO } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const CFG = { 1: { checks: 4, detail: true }, 2: { checks: 3, detail: true }, 3: { checks: 3, detail: false }, 4: { checks: 2, detail: false } };
 
 export default {
+  cfg: CFG,
   id: "chrono",
   name: "Reconstitution",
   icon: "pellicule",
@@ -14,7 +16,7 @@ export default {
   titles: ["Reconstitution"],
   perso: (opts) => CHRONO[opts.set],
   brief(level, opts) {
-    const c = CFG[level];
+    const c = tuned(CFG, level, opts);
     return {
       title: CHRONO[opts.set]?.title,
       story: "Les photos de l'enquête sont tombées par terre. Remettez les événements dans l'ordre chronologique : le plus ancien en haut.",
@@ -26,7 +28,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const set = CHRONO[g.opts.set];
     if (!set) { board.append(h("div", { class: "g-msg bad" }, "Reconstitution introuvable.")); return; }
     const saved = g.state.load();

@@ -1,5 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { goal: 12, time: 45000, errors: 3, colors: 4, swap: 0 },
@@ -10,13 +11,14 @@ const CFG = {
 const COLS = [["ROUGE", "#b3261e"], ["BLEU", "#1f4f8f"], ["VERT", "#2f6b3a"], ["JAUNE", "#c99a12"], ["VIOLET", "#5b3570"]];
 
 export default {
+  cfg: CFG,
   id: "polygraphe",
   name: "Détecteur de mensonges",
   icon: "polygraphe",
   cat: "Concentration",
   titles: ["Le polygraphe", "L'aiguille qui s'affole", "Vérité ou mensonge", "Le grand déballage"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Branchée au polygraphe, vous devez rester parfaitement concentrée. Les mots mentent, les couleurs disent la vérité.",
       rules: [
@@ -27,7 +29,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const cols = COLS.slice(0, c.colors);
     let good = 0, bad = 0, ended = false, answer = -1;
     // tracé du polygraphe

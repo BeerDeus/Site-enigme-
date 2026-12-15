@@ -1,6 +1,7 @@
 import { h, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { buttons: 4, goal: 5, speed: 650, lives: 2 },
@@ -15,13 +16,14 @@ const COLORS = [
 const ICONS = ["empreinte", "cle", "oeil", "cadenas", "loupe", "horloge"];
 
 export default {
+  cfg: CFG,
   id: "sequence",
   name: "Code d'alarme",
   icon: "clavier",
   cat: "Mémoire",
   titles: ["Le boîtier d'alarme", "Le digicode de la galerie", "Le système Vauban", "L'alarme du musée"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Le gardien a composé le code d'alarme devant vous. Reproduisez la séquence lumineuse… elle s'allonge à chaque fois.",
       rules: [
@@ -31,7 +33,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const seq = [];
     let pos = 0, accepting = false, lives = c.lives, alive = true, ended = false;
     const pad = h("div", { class: "seq-pad", style: { gridTemplateColumns: c.buttons === 6 ? "1fr 1fr 1fr" : "1fr 1fr" } });

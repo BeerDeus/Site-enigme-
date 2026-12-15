@@ -3,8 +3,9 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { typewrite } from "../fx.js";
 import { ENIGMES } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
-const HINT_AFTER = { 1: 30000, 2: 60000, 3: 90000, 4: 120000 };
+const CFG = { 1: { hint: 30000 }, 2: { hint: 60000 }, 3: { hint: 90000 }, 4: { hint: 120000 } };
 
 function lev(a, b) {
   const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -23,6 +24,7 @@ export function checkAnswer(input, answers) {
 }
 
 export default {
+  cfg: CFG,
   id: "enigme",
   name: "L'énigme",
   icon: "question",
@@ -38,7 +40,7 @@ export default {
       rules: [
         "Une seule réponse par essai : réfléchissez bien avant de la soumettre.",
         "Majuscules et accents ne comptent pas.",
-        e?.hint ? `Un indice se débloque après ${HINT_AFTER[level] / 1000} secondes.` : null,
+        e?.hint ? `Un indice se débloque après ${tuned(CFG, level, opts).hint / 1000} secondes.` : null,
       ].filter(Boolean),
     };
   },
@@ -64,7 +66,7 @@ export default {
 
     let hintTimer;
     if (e.hint) {
-      const wait = HINT_AFTER[g.level] || 60000;
+      const wait = tuned(CFG, g.level, g.opts).hint || 60000;
       const showHint = () => {
         hintBox.innerHTML = "";
         hintBox.append(h("div", { class: "paper fade-in", style: { padding: "12px 16px", transform: "rotate(1deg)", background: "#fff8c8" } }, h("span", { class: "hand" }, "Indice : " + e.hint)));

@@ -3,6 +3,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { words: 3, lens: [5], time: 120000 },
@@ -12,13 +13,14 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "anagramme",
   name: "Lettres anonymes",
   icon: "lettres",
   cat: "Lettres",
   titles: ["La lettre anonyme", "Le corbeau", "Les coupures de journaux", "Le message du corbeau"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Le corbeau a découpé ses mots dans les journaux et mélangé les lettres. Remettez-les dans l'ordre pour lire son message.",
       rules: [
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const pool = c.lens.flatMap((n) => wordsOfLength(n, MOTS_PERSO));
     const words = [...new Set(g.rng.shuffle(pool))];
     let wi = 0, done = 0, word = "", letters = [], placed = [], ended = false;

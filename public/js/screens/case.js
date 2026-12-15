@@ -1,7 +1,7 @@
 import { h, today, frDate, euros, makeRng, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { typewrite, confetti, coinsTo, countUp, toast } from "../fx.js";
+import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
 import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
@@ -193,7 +193,7 @@ async function play(root, c, { resume, sandbox }) {
     done: (win, score) => finish(win, score),
   };
 
-  abandon.onclick = () => { if (confirm("Abandonner ? L'essai sera compté comme raté.")) finish(false, "abandon"); };
+  abandon.onclick = async () => { if (await confirmBox("L'essai sera compté comme raté.", { title: "Abandonner l'affaire ?", ok: "Abandonner", cancel: "Continuer", danger: true })) finish(false, "abandon"); };
   ctx.abort = () => finish(false, "abandon");
 
   async function finish(win, score) {

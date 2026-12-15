@@ -1,6 +1,7 @@
 import { h, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { cols: 3, rows: 3, objects: 6, show: 10000, questions: 3, need: 3 },
@@ -12,13 +13,14 @@ const COLORS = { rouge: "#b3261e", bleu: "#1f3a5f", vert: "#2f6b3a", doré: "#b9
 const ITEMS = { loupe: "loupe", cle: "clé", cadenas: "cadenas", horloge: "horloge", enveloppe: "enveloppe", lampe: "lampe", plume: "plume", appareil: "appareil photo", coeur: "cœur", piece: "pièce", sablier: "sablier", tampon: "tampon" };
 
 export default {
+  cfg: CFG,
   id: "temoin",
   name: "Le témoin",
   icon: "oeil",
   cat: "Observation",
   titles: ["La photo du crime", "Le bureau fouillé", "La vitrine brisée", "La scène figée"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Une photo de la scène de crime ne vous sera montrée qu'une seule fois. Ensuite, l'inspecteur vous interroge. Soyez un témoin parfait.",
       rules: [
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const R = g.rng;
     const cells = c.cols * c.rows;
     const positions = R.sample([...Array(cells).keys()], c.objects);

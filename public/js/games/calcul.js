@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { goal: 10, time: 75000, ops: ["+", "-"], max: 30 },
@@ -10,13 +11,14 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "calcul",
   name: "Comptabilité suspecte",
   icon: "registre",
   cat: "Calcul",
   titles: ["Le registre trafiqué", "Les comptes du casino", "La caisse noire", "Le blanchisseur"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Le registre du suspect est truffé de calculs. Vérifiez chaque ligne de tête : les chiffres ne mentent jamais.",
       rules: [
@@ -27,7 +29,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     let good = 0, input = "", answer = 0, ended = false;
     const R = g.rng;
     const line = h("div", { class: "g-big", style: { fontSize: "44px", minHeight: "60px" } });

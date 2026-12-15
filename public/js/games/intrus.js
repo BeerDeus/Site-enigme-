@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { cols: 4, rows: 4, rounds: 5, time: 60000, mode: ["icon"] },
@@ -12,13 +13,14 @@ const PAIRS = [["loupe", "cible"], ["cadenas", "coffre"], ["cle", "crochet"], ["
 const ASYM = ["cle", "crochet", "plume", "eclair", "pas", "loupe", "lampe", "empreinte", "sablier"];
 
 export default {
+  cfg: CFG,
   id: "intrus",
   name: "L'intrus",
   icon: "intrus",
   cat: "Observation",
   titles: ["Le faussaire", "La fausse pièce", "Le sosie", "La contrefaçon parfaite"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Un faussaire a glissé une contrefaçon dans chaque lot de preuves. Trouvez-la avant qu'elle ne disparaisse dans les archives.",
       rules: [
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     let round = 0, ended = false;
     const grid = h("div", { class: "g-card grid", style: { gridTemplateColumns: `repeat(${c.cols}, 1fr)`, gap: "4px", padding: "12px", maxWidth: "420px", margin: "0 auto" } });
     board.append(grid);

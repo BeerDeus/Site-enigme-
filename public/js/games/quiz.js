@@ -1,10 +1,12 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { QUIZ } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const CFG = { 1: { per: 25000, miss: 1 }, 2: { per: 20000, miss: 1 }, 3: { per: 15000, miss: 1 }, 4: { per: 12000, miss: 0 } };
 
 export default {
+  cfg: CFG,
   id: "quiz",
   name: "Interrogatoire",
   icon: "lampe",
@@ -12,7 +14,7 @@ export default {
   titles: ["Interrogatoire"],
   perso: (opts) => QUIZ[opts.set],
   brief(level, opts) {
-    const c = CFG[level];
+    const c = tuned(CFG, level, opts);
     const set = QUIZ[opts.set];
     const n = set?.questions.length || 5;
     return {
@@ -25,7 +27,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const set = QUIZ[g.opts.set];
     if (!set) { board.append(h("div", { class: "g-msg bad" }, "Questionnaire introuvable.")); return; }
     const qs = set.questions;

@@ -3,6 +3,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--.." };
@@ -16,14 +17,15 @@ const CFG = {
 const caesar = (s, k) => s.replace(/[A-Z]/g, (ch) => A[(A.indexOf(ch) + k + 26) % 26]);
 
 export default {
+  cfg: CFG,
   id: "chiffre",
   name: "Message chiffré",
   icon: "roue",
   cat: "Décryptage",
   resumable: true,
   titles: ["Le télégramme codé", "La carte postale chiffrée", "Les signaux du phare", "Le code du 8"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     const rules = {
       caesar: [
         "Un message a été chiffré par décalage (code de César).",
@@ -37,7 +39,7 @@ export default {
     return { story: "Une transmission interceptée. Le Commissariat compte sur vous pour la décrypter.", rules };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const word = g.rng.pick(wordsOfLength(c.len, MOTS_PERSO));
     let ended = false;
 

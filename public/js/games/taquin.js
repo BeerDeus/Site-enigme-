@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { PHOTOS } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { n: 3, time: 300000, shuffle: 60 },
@@ -34,14 +35,15 @@ function generatedArt(rng) {
 }
 
 export default {
+  cfg: CFG,
   id: "taquin",
   name: "La photo déchirée",
   icon: "puzzle",
   cat: "Logique",
   resumable: true,
   titles: ["La photo déchirée", "Le cliché compromettant", "Le portrait en morceaux", "Le négatif volé"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Le suspect a déchiqueté une photo… mais les morceaux sont restés dans leur cadre. Reconstituez-la en faisant glisser les pièces.",
       rules: [
@@ -52,7 +54,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const N = c.n, total = N * N;
     const photos = PHOTOS.filter(Boolean);
     const set = g.opts.set ?? 0;

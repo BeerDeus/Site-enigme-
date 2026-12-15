@@ -2,6 +2,7 @@ import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { len: 5, tries: 7 },
@@ -11,6 +12,7 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "motmystere",
   name: "Le mot de passe",
   icon: "lettres",
@@ -18,7 +20,7 @@ export default {
   resumable: true,
   titles: ["Le mot de passe", "Le nom de code", "Le mot interdit", "Le sésame"],
   brief(level, opts) {
-    const c = CFG[level];
+    const c = tuned(CFG, level, opts);
     const len = opts?.word ? opts.word.length : c.len;
     return {
       story: "L'ordinateur du suspect est protégé par un mot de passe. À chaque essai, le système vous trahit un peu plus.",
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const word = (g.opts.word || g.rng.pick(wordsOfLength(c.len, MOTS_PERSO))).toUpperCase();
     const L = word.length, tries = g.opts.tries || c.tries;
     const saved = g.state.load() || { rows: [] };

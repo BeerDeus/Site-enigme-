@@ -1,6 +1,8 @@
 import { h, today, realToday, frDateShort, euros } from "../util.js";
 import { icon } from "../icons.js";
-import { toast } from "../fx.js";
+import { toast, modal, confirmBox } from "../fx.js";
+import { tuneMeta } from "../games/tune.js";
+import { applyTuning } from "../schedule.js";
 import { BASE_POT, LEVEL_NAMES } from "../config.js";
 import { GAMES } from "../games/index.js";
 import { ctx, caseInfo, stats, SCHEDULE } from "../logic.js";
@@ -47,7 +49,7 @@ export function renderAdmin(root) {
   };
   const adjList = h("div", { class: "mt" }, S.adjustments.length ? S.adjustments.map((a) => {
     const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Suppr.");
-    del.onclick = async () => { if (confirm("Supprimer ?")) await admin.removeAdjustment(a.id); };
+    del.onclick = async () => { if (await confirmBox(`« ${a.label} » (${euros(a.amount)})`, { title: "Supprimer l'ajustement ?", ok: "Supprimer", danger: true })) await admin.removeAdjustment(a.id); };
     return h("div", { class: "row small", style: { borderBottom: "1px dashed rgba(0,0,0,.2)", padding: "4px 0" } }, h("span", {}, a.label), h("b", { style: { flex: "0 0 auto" } }, (a.amount > 0 ? "+" : "") + euros(a.amount)), del);
   }) : h("div", { class: "small muted" }, "Aucun ajustement."));
   root.append(h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Bonus / malus manuels"), h("div", { class: "row" }, amt, lbl, add), adjList));
@@ -80,11 +82,12 @@ export function renderAdmin(root) {
       ? h("span", {}, h("span", { class: "tag " + (p.success ? "ok" : "ko") }, p.success ? euros(p.gain) : "×"), ` ${p.attempts} ess.${p.open ? " (en cours)" : ""}${p.late ? " · retard" : ""}`)
       : h("span", { class: "muted" }, x.locked ? "—" : "à faire");
     const test = h("a", { class: "link-btn", href: `#/affaire/${c.day}` }, "Tester");
-    const menu = h("button", { class: "link-btn" }, "…");
+    const tunedTag = c.opts.tune ? h("span", { class: "tag todo", style: { marginLeft: "4px", background: "#2f5d8a" } }, "réglé") : null;
+    const menu = h("button", { class: "link-btn" }, "Gérer");
     menu.onclick = () => actions(c, x);
     table.append(h("tr", { class: c.day === now ? "today-row" : "" },
       h("td", {}, c.n), h("td", {}, frDateShort(c.day)),
-      h("td", {}, g.name, g.perso?.(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : null),
+      h("td", {}, g.name, g.perso?.(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : null, tunedTag),
       h("td", { title: LEVEL_NAMES[c.level] }, `${c.level} · ${euros(c.reward)}`),
       h("td", {}, state), h("td", {}, test, menu)));
   });
@@ -105,13 +108,98 @@ function kv(k, v) {
 }
 
 async function actions(c, x) {
-  const choice = prompt(`Affaire n°${c.n} (${c.day})\n1 = Réinitialiser (efface essais)\n2 = Marquer résolue (prime pleine ${c.reward} €)\n3 = Fixer un nombre d'essais`, "");
+  const g = GAMES[c.game];
+  const choice = await modal({
+    title: `Affaire n°${c.n} · ${frDateShort(c.day)}`,
+    text: `${g.name} · niveau ${c.level} (${LEVEL_NAMES[c.level]}) · prime ${euros(c.reward)}`,
+    dismiss: null,
+    body: (close) => h("div", { class: "modal-menu" },
+      ...[
+        g.cfg ? ["tune", "Réglages du jeu (durées, difficulté…)", "engrenage", "ink"] : null,
+        ["test", "Tester l'affaire", "loupe", "ink"],
+        ["win", `Marquer résolue (prime pleine ${euros(c.reward)})`, "check", "dark"],
+        ["tries", "Fixer le nombre d'essais", "registre", "dark"],
+        ["reset", "Réinitialiser la progression", "rafraichir", ""],
+      ].filter(Boolean).map(([v, label, ico, kind]) => {
+        const b = h("button", { class: "btn small " + kind }, icon(ico), label);
+        b.onclick = () => close(v);
+        return b;
+      })),
+    actions: [{ label: "Fermer", value: null, kind: "ghost" }],
+  });
   try {
-    if (choice === "1") { if (confirm("Effacer la progression de cette affaire ?")) { await admin.reset(c.day); toast("Réinitialisée"); } }
-    else if (choice === "2") { await admin.set(c.day, { attempts: Math.max(1, x.attempts), open: false, success: true, gain: c.reward, late: false, score: "validé par l'admin" }); toast("Marquée résolue"); }
-    else if (choice === "3") {
-      const n = parseInt(prompt("Nombre d'essais déjà utilisés :", x.attempts), 10);
-      if (!isNaN(n)) { await admin.set(c.day, { attempts: n, open: false, success: x.won, gain: x.prog?.gain || 0, late: !!x.prog?.late, score: x.prog?.score || "" }); toast("Mis à jour"); }
+    if (choice === "tune") await tuneCase(c);
+    else if (choice === "test") location.hash = `#/affaire/${c.day}`;
+    else if (choice === "reset") {
+      if (await confirmBox("Les essais et la prime de cette affaire seront effacés.", { title: "Réinitialiser ?", ok: "Réinitialiser", danger: true })) { await admin.reset(c.day); toast("Réinitialisée"); }
+    } else if (choice === "win") {
+      await admin.set(c.day, { attempts: Math.max(1, x.attempts), open: false, success: true, gain: c.reward, late: false, score: "validé par l'admin" }); toast("Marquée résolue");
+    } else if (choice === "tries") {
+      const inp = h("input", { class: "field", type: "number", min: 0, max: 99, value: x.attempts, style: { fontSize: "18px", marginTop: "8px" } });
+      const n = await modal({
+        title: "Nombre d'essais utilisés", body: inp, dismiss: null,
+        actions: [{ label: "Annuler", value: null, kind: "ghost" }, { label: "Valider", kind: "ink", validate: () => { const v = parseInt(inp.value, 10); return isNaN(v) || v < 0 ? (toast("Nombre invalide"), false) : v; } }],
+      });
+      if (n != null) { await admin.set(c.day, { attempts: n, open: false, success: x.won, gain: x.prog?.gain || 0, late: !!x.prog?.late, score: x.prog?.score || "" }); toast("Mis à jour"); }
     }
   } catch (e) { toast("Erreur : " + (e.code || e.message)); }
+}
+
+// Réglages fins d'une affaire : valeurs du niveau modifiables une à une
+async function tuneCase(c) {
+  const g = GAMES[c.game];
+  const base = g.cfg[c.level];
+  const cur = { ...(ctx.tuning?.[c.day] || {}) };
+  const rows = [];
+  const grid = h("div", { class: "tune-grid" });
+  for (const [key, def] of Object.entries(base)) {
+    if (typeof def !== "number" && typeof def !== "boolean") continue;
+    const m = tuneMeta(c.game, key);
+    const scale = m.s || 1;
+    const show = (v) => (typeof v === "boolean" ? (v ? "oui" : "non") : +(v / scale).toFixed(2) + (m.unit ? " " + m.unit : ""));
+    const row = h("label", { class: "tune-row" });
+    let inp;
+    if (typeof def === "boolean") {
+      inp = h("input", { type: "checkbox" }); inp.checked = key in cur ? cur[key] : def;
+    } else {
+      inp = h("input", { class: "field", type: "number", inputmode: "decimal", step: m.step ?? 1, min: m.min, max: m.max });
+      inp.value = +((key in cur ? cur[key] : def) / scale).toFixed(2);
+    }
+    const mark = () => row.classList.toggle("changed", read() !== undefined);
+    const read = () => {
+      if (typeof def === "boolean") return inp.checked === def ? undefined : inp.checked;
+      const v = parseFloat(String(inp.value).replace(",", "."));
+      if (isNaN(v)) return undefined;
+      const val = Math.round(v * scale * 100) / 100;
+      return val === def ? undefined : val;
+    };
+    inp.addEventListener("input", mark); inp.addEventListener("change", mark);
+    row.append(h("span", {}, h("b", {}, m.label + (m.unit ? ` (${m.unit})` : "")), h("span", { class: "def" }, `par défaut : ${show(def)}`)), inp);
+    grid.append(row); rows.push({ key, read, inp, def, scale, m }); mark();
+  }
+  const resetBtn = h("button", { class: "link-btn" }, "Tout remettre par défaut");
+  resetBtn.onclick = () => rows.forEach((r) => { if (typeof r.def === "boolean") r.inp.checked = r.def; else r.inp.value = +(r.def / r.scale).toFixed(2); r.inp.dispatchEvent(new Event("input")); });
+  const res = await modal({
+    title: `Réglages · ${g.name}`,
+    text: `Affaire n°${c.n} du ${frDateShort(c.day)} · base : niveau ${c.level} (${LEVEL_NAMES[c.level]}). Seules les valeurs modifiées sont enregistrées (en rouge). La prime ne change pas.`,
+    body: h("div", {}, grid, h("div", { class: "mt", style: { textAlign: "right" } }, resetBtn)),
+    dismiss: null,
+    actions: [{ label: "Annuler", value: null, kind: "ghost" }, { label: "Enregistrer", kind: "ink", validate: () => {
+      const out = {};
+      for (const r of rows) {
+        const v = r.read();
+        if (v === undefined) continue;
+        if (typeof v === "number" && ((r.m.min != null && v / r.scale < r.m.min) || (r.m.max != null && v / r.scale > r.m.max))) { toast(`${r.m.label} : entre ${r.m.min} et ${r.m.max}`); return false; }
+        out[r.key] = v;
+      }
+      return out;
+    } }],
+  });
+  if (!res) return;
+  const days = { ...(ctx.tuning || {}) };
+  if (Object.keys(res).length) days[c.day] = res; else delete days[c.day];
+  await backend.admin.saveTuning(days);
+  ctx.tuning = days; applyTuning(days);
+  toast(Object.keys(res).length ? "Réglages enregistrés" : "Réglages par défaut rétablis");
+  ctx.rerender?.();
 }

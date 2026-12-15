@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { pairs: 6, cols: 3, time: 90000, moves: 0 },
@@ -11,13 +12,14 @@ const CFG = {
 const POOL = ["loupe", "empreinte", "cadenas", "cle", "oeil", "horloge", "sablier", "piece", "tampon", "roue", "puzzle", "cible", "pas", "lampe", "enveloppe", "coffre", "plume", "coeur", "appareil", "registre", "trophee", "eclair", "crochet", "pellicule"];
 
 export default {
+  cfg: CFG,
   id: "memoire",
   name: "Pièces à conviction",
   icon: "pellicule",
   cat: "Mémoire",
   titles: ["Le casier des preuves", "Inventaire du labo", "Le scellé n°42", "La salle des scellés"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Les pièces à conviction ont été mélangées dans des enveloppes kraft. Reformez les paires avant le passage de l'avocat de la défense.",
       rules: [
@@ -27,7 +29,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const icons = g.rng.sample(POOL, c.pairs);
     const deck = g.rng.shuffle([...icons, ...icons]);
     let open = [], found = 0, moves = 0, lock = false, ended = false;

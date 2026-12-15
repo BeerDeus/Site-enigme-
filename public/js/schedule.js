@@ -96,3 +96,11 @@ export const SCHEDULE = PLAN.map(([game, level, opts = {}], i) => ({
 
 export const byDay = Object.fromEntries(SCHEDULE.map((c) => [c.day, c]));
 export const MAX_TOTAL = SCHEDULE.reduce((t, c) => t + c.reward, 0);
+
+// Réglages admin par affaire : { "AAAA-MM-JJ": { time: 45000, ... } }
+export function applyTuning(days = {}) {
+  for (const c of SCHEDULE) {
+    const t = days[c.day];
+    if (t && Object.keys(t).length) c.opts.tune = t; else delete c.opts.tune;
+  }
+}

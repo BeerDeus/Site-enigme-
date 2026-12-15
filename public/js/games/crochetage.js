@@ -1,5 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { pins: 4, arc: 52, speed: 130, picks: 3 },
@@ -16,13 +17,14 @@ const arcPath = (a1, a2, r) => {
 };
 
 export default {
+  cfg: CFG,
   id: "crochetage",
   name: "Crochetage",
   icon: "crochet",
   cat: "Précision",
   titles: ["Le coffre du notaire", "La serrure à goupilles", "Le cadenas du hangar", "La chambre forte"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "La porte du bureau du suspect est verrouillée. Votre crochet doit soulever chaque goupille au moment exact.",
       rules: [
@@ -33,7 +35,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     let pin = 0, picks = c.picks, angle = 0, dir = 1, speed = c.speed, arc = c.arc, target = 0, alive = true, last = performance.now(), ended = false;
 
     const svg = document.createElementNS(NS, "svg");

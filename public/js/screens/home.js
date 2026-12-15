@@ -1,7 +1,7 @@
 import { h, today, frDate, frDateShort, msUntilParisMidnight, euros, diffDays } from "../util.js";
 import { icon } from "../icons.js";
 import { createJar } from "../jar.js";
-import { countUp, coinsTo, typewrite, confetti } from "../fx.js";
+import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
 import { START_DAY, FINAL_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";

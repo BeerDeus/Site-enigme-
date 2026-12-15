@@ -1,5 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { cols: 3, rows: 3, goal: 10, time: 30000, show: 1150, innocent: 0, multi: 1 },
@@ -13,13 +14,14 @@ const SUSPECT = `<svg viewBox="0 0 60 70"><path d="M14 22h32l-3-10c-1-3-4-5-7-5H
 const INNOCENT = `<svg viewBox="0 0 60 70"><ellipse cx="30" cy="30" rx="11" ry="12" fill="#8a6a50"/><path d="M19 26c0-9 5-14 11-14s11 5 11 14c-3-4-7-6-11-6s-8 2-11 6Z" fill="#5a3d2a"/><path d="M8 70c0-14 8-24 22-24s22 10 22 24Z" fill="#7d8b97"/><circle cx="26" cy="31" r="1.3" fill="#222"/><circle cx="34" cy="31" r="1.3" fill="#222"/><path d="M26 37q4 3 8 0" stroke="#222" stroke-width="1.2" fill="none"/></svg>`;
 
 export default {
+  cfg: CFG,
   id: "filature",
   name: "Filature",
   icon: "pas",
   cat: "Adresse",
   titles: ["L'homme au chapeau", "Filature rue des Martyrs", "Les fenêtres d'en face", "Le suspect insaisissable"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Le suspect au chapeau et à l'écharpe rouge se cache dans l'immeuble d'en face. Il apparaît aux fenêtres… une fraction de seconde.",
       rules: [
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     let score = 0, alive = true, ended = false;
     const facade = h("div", {
       style: {

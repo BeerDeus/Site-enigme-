@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { len: 3, tries: 10 },
@@ -10,14 +11,15 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "cadenas",
   name: "Le cadenas à code",
   icon: "cadenas",
   cat: "Logique",
   resumable: true,
   titles: ["La valise du suspect", "Le casier 117", "Le coffre de l'antiquaire", "Le cadenas du Dr. Moreau"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Une mallette scellée par un cadenas à molettes. Chaque essai fait cliqueter le mécanisme : écoutez bien ce qu'il vous dit.",
       rules: [
@@ -29,7 +31,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const code = g.rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], c.len);
     const saved = g.state.load() || { history: [] };
     const history = saved.history;

@@ -113,3 +113,42 @@ export function dust(n = 18) {
   }
   document.body.append(wrap);
 }
+
+// ---------- Modales (remplacent alert / confirm / prompt) ----------
+// actions : [{ label, value, kind: "ink" | "dark" | "" (rouge) | "ghost", icon }]
+export function modal({ title, text, body, actions = [{ label: "OK", value: true }], dismiss = null, stamp = null }) {
+  return new Promise((resolve) => {
+    const prevFocus = document.activeElement;
+    const box = h("div", { class: "modal paper", role: "dialog", "aria-modal": "true" });
+    const bg = h("div", { class: "modal-bg" }, box);
+    const close = (v) => {
+      document.removeEventListener("keydown", onKey);
+      box.classList.add("out"); bg.classList.add("out");
+      setTimeout(() => { bg.remove(); prevFocus?.focus?.(); }, 220);
+      resolve(v);
+    };
+    const onKey = (e) => { if (e.key === "Escape") close(dismiss); };
+    document.addEventListener("keydown", onKey);
+    bg.addEventListener("click", (e) => { if (e.target === bg) close(dismiss); });
+    if (stamp) box.append(h("div", { class: "modal-stamp" }, stamp));
+    if (title) box.append(h("h3", { class: "h-type" }, title));
+    if (text) box.append(h("p", { class: "modal-text" }, text));
+    if (body) box.append(typeof body === "function" ? body(close) : body);
+    const row = h("div", { class: "modal-actions" });
+    actions.forEach((a) => {
+      const b = h("button", { class: "btn small " + (a.kind ?? "") }, a.label);
+      b.onclick = async () => {
+        if (a.validate) { const v = await a.validate(); if (v === false) return; close(v === true ? a.value : v); }
+        else close(a.value);
+      };
+      row.append(b);
+    });
+    if (actions.length) box.append(row);
+    document.body.append(bg);
+    sfx.paper();
+    requestAnimationFrame(() => (box.querySelector("input, select, textarea") || row.lastChild)?.focus?.({ preventScroll: true }));
+  });
+}
+
+export const confirmBox = (text, { title = "Confirmation", ok = "Confirmer", cancel = "Annuler", danger = false } = {}) =>
+  modal({ title, text, dismiss: false, stamp: danger ? "ATTENTION" : null, actions: [{ label: cancel, value: false, kind: "ghost" }, { label: ok, value: true, kind: danger ? "" : "ink" }] });

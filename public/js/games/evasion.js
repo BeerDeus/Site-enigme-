@@ -1,5 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { time: 20000, lives: 3, rate: 0.9, speed: 170, beams: 0 },
@@ -9,13 +10,14 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "evasion",
   name: "L'évasion",
   icon: "projecteur",
   cat: "Adresse",
   titles: ["Sortie par les toits", "Le couloir des archives", "Fuite au clair de lune", "La grande évasion"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Vous avez été repérée dans les archives ! Les dossiers dégringolent des étagères et les projecteurs balaient la pièce. Tenez bon jusqu'à l'arrivée des renforts.",
       rules: [
@@ -26,7 +28,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const cv = h("canvas", { class: "game-canvas" });
     board.append(cv);
     const msg = h("div", { class: "g-msg" }, "Glissez le doigt n'importe où sur l'écran de jeu");

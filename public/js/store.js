@@ -58,7 +58,9 @@ export async function loadContent() {
   const photos = await Promise.all([0, 1, 2].map(async (i) => {
     try { const p = await getDoc(doc(db, "content", "photo" + i)); return p.exists() ? p.data().data : null; } catch { return null; }
   }));
-  return { data, photos };
+  let tuning = {};
+  try { const t = await getDoc(doc(db, "content", "tuning")); if (t.exists()) tuning = t.data().days || {}; } catch {}
+  return { data, photos, tuning };
 }
 
 // ---------- Admin ----------
@@ -67,6 +69,7 @@ export const admin = {
   set: (day, data) => setDoc(doc(db, "progress", day), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),
   removeAdjustment: (id) => deleteDoc(doc(db, "adjustments", id)),
+  saveTuning: (days) => setDoc(doc(db, "content", "tuning"), { days, updatedAt: serverTimestamp() }),
   saveContent: (data) => setDoc(doc(db, "content", "perso"), { ...data, updatedAt: serverTimestamp() }),
   savePhoto: (i, dataUrl) => (dataUrl ? setDoc(doc(db, "content", "photo" + i), { data: dataUrl }) : deleteDoc(doc(db, "content", "photo" + i))),
   async exportAll() {

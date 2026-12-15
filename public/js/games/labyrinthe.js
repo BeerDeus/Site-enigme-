@@ -1,6 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { w: 8, h: 10, time: 70000, dark: 0, key: false },
@@ -10,13 +11,14 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "labyrinthe",
   name: "Les ruelles",
   icon: "labyrinthe",
   cat: "Orientation",
   titles: ["Les traboules", "Le dédale du port", "Les catacombes", "La planque introuvable"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: c.dark ? "Panne de courant dans les catacombes. Votre lampe torche n'éclaire que quelques pas…" : "Le suspect s'est enfui dans un dédale de ruelles. Rejoignez la sortie avant qu'il ne disparaisse.",
       rules: [
@@ -27,7 +29,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const W = c.w, H = c.h, R = g.rng;
     // walls[y][x] = {n,e,s,w}
     const cells = Array.from({ length: H }, () => Array.from({ length: W }, () => ({ n: 1, e: 1, s: 1, w: 1, v: 0 })));

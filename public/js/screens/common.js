@@ -1,5 +1,6 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
+import { confirmBox } from "../fx.js";
 import { sound } from "../sfx.js";
 import { backend } from "../backend.js";
 import { isAdmin } from "../logic.js";
@@ -14,7 +15,7 @@ export function topbar({ back = null, title = null } = {}) {
   if (isAdmin()) right.append(h("a", { class: "icon-btn", href: location.hash.startsWith("#/admin") ? "#/" : "#/admin", title: "Admin" }, icon(location.hash.startsWith("#/admin") ? "dossier" : "engrenage")));
   if (!back) {
     const out = h("button", { class: "icon-btn", title: "Déconnexion" }, icon("sortie"));
-    out.onclick = () => { if (confirm("Se déconnecter ?")) backend.logout(); };
+    out.onclick = async () => { if (await confirmBox("Tu pourras revenir à tout moment avec ton badge.", { title: "Quitter le QG ?", ok: "Se déconnecter", cancel: "Rester" })) backend.logout(); };
     right.append(out);
   }
   return h("div", { class: "topbar" }, left, title ? h("div", { class: "brand", style: { flex: 1, justifyContent: "center" } }, title) : null, right);

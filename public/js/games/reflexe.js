@@ -1,6 +1,7 @@
 import { h, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
+import { tuned } from "./tune.js";
 
 const CFG = {
   1: { rounds: 3, max: 520, decoys: 0 },
@@ -10,13 +11,14 @@ const CFG = {
 };
 
 export default {
+  cfg: CFG,
   id: "reflexe",
   name: "Duel à l'aube",
   icon: "cible",
   cat: "Réflexes",
   titles: ["Le duel de minuit", "La gâchette nerveuse", "Le tireur du quai", "L'instinct du flic"],
-  brief(level) {
-    const c = CFG[level];
+  brief(level, opts) {
+    const c = tuned(CFG, level, opts);
     return {
       story: "Un suspect armé vous fait face. Au signal, dégainez plus vite que lui. Pas avant… sinon c'est vous qu'on embarque.",
       rules: [
@@ -28,7 +30,7 @@ export default {
     };
   },
   mount(board, g) {
-    const c = CFG[g.level];
+    const c = tuned(CFG, g.level, g.opts);
     const times = [];
     let state = "idle", t0 = 0, alive = true, decoysLeft = c.decoys;
     const zone = h("div", {

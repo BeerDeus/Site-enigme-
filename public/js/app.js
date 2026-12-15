@@ -1,6 +1,6 @@
 import { h, $ } from "./util.js";
 import { icon } from "./icons.js";
-import { dust } from "./fx.js";
+import { dust, confirmBox } from "./fx.js";
 import { desk, sparkles } from "./decor.js";
 import { backend } from "./backend.js";
 import { ctx } from "./logic.js";
@@ -10,6 +10,7 @@ import { renderCase } from "./screens/case.js";
 import { renderAdmin } from "./screens/admin.js";
 import { renderEditor } from "./screens/editor.js";
 import { applyPerso } from "./content/perso.js";
+import { applyTuning } from "./schedule.js";
 
 const root = $("#app");
 const DEMO = new URLSearchParams(location.search).has("demo") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -28,7 +29,9 @@ function loader(text = "Ouverture des archives…") {
   screen((s) => s.append(h("div", { class: "loader" }, icon("loupe"), h("div", {}, text))));
 }
 
+let shownHash = location.hash, asking = false;
 function render() {
+  shownHash = location.hash;
   if (!ctx.state) return loader();
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
@@ -40,10 +43,16 @@ function render() {
 }
 ctx.rerender = () => { if (!ctx.playing) render(); };
 
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", async () => {
   if (ctx.playing) {
     if (ctx.abort) {
-      if (confirm("Quitter l'épreuve ? L'essai sera compté comme raté.")) ctx.abort();
+      const target = location.hash;
+      history.replaceState(null, "", shownHash || "#/");
+      if (asking) return;
+      asking = true;
+      const ok = await confirmBox("Si tu quittes maintenant, l'essai sera compté comme raté.", { title: "Quitter l'épreuve ?", ok: "Quitter", cancel: "Continuer", danger: true });
+      asking = false;
+      if (ok && ctx.abort) { ctx.abort(); history.replaceState(null, "", target); }
       return;
     }
     // résultat affiché : on ferme l'overlay
@@ -61,7 +70,7 @@ async function onAuth(user) {
   const role = await backend.detectRole();
   if (!role) return screen(renderDenied, user);
   ctx.role = role;
-  try { const { data, photos } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; }
+  try { const { data, photos, tuning } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; applyTuning(ctx.tuning); }
   catch (e) { console.warn("contenu perso", e); }
   if (role !== "admin" && !DEMO) sessionStorage.removeItem("simDay");
   unsub = backend.watchState((s) => {
