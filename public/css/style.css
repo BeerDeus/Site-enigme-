@@ -632,3 +632,5 @@ textarea.field { font-family: var(--f-type); line-height: 1.5; }
 .fold > .archive { margin-top: 12px; animation: fadeBg .25s ease both; }
 .archive.upcoming { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .archive.upcoming .arch-more { grid-column: auto; font-size: 11px; }
+.modal .modal-actions { position: sticky; bottom: -18px; margin: 18px -20px -18px; padding: 14px 20px 18px; background: linear-gradient(rgba(244,236,216,0), #efe5cc 35%); z-index: 2; }
+.perso-modal .ed-block { padding-top: 0; border: 0; }

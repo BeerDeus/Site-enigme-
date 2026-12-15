@@ -146,7 +146,7 @@ export function modal({ title, text, body, actions = [{ label: "OK", value: true
     if (actions.length) box.append(row);
     document.body.append(bg);
     sfx.paper();
-    requestAnimationFrame(() => (box.querySelector("input, select, textarea") || row.lastChild)?.focus?.({ preventScroll: true }));
+    requestAnimationFrame(() => (box.querySelector("[autofocus]") || row.lastChild)?.focus?.({ preventScroll: true }));
   });
 }
 

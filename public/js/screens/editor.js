@@ -1,6 +1,6 @@
 import { h, frDate } from "../util.js";
 import { icon } from "../icons.js";
-import { toast, confetti } from "../fx.js";
+import { toast, confetti, modal } from "../fx.js";
 import { sfx } from "../sfx.js";
 import { backend } from "../backend.js";
 import { ctx, SCHEDULE } from "../logic.js";
@@ -42,13 +42,171 @@ async function squareJpeg(file, size = 720, q = 0.78) {
   return out;
 }
 
+// ---------- Briques de formulaire, partagées par l'éditeur complet et la modale « Personnaliser » ----------
+function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
+  D.enigmes ||= {}; D.quiz ||= {}; D.chrono ||= {}; D.final ||= {};
+  const field = (obj, key, ph, { area = false, rows = 3, onChange } = {}) => {
+    const el = h(area ? "textarea" : "input", { class: "field", placeholder: ph || "", rows: area ? rows : null, style: { fontSize: "16px", marginTop: "6px", resize: "vertical" } });
+    el.value = obj[key] ?? "";
+    const grow = () => { if (area && el.scrollHeight) { el.style.height = "auto"; el.style.height = el.scrollHeight + 4 + "px"; } };
+    el.addEventListener("input", () => { obj[key] = el.value; onChange?.(el.value); persist(); grow(); });
+    if (area) requestAnimationFrame(grow);
+    return el;
+  };
+  const lab = (t, sub) => h("div", { style: { marginTop: "14px", fontFamily: "var(--f-type)", fontSize: "14px" } }, t, sub ? h("span", { class: "small muted" }, " — " + sub) : null);
+  const tag = (game, k) => h("div", { class: "stamp blue", style: { fontSize: "16px", transform: "rotate(-2deg)" } }, label(game, k));
+
+  function enigme(k, withTag = true) {
+    const ex = EXAMPLES.ENIGMES[k];
+    D.enigmes[k] ||= {};
+    const e = D.enigmes[k];
+    const ans = h("input", { class: "field", placeholder: "réponse 1 ; réponse 2 ; …", style: { fontSize: "16px", marginTop: "6px" } });
+    ans.value = (e.answers || []).join(" ; ");
+    ans.addEventListener("input", () => { e.answers = ans.value.split(";").map((x) => x.trim()).filter(Boolean); persist(); });
+    return h("div", { class: "ed-block" },
+      withTag ? tag("enigme", k) : null,
+      lab("Titre"), field(e, "title", ex.title),
+      lab("L'énigme", "le texte qu'elle lira"), field(e, "text", ex.text, { area: true, rows: 4 }),
+      lab("Réponses acceptées", "séparées par ;  (majuscules/accents ignorés, 1 faute tolérée si ≥ 6 lettres)"), ans,
+      lab("Indice", "débloqué après un délai"), field(e, "hint", ex.hint));
+  }
+
+  function quiz(k, withTag = true) {
+    const ex = EXAMPLES.QUIZ[k];
+    D.quiz[k] ||= { title: "", questions: [] };
+    const qz = D.quiz[k];
+    qz.questions = qz.questions.map((q) => ({ q: q.q || "", choices: [...(q.choices || []), "", "", "", ""].slice(0, 4), answer: q.answer ?? 0 }));
+    while (qz.questions.length < 5) qz.questions.push({ q: "", choices: ["", "", "", ""], answer: 0 });
+    const list = h("div");
+    const usedQs = () => new Set(Object.values(D.quiz).flatMap((x) => (x.questions || []).map((y) => y.q)));
+    qz.questions.forEach((q, qi) => { if (!q.q) q.q = ex.questions[qi]?.q && !usedQs().has(ex.questions[qi].q) ? ex.questions[qi].q : bankPick(usedQs()); });
+    const renderQs = () => {
+      list.innerHTML = "";
+      qz.questions.forEach((q, qi) => {
+        const exq = ex.questions[qi];
+        const choices = h("div", { style: { display: "grid", gap: "6px", marginTop: "6px" } });
+        for (let ci = 0; ci < 4; ci++) {
+          const radio = h("input", { type: "radio", name: `${k}-${qi}-${Math.random()}`, style: { width: "22px", height: "22px", accentColor: "#2f6b3a" } });
+          radio.checked = q.answer === ci;
+          radio.onchange = () => { q.answer = ci; list.querySelectorAll(`[data-q="${qi}"] input[type=radio]`).forEach((r, j) => (r.checked = j === ci)); persist(); };
+          const inp = h("input", { class: "field", placeholder: exq?.choices[ci] ? `ex : ${exq.choices[ci]}` : `Choix ${ci + 1}`, style: { fontSize: "15px", padding: "8px 10px" } });
+          inp.value = q.choices[ci] || "";
+          inp.addEventListener("input", () => { q.choices[ci] = inp.value; persist(); });
+          choices.append(h("label", { style: { display: "flex", alignItems: "center", gap: "8px" } }, radio, inp));
+        }
+        const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Supprimer");
+        const swap = h("button", { class: "link-btn" }, icon("rafraichir"), "Autre question");
+        swap.onclick = () => { q.q = bankPick(usedQs()); q.choices = ["", "", "", ""]; q.answer = 0; persist(); renderQs(); sfx.paper(); };
+        del.onclick = () => { if (qz.questions.length > 3) { qz.questions.splice(qi, 1); persist(); renderQs(); } else toast("Minimum 3 questions"); };
+        list.append(h("div", { class: "ed-q", "data-q": qi },
+          h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, h("b", { class: "small", style: { whiteSpace: "nowrap" } }, `Question ${qi + 1}`), h("span", { style: { display: "flex", gap: "4px", whiteSpace: "nowrap" } }, swap, del)),
+          field(q, "q", "Écris ta question (modifiable librement)", { area: true, rows: 2 }),
+          h("div", { class: "small muted", style: { marginTop: "6px" } }, "Coche la bonne réponse :"), choices));
+      });
+    };
+    renderQs();
+    const add = h("button", { class: "btn small ink mt" }, "+ Ajouter une question");
+    add.onclick = () => { if (qz.questions.length >= 8) return toast("8 questions maximum"); qz.questions.push({ q: bankPick(usedQs()), choices: ["", "", "", ""], answer: 0 }); persist(); renderQs(); };
+    return h("div", { class: "ed-block" }, withTag ? tag("quiz", k) : null, lab("Titre"), field(qz, "title", ex.title), list, add);
+  }
+
+  function chrono(k, withTag = true) {
+    const ex = EXAMPLES.CHRONO[k];
+    D.chrono[k] ||= { title: "", events: [] };
+    const ch = D.chrono[k];
+    const ta = h("textarea", { class: "field", rows: ex.events.length + 1, placeholder: ex.events.join("\n"), style: { fontSize: "16px", marginTop: "6px" } });
+    ta.value = (ch.events || []).join("\n");
+    const count = h("div", { class: "small muted" });
+    const upd = () => { ch.events = ta.value.split("\n").map((x) => x.trim()).filter(Boolean); count.textContent = `${ch.events.length} événement(s) — conseillé : ${ex.events.length}`; };
+    ta.addEventListener("input", () => { upd(); persist(); });
+    upd();
+    return h("div", { class: "ed-block" }, withTag ? tag("chrono", k) : null,
+      lab("Titre"), field(ch, "title", ex.title),
+      lab("Événements", "un par ligne, du PLUS ANCIEN au plus récent"), ta, count);
+  }
+
+  function photo(i) {
+    const c = SCHEDULE.find((x) => x.game === "taquin" && x.opts?.set === i);
+    const prev = h("div", { style: { width: "110px", height: "110px", flex: "0 0 auto", background: "#2a1d15 center/cover", border: "4px solid #fbf7ee", boxShadow: "0 3px 8px rgba(0,0,0,.4)", transform: `rotate(${i % 2 ? 3 : -3}deg)`, display: "grid", placeItems: "center", color: "var(--kraft)" } });
+    const show = () => { prev.style.backgroundImage = photos[i] ? `url("${photos[i]}")` : ""; prev.replaceChildren(photos[i] ? "" : icon("appareil")); };
+    show();
+    const file = h("input", { type: "file", accept: "image/*", style: { display: "none" } });
+    const pick = h("button", { class: "btn small ink" }, icon("appareil"), photos[i] ? "Changer" : "Choisir");
+    const rm = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Retirer");
+    pick.onclick = () => file.click();
+    rm.onclick = () => { photos[i] = null; photoChanged[i] = true; show(); onPhoto(); };
+    file.onchange = async () => {
+      const f = file.files[0]; if (!f) return;
+      pick.disabled = true;
+      try { photos[i] = await squareJpeg(f); photoChanged[i] = true; show(); sfx.good(); onPhoto(); }
+      catch { toast("Image illisible (essaie un JPG ou PNG)"); }
+      pick.disabled = false;
+    };
+    const n = c ? c.opts.tune?.n || GAMES.taquin.cfg[c.level].n : 0;
+    return h("div", { class: "ed-block", style: { display: "flex", gap: "14px", alignItems: "center" } }, prev,
+      h("div", {}, h("b", { class: "small" }, `Photo ${i + 1}`), h("div", { class: "small muted" }, c ? `Puzzle n°${c.n} · ${frDate(c.day)} · ${n}×${n}` : ""), h("div", { class: "row mt" }, pick, rm), file));
+  }
+
+  return { field, lab, enigme, quiz, chrono, photo };
+}
+
+// Nettoyage avant enregistrement (QCM : on retire les choix vides et recale la bonne réponse)
+function cleanData(D) {
+  const clean = structuredClone(D);
+  for (const q of Object.values(clean.quiz || {})) {
+    q.questions = (q.questions || []).filter((x) => x.q && x.choices.filter(Boolean).length >= 2).map((x) => {
+      const kept = x.choices.map((c, i) => ({ c: c.trim(), i })).filter((o) => o.c);
+      const answer = Math.max(0, kept.findIndex((o) => o.i === x.answer));
+      return { q: x.q.trim(), choices: kept.map((o) => o.c), answer };
+    });
+  }
+  return clean;
+}
+
+const currentPhotos = () => [0, 1, 2].map((i) => (typeof PHOTOS[i] === "string" && PHOTOS[i].startsWith("data:") ? PHOTOS[i] : null));
+
+// ---------- Modale « Personnaliser » pour une affaire perso ----------
+export async function editPersoCase(c) {
+  const kind = { enigme: "enigmes", quiz: "quiz", chrono: "chrono", taquin: "photo" }[c.game];
+  if (!kind) return;
+  const k = c.opts.set;
+  const D = structuredClone(ctx.persoRaw || {});
+  const photos = currentPhotos();
+  const photoChanged = [false, false, false];
+  const kit = makeKit(D, () => {}, photos, photoChanged);
+  const body = kind === "enigmes" ? kit.enigme(k, false) : kind === "quiz" ? kit.quiz(k, false) : kind === "chrono" ? kit.chrono(k, false) : kit.photo(k);
+  const ok = await modal({
+    title: `Personnaliser · affaire n°${c.n}`,
+    text: `${GAMES[c.game].name} du ${frDate(c.day, true)}`,
+    body: h("div", { class: "perso-modal" }, body),
+    dismiss: false,
+    actions: [{ label: "Annuler", value: false, kind: "ghost" }, { label: "Enregistrer", value: true, kind: "ink" }],
+  });
+  if (!ok) return false;
+  try {
+    const clean = cleanData(D);
+    if (kind === "photo") { if (photoChanged[k]) await backend.admin.savePhoto(k, photos[k]); }
+    else await backend.admin.saveContent(clean);
+    applyPerso(clean, photos);
+    ctx.persoRaw = clean;
+    // garder un éventuel brouillon de l'éditeur complet cohérent
+    try {
+      const dr = JSON.parse(localStorage.getItem(DRAFT));
+      if (dr && kind !== "photo") { dr[kind] ||= {}; dr[kind][k] = D[kind][k]; localStorage.setItem(DRAFT, JSON.stringify(dr)); }
+    } catch {}
+    sfx.stamp();
+    toast("Affaire personnalisée");
+    return true;
+  } catch (e) { console.error(e); toast("Erreur d'enregistrement : " + (e.code || e.message)); return false; }
+}
+
 export function renderEditor(root) {
   const saved = ctx.persoRaw || {};
   let draft = null;
   try { draft = JSON.parse(localStorage.getItem(DRAFT)); } catch {}
   const D = structuredClone(draft || saved);
   D.enigmes ||= {}; D.quiz ||= {}; D.chrono ||= {}; D.final ||= {};
-  const photos = [0, 1, 2].map((i) => (typeof PHOTOS[i] === "string" && PHOTOS[i].startsWith("data:") ? PHOTOS[i] : null));
+  const photos = currentPhotos();
   const photoChanged = [false, false, false];
 
   const persistDraft = () => { localStorage.setItem(DRAFT, JSON.stringify(D)); progress(); };
@@ -61,16 +219,8 @@ export function renderEditor(root) {
     draft ? h("p", { class: "small", style: { color: "var(--red)" } }, "Brouillon non enregistré restauré.") : null),
     prog);
 
-  // ---------- helpers ----------
-  const field = (obj, key, ph, { area = false, rows = 3, onChange } = {}) => {
-    const el = h(area ? "textarea" : "input", { class: "field", placeholder: ph || "", rows: area ? rows : null, style: { fontSize: "16px", marginTop: "6px", resize: "vertical" } });
-    el.value = obj[key] ?? "";
-    const grow = () => { if (area && el.scrollHeight) { el.style.height = "auto"; el.style.height = el.scrollHeight + 4 + "px"; } };
-    el.addEventListener("input", () => { obj[key] = el.value; onChange?.(el.value); persistDraft(); grow(); });
-    if (area) requestAnimationFrame(grow);
-    return el;
-  };
-  const lab = (t, sub) => h("div", { style: { marginTop: "14px", fontFamily: "var(--f-type)", fontSize: "14px" } }, t, sub ? h("span", { class: "small muted" }, " — " + sub) : null);
+  const kit = makeKit(D, persistDraft, photos, photoChanged, () => progress());
+  const { field, lab } = kit;
   const section = (title, ico, ...kids) => {
     const d = h("details", { class: "folder", "data-tab": title.toUpperCase(), style: { marginTop: "34px" } },
       h("summary", { style: { cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", gap: "10px", fontFamily: "var(--f-stamp)", fontSize: "22px", letterSpacing: ".06em" } }, icon(ico, "", true), title, h("span", { class: "sec-state small", style: { marginLeft: "auto", fontFamily: "var(--f-type)", fontSize: "12px" } })),
@@ -89,108 +239,11 @@ export function renderEditor(root) {
     lab("Ta signature", "en bas des messages"), field(D, "senderName", "ex : Ton commissaire préféré"),
     lab("Message d'accueil", "affiché avant le 25 décembre"), field(D, "welcome", "Agent, votre mission commence…", { area: true, rows: 4 }));
 
-  // ---------- 2. Énigmes ----------
-  const enKids = [];
-  Object.keys(EXAMPLES.ENIGMES).forEach((k) => {
-    const ex = EXAMPLES.ENIGMES[k];
-    D.enigmes[k] ||= {};
-    const e = D.enigmes[k];
-    const ans = h("input", { class: "field", placeholder: "réponse 1 ; réponse 2 ; …", style: { fontSize: "16px", marginTop: "6px" } });
-    ans.value = (e.answers || []).join(" ; ");
-    ans.addEventListener("input", () => { e.answers = ans.value.split(";").map((x) => x.trim()).filter(Boolean); persistDraft(); });
-    enKids.push(h("div", { class: "ed-block" },
-      h("div", { class: "stamp blue", style: { fontSize: "16px", transform: "rotate(-2deg)" } }, label("enigme", k)),
-      lab("Titre"), field(e, "title", ex.title),
-      lab("L'énigme", "le texte qu'elle lira"), field(e, "text", ex.text, { area: true, rows: 4 }),
-      lab("Réponses acceptées", "séparées par ;  (majuscules/accents ignorés, 1 faute tolérée si ≥ 6 lettres)"), ans,
-      lab("Indice", "débloqué après un délai"), field(e, "hint", ex.hint)));
-  });
-  const sEn = section("Énigmes", "question", ...enKids);
-
-  // ---------- 3. Interrogatoires ----------
-  const qzKids = [];
-  Object.keys(EXAMPLES.QUIZ).forEach((k) => {
-    const ex = EXAMPLES.QUIZ[k];
-    D.quiz[k] ||= { title: "", questions: [] };
-    const qz = D.quiz[k];
-    while (qz.questions.length < 5) qz.questions.push({ q: "", choices: ["", "", "", ""], answer: 0 });
-    const list = h("div");
-    const usedQs = () => new Set(Object.values(D.quiz).flatMap((x) => x.questions.map((y) => y.q)));
-    qz.questions.forEach((q, qi) => { if (!q.q) q.q = ex.questions[qi]?.q && !usedQs().has(ex.questions[qi].q) ? ex.questions[qi].q : bankPick(usedQs()); });
-    const renderQs = () => {
-      list.innerHTML = "";
-      qz.questions.forEach((q, qi) => {
-        const exq = ex.questions[qi];
-        const choices = h("div", { style: { display: "grid", gap: "6px", marginTop: "6px" } });
-        for (let ci = 0; ci < 4; ci++) {
-          const radio = h("input", { type: "radio", name: `${k}-${qi}`, style: { width: "22px", height: "22px", accentColor: "#2f6b3a" } });
-          radio.checked = q.answer === ci;
-          radio.onchange = () => { q.answer = ci; persistDraft(); };
-          const inp = h("input", { class: "field", placeholder: exq?.choices[ci] ? `ex : ${exq.choices[ci]}` : `Choix ${ci + 1}`, style: { fontSize: "15px", padding: "8px 10px" } });
-          inp.value = q.choices[ci] || "";
-          inp.addEventListener("input", () => { q.choices[ci] = inp.value; persistDraft(); });
-          choices.append(h("label", { style: { display: "flex", alignItems: "center", gap: "8px" } }, radio, inp));
-        }
-        const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Supprimer");
-        const swap = h("button", { class: "link-btn" }, icon("rafraichir"), "Autre question");
-        swap.onclick = () => { q.q = bankPick(usedQs()); q.choices = ["", "", "", ""]; q.answer = 0; persistDraft(); renderQs(); sfx.paper(); };
-        del.onclick = () => { if (qz.questions.length > 3) { qz.questions.splice(qi, 1); persistDraft(); renderQs(); } else toast("Minimum 3 questions"); };
-        list.append(h("div", { class: "ed-q" },
-          h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, h("b", { class: "small", style: { whiteSpace: "nowrap" } }, `Question ${qi + 1}`), h("span", { style: { display: "flex", gap: "4px", whiteSpace: "nowrap" } }, swap, del)),
-          field(q, "q", "Écris ta question (modifiable librement)", { area: true, rows: 2 }),
-          h("div", { class: "small muted", style: { marginTop: "6px" } }, "Coche la bonne réponse :"), choices));
-      });
-    };
-    renderQs();
-    const add = h("button", { class: "btn small ink mt" }, "+ Ajouter une question");
-    add.onclick = () => { if (qz.questions.length >= 8) return toast("8 questions maximum"); qz.questions.push({ q: bankPick(usedQs()), choices: ["", "", "", ""], answer: 0 }); persistDraft(); renderQs(); };
-    qzKids.push(h("div", { class: "ed-block" },
-      h("div", { class: "stamp blue", style: { fontSize: "16px", transform: "rotate(-2deg)" } }, label("quiz", k)),
-      lab("Titre"), field(qz, "title", ex.title), list, add));
-  });
-  const sQz = section("Interrogatoires", "lampe", h("p", { class: "small muted" }, "QCM sur vous deux. Les questions sont des suggestions : réécris-les comme tu veux ou clique « Autre question ». Une question sans au moins 2 réponses remplies est ignorée. L'ordre des réponses est mélangé à l'affichage."), ...qzKids);
-
-  // ---------- 4. Reconstitutions ----------
-  const chKids = [];
-  Object.keys(EXAMPLES.CHRONO).forEach((k) => {
-    const ex = EXAMPLES.CHRONO[k];
-    D.chrono[k] ||= { title: "", events: [] };
-    const ch = D.chrono[k];
-    const ta = h("textarea", { class: "field", rows: ex.events.length + 1, placeholder: ex.events.join("\n"), style: { fontSize: "16px", marginTop: "6px" } });
-    ta.value = (ch.events || []).join("\n");
-    const count = h("div", { class: "small muted" });
-    const upd = () => { ch.events = ta.value.split("\n").map((x) => x.trim()).filter(Boolean); count.textContent = `${ch.events.length} événement(s) — conseillé : ${ex.events.length}`; };
-    ta.addEventListener("input", () => { upd(); persistDraft(); });
-    upd();
-    chKids.push(h("div", { class: "ed-block" },
-      h("div", { class: "stamp blue", style: { fontSize: "16px", transform: "rotate(-2deg)" } }, label("chrono", k)),
-      lab("Titre"), field(ch, "title", ex.title),
-      lab("Événements", "un par ligne, du PLUS ANCIEN au plus récent"), ta, count));
-  });
-  const sCh = section("Reconstitutions", "pellicule", ...chKids);
-
-  // ---------- 5. Photos ----------
-  const phKids = [0, 1, 2].map((i) => {
-    const c = SCHEDULE.find((x) => x.game === "taquin" && x.opts?.set === i);
-    const prev = h("div", { style: { width: "110px", height: "110px", background: "#2a1d15 center/cover", border: "4px solid #fbf7ee", boxShadow: "0 3px 8px rgba(0,0,0,.4)", transform: `rotate(${i % 2 ? 3 : -3}deg)`, display: "grid", placeItems: "center", color: "var(--kraft)" } });
-    const show = () => { prev.style.backgroundImage = photos[i] ? `url("${photos[i]}")` : ""; prev.replaceChildren(photos[i] ? "" : icon("appareil")); };
-    show();
-    const file = h("input", { type: "file", accept: "image/*", style: { display: "none" } });
-    const pick = h("button", { class: "btn small ink" }, icon("appareil"), photos[i] ? "Changer" : "Choisir");
-    const rm = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Retirer");
-    pick.onclick = () => file.click();
-    rm.onclick = () => { photos[i] = null; photoChanged[i] = true; show(); };
-    file.onchange = async () => {
-      const f = file.files[0]; if (!f) return;
-      pick.disabled = true;
-      try { photos[i] = await squareJpeg(f); photoChanged[i] = true; show(); sfx.good(); progress(); }
-      catch { toast("Image illisible (essaie un JPG ou PNG)"); }
-      pick.disabled = false;
-    };
-    return h("div", { class: "ed-block", style: { display: "flex", gap: "14px", alignItems: "center" } }, prev,
-      h("div", {}, h("b", { class: "small" }, `Photo ${i + 1}`), h("div", { class: "small muted" }, c ? `Puzzle n°${c.n} · ${frDate(c.day)} · ${(c.opts.tune?.n || GAMES.taquin.cfg[c.level].n)}×${(c.opts.tune?.n || GAMES.taquin.cfg[c.level].n)}` : ""), h("div", { class: "row mt" }, pick, rm), file));
-  });
-  const sPh = section("Photos (puzzles)", "appareil", h("p", { class: "small muted" }, "Recadrées automatiquement en carré (centre de l'image). Choisis des photos où le sujet est au centre et assez contrasté : la n°3 sera découpée en 25 cases (5×5)."), ...phKids);
+  // ---------- 2-5. Énigmes, interrogatoires, reconstitutions, photos ----------
+  const sEn = section("Énigmes", "question", ...Object.keys(EXAMPLES.ENIGMES).map((k) => kit.enigme(k)));
+  const sQz = section("Interrogatoires", "lampe", h("p", { class: "small muted" }, "QCM sur vous deux. Les questions sont des suggestions : réécris-les comme tu veux ou clique « Autre question ». Une question sans au moins 2 réponses remplies est ignorée. L'ordre des réponses est mélangé à l'affichage."), ...Object.keys(EXAMPLES.QUIZ).map((k) => kit.quiz(k)));
+  const sCh = section("Reconstitutions", "pellicule", ...Object.keys(EXAMPLES.CHRONO).map((k) => kit.chrono(k)));
+  const sPh = section("Photos (puzzles)", "appareil", h("p", { class: "small muted" }, "Recadrées automatiquement en carré (centre de l'image). Choisis des photos où le sujet est au centre et assez contrasté : la n°3 sera découpée en 25 cases (5×5)."), ...[0, 1, 2].map((i) => kit.photo(i)));
 
   // ---------- 6. Mots ----------
   const motsTa = h("textarea", { class: "field", rows: 4, placeholder: "BISOUS, VENISE, TIRAMISU…", style: { fontSize: "16px", marginTop: "6px", textTransform: "uppercase" } });
@@ -235,14 +288,7 @@ export function renderEditor(root) {
   const save = h("button", { class: "btn block pulse" }, icon("tampon", "", true), "Enregistrer le dossier");
   save.onclick = async () => {
     save.disabled = true;
-    const clean = structuredClone(D);
-    for (const q of Object.values(clean.quiz)) {
-      q.questions = q.questions.filter((x) => x.q && x.choices.filter(Boolean).length >= 2).map((x) => {
-        const kept = x.choices.map((c, i) => ({ c: c.trim(), i })).filter((o) => o.c);
-        const answer = Math.max(0, kept.findIndex((o) => o.i === x.answer));
-        return { q: x.q.trim(), choices: kept.map((o) => o.c), answer };
-      });
-    }
+    const clean = cleanData(D);
     try {
       await backend.admin.saveContent(clean);
       for (let i = 0; i < 3; i++) if (photoChanged[i]) await backend.admin.savePhoto(i, photos[i]);

@@ -9,6 +9,7 @@ import { ctx, caseInfo, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
 const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
+import { editPersoCase } from "./editor.js";
 
 export function renderAdmin(root) {
   const S = ctx.realState;
@@ -129,6 +130,7 @@ async function actions(c, x) {
     dismiss: null,
     body: (close) => h("div", { class: "modal-menu" },
       ...[
+        g.perso || c.game === "taquin" ? ["perso", c.game === "taquin" ? "Personnaliser (photo du puzzle)" : "Personnaliser (questions, textes…)", "plume", ""] : null,
         g.cfg ? ["tune", "Réglages du jeu (durées, difficulté…)", "engrenage", "ink"] : null,
         ["test", "Tester l'affaire", "loupe", "ink"],
         ["win", `La marquer résolue (prime pleine ${euros(c.reward)})`, "check", "dark"],
@@ -144,6 +146,16 @@ async function actions(c, x) {
   });
   try {
     if (choice === "tune") await tuneCase(c);
+    else if (choice === "perso") {
+      if (await editPersoCase(c)) {
+        if (ctx.state?.progress?.[c.day]) {
+          await admin.resetTest(c.day);
+          for (const k of Object.keys(localStorage)) if (k.startsWith(`game:${c.day}:`)) localStorage.removeItem(k);
+          toast("Affaire personnalisée · ton test de cette affaire est remis à zéro");
+        }
+        ctx.rerender?.();
+      }
+    }
     else if (choice === "test") location.hash = `#/affaire/${c.day}`;
     else if (choice === "resetTest") { await admin.resetTest(c.day); for (const k of Object.keys(localStorage)) if (k.startsWith(`game:${c.day}:`)) localStorage.removeItem(k); toast("Affaire de test remise à zéro"); }
     else if (choice === "reset") {
@@ -151,7 +163,7 @@ async function actions(c, x) {
     } else if (choice === "win") {
       await admin.set(c.day, { attempts: Math.max(1, x.attempts), open: false, success: true, gain: c.reward, late: false, score: "validé par l'admin" }); toast("Marquée résolue");
     } else if (choice === "tries") {
-      const inp = h("input", { class: "field", type: "number", min: 0, max: 99, value: x.attempts, style: { fontSize: "18px", marginTop: "8px" } });
+      const inp = h("input", { class: "field", type: "number", min: 0, max: 99, value: x.attempts, autofocus: true, style: { fontSize: "18px", marginTop: "8px" } });
       const n = await modal({
         title: "Nombre d'essais utilisés", body: inp, dismiss: null,
         actions: [{ label: "Annuler", value: null, kind: "ghost" }, { label: "Valider", kind: "ink", validate: () => { const v = parseInt(inp.value, 10); return isNaN(v) || v < 0 ? (toast("Nombre invalide"), false) : v; } }],
