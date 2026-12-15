@@ -150,7 +150,7 @@ export default {
       // bloc-notes : l'agent note lui-même ce qu'il voit
       const pad = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px", letterSpacing: ".1em", minHeight: "1.6em", textAlign: "center", wordBreak: "break-word", borderBottom: "2px dashed rgba(0,0,0,.25)", paddingBottom: "4px" } });
       const showPad = () => { pad.textContent = st.notes.replace(/\./g, "•").replace(/-/g, "—").replace(/\//g, "  /  ") || " "; };
-      const key = (lbl, fn) => { const b = h("button", { class: "btn small ink", style: { flex: "1 1 0", fontSize: "20px" } }, lbl); b.onclick = () => { sfx.click(); fn(); showPad(); persist(); }; return b; };
+      const key = (lbl, fn) => { const b = h("button", { class: "btn small ink", style: { flex: "1 1 0", fontSize: "30px", fontFamily: "Georgia, serif", lineHeight: 1, padding: "10px 0" } }, lbl); b.onclick = () => { sfx.click(); fn(); showPad(); persist(); }; return b; };
       const keys = h("div", { class: "row mt", style: { gap: "6px" } },
         key("•", () => (st.notes += ".")), key("—", () => (st.notes += "-")), key("/", () => (st.notes += "/")),
         key("⌫", () => (st.notes = st.notes.slice(0, -1))));
