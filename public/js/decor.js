@@ -52,14 +52,17 @@ export function desk() {
   const apply = () => {
     raf = 0;
     const sy = window.scrollY;
-    for (const [el, k, m] of layers) el.style.transform = `translate(${tx * m}px, ${-sy * k + ty * m}px) ${base.get(el)}`;
+    for (const [el, k, m] of layers) el.style.transform = `translate3d(${tx * m}px, ${Math.round(-sy * k + ty * m)}px, 0) ${base.get(el)}`;
   };
   const req = () => { if (!raf) raf = requestAnimationFrame(apply); };
   window.addEventListener("scroll", req, { passive: true });
   window.addEventListener("pointermove", (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; req(); }, { passive: true });
+  // gyroscope : on ignore les micro-variations (évite de redessiner 60 fois/s pour rien)
   window.addEventListener("deviceorientation", (e) => {
     if (e.gamma == null) return;
-    tx = Math.max(-1, Math.min(1, e.gamma / 30)) * 0.5; ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 0.5; req();
+    const nx = Math.round(Math.max(-1, Math.min(1, e.gamma / 30)) * 0.5 * 20) / 20, ny = Math.round(Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 0.5 * 20) / 20;
+    if (nx === tx && ny === ty) return;
+    tx = nx; ty = ny; req();
   }, { passive: true });
   apply();
 }

@@ -10,16 +10,21 @@ export async function detectRole() {
   return null;
 }
 
-// État live : progression + ajustements
-export function watchState(cb) {
-  const state = { progress: {}, adjustments: [], ready: { p: false, a: false } };
+// Collection de progression utilisée par le jeu : "progress" (joueuse) ou "testprogress" (parcours test admin)
+let COLL = "progress";
+export const setScope = (c) => (COLL = c);
+
+// État live : progression + ajustements (le parcours test n'a pas d'ajustements)
+export function watchState(cb, coll = COLL) {
+  const test = coll !== "progress";
+  const state = { progress: {}, adjustments: [], ready: { p: false, a: test } };
   const emit = () => state.ready.p && state.ready.a && cb(snapshotState(state));
-  const u1 = onSnapshot(collection(db, "progress"), (snap) => {
+  const u1 = onSnapshot(collection(db, coll), (snap) => {
     state.progress = {};
     snap.forEach((d) => (state.progress[d.id] = d.data()));
     state.ready.p = true; emit();
   }, (e) => console.error(e));
-  const u2 = onSnapshot(collection(db, "adjustments"), (snap) => {
+  const u2 = test ? () => {} : onSnapshot(collection(db, "adjustments"), (snap) => {
     state.adjustments = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.createdAt?.seconds ?? 0) - (b.createdAt?.seconds ?? 0));
     state.ready.a = true; emit();
@@ -35,7 +40,7 @@ function snapshotState(s) {
 
 // Démarre un nouvel essai (compté immédiatement)
 export async function beginAttempt(day, prev) {
-  const ref = doc(db, "progress", day);
+  const ref = doc(db, COLL, day);
   const attempts = (prev?.attempts || 0) + 1;
   const data = { attempts, open: true, success: false, gain: 0, late: false, score: prev?.score || "", updatedAt: serverTimestamp() };
   if (!prev) await setDoc(ref, data);
@@ -45,7 +50,7 @@ export async function beginAttempt(day, prev) {
 
 // Clôture l'essai en cours
 export async function endAttempt(day, { success, gain, late, score }) {
-  await updateDoc(doc(db, "progress", day), {
+  await updateDoc(doc(db, COLL, day), {
     open: false, success: !!success, gain: success ? gain : 0, late: !!late,
     score: String(score ?? "").slice(0, 180), updatedAt: serverTimestamp(),
   });
@@ -69,6 +74,8 @@ export const admin = {
   set: (day, data) => setDoc(doc(db, "progress", day), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),
   removeAdjustment: (id) => deleteDoc(doc(db, "adjustments", id)),
+  resetTest: (day) => deleteDoc(doc(db, "testprogress", day)),
+  async resetAllTest() { const all = await getDocs(collection(db, "testprogress")); await Promise.all(all.docs.map((d) => deleteDoc(d.ref))); },
   saveTuning: (days) => setDoc(doc(db, "content", "tuning"), { days, updatedAt: serverTimestamp() }),
   saveContent: (data) => setDoc(doc(db, "content", "perso"), { ...data, updatedAt: serverTimestamp() }),
   savePhoto: (i, dataUrl) => (dataUrl ? setDoc(doc(db, "content", "photo" + i), { data: dataUrl }) : deleteDoc(doc(db, "content", "photo" + i))),

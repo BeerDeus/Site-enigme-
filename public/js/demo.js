@@ -2,15 +2,20 @@
 import { BASE_POT } from "./config.js";
 
 const KEY = "demo:data";
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { progress: {}, adjustments: [] }; } catch { return { progress: {}, adjustments: [] }; } };
+const load = () => { try { return { progress: {}, adjustments: [], testprogress: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { progress: {}, adjustments: [], testprogress: {} }; } };
 let data = load();
+let COLL = "progress";
 const subs = new Set();
+const snap = (coll) => {
+  const prog = data[coll];
+  const adjs = coll === "progress" ? data.adjustments : [];
+  const gains = Object.values(prog).reduce((t, p) => t + (p.gain || 0), 0);
+  const adj = adjs.reduce((t, a) => t + a.amount, 0);
+  return { progress: structuredClone(prog), adjustments: adjs.slice(), gains, adj, pot: Math.round((BASE_POT + gains + adj) * 100) / 100 };
+};
 const emit = () => {
   localStorage.setItem(KEY, JSON.stringify(data));
-  const gains = Object.values(data.progress).reduce((t, p) => t + (p.gain || 0), 0);
-  const adj = data.adjustments.reduce((t, a) => t + a.amount, 0);
-  const s = { progress: structuredClone(data.progress), adjustments: data.adjustments.slice(), gains, adj, pot: Math.round((BASE_POT + gains + adj) * 100) / 100 };
-  subs.forEach((cb) => cb(s));
+  subs.forEach(([cb, coll]) => cb(snap(coll)));
 };
 const role = new URLSearchParams(location.search).get("demo") === "admin" ? "admin" : "player";
 let authCb = null;
@@ -18,21 +23,24 @@ let logged = sessionStorage.getItem("demo:logged") === "1";
 
 export const backend = {
   detectRole: async () => role,
-  watchState(cb) { subs.add(cb); setTimeout(emit); return () => subs.delete(cb); },
+  setScope: (c) => (COLL = c),
+  watchState(cb, coll = COLL) { const e = [cb, coll]; subs.add(e); setTimeout(() => cb(snap(coll))); return () => subs.delete(e); },
   async beginAttempt(day, prev) {
-    const p = data.progress[day] || { attempts: 0 };
-    data.progress[day] = { ...p, attempts: (p.attempts || 0) + 1, open: true, success: false, gain: 0 };
+    const p = data[COLL][day] || { attempts: 0 };
+    data[COLL][day] = { ...p, attempts: (p.attempts || 0) + 1, open: true, success: false, gain: 0 };
     emit();
-    return data.progress[day].attempts;
+    return data[COLL][day].attempts;
   },
   async endAttempt(day, r) {
-    Object.assign(data.progress[day], { open: false, success: !!r.success, gain: r.success ? r.gain : 0, late: !!r.late, score: r.score });
+    Object.assign(data[COLL][day], { open: false, success: !!r.success, gain: r.success ? r.gain : 0, late: !!r.late, score: r.score });
     emit();
   },
   admin: {
     reset: async (day) => { delete data.progress[day]; emit(); },
     set: async (day, v) => { data.progress[day] = { ...(data.progress[day] || {}), ...v }; emit(); },
     addAdjustment: async (amount, label) => { data.adjustments.push({ id: String(Date.now()), amount, label }); emit(); },
+    resetTest: async (day) => { delete data.testprogress[day]; emit(); },
+    resetAllTest: async () => { data.testprogress = {}; emit(); },
     removeAdjustment: async (id) => { data.adjustments = data.adjustments.filter((a) => a.id !== id); emit(); },
     exportAll: async () => data,
     saveTuning: async (d) => localStorage.setItem("demo:tuning", JSON.stringify(d)),

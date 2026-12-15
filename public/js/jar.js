@@ -188,16 +188,18 @@ export function createJar({ width = 200, capacity = 380 } = {}) {
     }
     g2.restore();
   }
+  let waitDom = 0;
   function loop() {
     raf = 0;
-    if (!wrap.isConnected && coins.length) { calm = 0; return; }
+    // pas encore (ou plus) dans la page : on patiente quelques frames puis on s'arrête
+    if (!wrap.isConnected) { if (++waitDom < 240) raf = requestAnimationFrame(loop); return; }
+    waitDom = 0;
     const v = step(); step();
     draw();
     calm = v < 0.02 && !coins.some((c) => c.fresh) ? calm + 1 : 0;
     if (calm < 25) raf = requestAnimationFrame(loop);
   }
   const wake = () => { calm = 0; if (!raf) raf = requestAnimationFrame(loop); };
-  new MutationObserver(() => wrap.isConnected && wake()).observe(document.body, { childList: true, subtree: true });
 
   // ---------- Remplissage initial (empilement + relaxation) ----------
   const split = (pot) => { const n = Math.floor(pot + 1e-6); return { n, cu: pot - n > 0.004 }; };

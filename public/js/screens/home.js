@@ -38,7 +38,7 @@ export function renderHome(root) {
   const timers = [];
 
   root.append(topbar());
-  if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : les parties ne sont pas enregistrées."));
+  if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : parcours test, cagnotte séparée de la sienne."));
 
   // ---------- Coffre ----------
   const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxPot, S.pot) + 12 });
@@ -60,7 +60,7 @@ export function renderHome(root) {
   const simFrom = isAdmin() ? parseFloat(sessionStorage.getItem("potAnimFrom")) : NaN;
   sessionStorage.removeItem("potAnimFrom");
   const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
-  if ((!isAdmin() || !isNaN(simFrom)) && S.pot > last + 0.001) {
+  if (S.pot > last + 0.001) {
     amount.textContent = fmtPot(last);
     jar.fill(last);
     setTimeout(async () => {
@@ -76,7 +76,7 @@ export function renderHome(root) {
     }, 700);
   } else {
     jar.fill(S.pot);
-    if (!isAdmin()) localStorage.setItem(lastKey, S.pot);
+    localStorage.setItem(lastKey, S.pot);
   }
 
   // ---------- Avant le début ----------
@@ -129,27 +129,35 @@ export function renderHome(root) {
     root.append(list);
   }
 
-  // ---------- Archives ----------
-  root.append(h("div", { class: "section-title" }, "Archives"));
-  const grid = h("div", { class: "archive" });
-  let lockedShown = 0;
-  const lockedTotal = SCHEDULE.filter((c) => c.day > now).length;
-  SCHEDULE.forEach((c, i) => {
-    const x = caseInfo(c);
-    if (x.locked && !isAdmin() && ++lockedShown > 4) return;
-    const clickable = !x.locked || isAdmin();
-    const cls = ["arch", x.won ? "won" : x.locked ? "locked" : x.attempts ? "lost" : x.late ? "late" : "", c.day === now ? "today" : ""].join(" ");
-    const mini = x.won ? "Résolu" : x.locked ? "" : x.attempts ? `${x.attempts} essai${x.attempts > 1 ? "s" : ""}` : "";
-    const el = h(clickable ? "a" : "div", { class: cls + (clickable && x.locked ? " admin-peek" : ""), href: clickable ? `#/affaire/${c.day}` : null, style: { animationDelay: Math.min(i, 30) * 0.015 + "s" } },
-      h("div", { class: "d" }, frDateShort(c.day)),
-      h("div", { class: "n" }, `N°${c.n}`),
-      x.locked ? icon("cadenas") : icon(GAMES[c.game].icon, "", c.day === now ? true : "hover"),
-      mini ? h("div", { class: "mini-stamp" }, mini) : null);
-    grid.append(el);
-  });
-  if (lockedTotal > 4 && !isAdmin()) grid.append(h("div", { class: "arch-more" }, `+ ${lockedTotal - 4} dossiers encore scellés`));
-  root.append(grid);
-  // remonter jusqu'au jour courant dans les archives : rien à faire, grille compacte
+  // ---------- À venir : seulement les prochains dossiers ----------
+  const upcoming = SCHEDULE.filter((c) => c.day > now).slice(0, 4);
+  if (upcoming.length) {
+    root.append(h("div", { class: "section-title" }, "À venir"));
+    const row = h("div", { class: "archive upcoming" });
+    upcoming.forEach((c) => row.append(archItem(c, now)));
+    const rest = SCHEDULE.filter((c) => c.day > now).length - upcoming.length;
+    if (rest > 0) row.append(h("div", { class: "arch-more" }, `+ ${rest} scellés`));
+    root.append(row);
+  }
+
+  // ---------- Dossiers passés : repliés, rendus à l'ouverture ----------
+  const past = SCHEDULE.filter((c) => c.day < now);
+  if (past.length) {
+    const won = past.filter((c) => caseInfo(c).won).length;
+    root.append(lazyFold(`Dossiers résolus / classés`, `${won} résolu${won > 1 ? "s" : ""} sur ${past.length}`, () => {
+      const grid = h("div", { class: "archive" });
+      past.slice().reverse().forEach((c) => grid.append(archItem(c, now)));
+      return grid;
+    }));
+  }
+  if (isAdmin()) {
+    root.append(lazyFold("Tous les dossiers (admin)", `${SCHEDULE.length} affaires`, () => {
+      const grid = h("div", { class: "archive" });
+      SCHEDULE.forEach((c) => grid.append(archItem(c, now)));
+      return grid;
+    }));
+  }
+
   root.append(installHint());
   return () => timers.forEach(clearInterval);
 }
@@ -172,4 +180,28 @@ function caseCard(c) {
   }
   tilt(card, 4);
   return card;
+}
+
+function archItem(c, now) {
+  const x = caseInfo(c);
+  const clickable = !x.locked || isAdmin();
+  const cls = ["arch", x.won ? "won" : x.locked ? "locked" : x.attempts ? "lost" : x.late ? "late" : "", c.day === now ? "today" : ""].join(" ");
+  const mini = x.won ? "Résolu" : x.locked ? "" : x.attempts ? `${x.attempts} essai${x.attempts > 1 ? "s" : ""}` : "";
+  return h(clickable ? "a" : "div", { class: cls + (clickable && x.locked ? " admin-peek" : ""), href: clickable ? `#/affaire/${c.day}` : null },
+    h("div", { class: "d" }, frDateShort(c.day)),
+    h("div", { class: "n" }, `N°${c.n}`),
+    x.locked ? icon("cadenas") : icon(GAMES[c.game].icon),
+    mini ? h("div", { class: "mini-stamp" }, mini) : null);
+}
+
+// Section repliable dont le contenu n'est construit qu'à la première ouverture
+function lazyFold(title, sub, build) {
+  const d = h("details", { class: "fold" },
+    h("summary", {}, h("span", { class: "fold-t" }, title), h("span", { class: "fold-s" }, sub), icon("suivant", "fold-chev")));
+  let built = false;
+  d.addEventListener("toggle", () => {
+    if (d.open && !built) { built = true; d.append(build()); }
+    if (d.open) sfx.paper();
+  });
+  return d;
 }

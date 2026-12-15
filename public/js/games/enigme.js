@@ -5,7 +5,7 @@ import { typewrite } from "../fx.js";
 import { ENIGMES } from "../content/perso.js";
 import { tuned } from "./tune.js";
 
-const CFG = { 1: { hint: 90000 }, 2: { hint: 150000 }, 3: { hint: 240000 }, 4: { hint: 360000 } };
+const CFG = { 1: { hint: 90000, props: 3 }, 2: { hint: 150000, props: 3 }, 3: { hint: 240000, props: 3 }, 4: { hint: 360000, props: 3 } };
 
 function lev(a, b) {
   const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -38,7 +38,7 @@ export default {
       title: e?.title,
       story: "Une lettre anonyme a été glissée sous votre porte. Elle parle de vous… et de quelqu'un que vous connaissez très bien.",
       rules: [
-        "Une seule réponse par essai : réfléchissez bien avant de la soumettre.",
+        `${tuned(CFG, level, opts).props} propositions par essai, sans limite de temps.`,
         "Majuscules et accents ne comptent pas.",
         e?.hint ? `Un indice se débloque après ${tuned(CFG, level, opts).hint / 1000} secondes.` : null,
       ].filter(Boolean),
@@ -47,7 +47,9 @@ export default {
   mount(board, g) {
     const e = ENIGMES[g.opts.set];
     if (!e) { board.append(h("div", { class: "g-msg bad" }, "Énigme introuvable.")); return; }
+    const c = tuned(CFG, g.level, g.opts);
     const st = g.state.load() || { start: Date.now(), draft: "" };
+    st.wrong ||= [];
     g.state.save(st);
     let ended = false;
 
@@ -83,12 +85,26 @@ export default {
         }, 500);
       }
     }
+    const tried = h("div", { class: "mt", style: { display: "flex", flexWrap: "wrap", gap: "6px 12px", fontFamily: "var(--f-type)" } });
+    board.append(tried);
+    const showTried = () => {
+      tried.replaceChildren(...st.wrong.map((w) => h("span", { style: { textDecoration: "line-through", textDecorationColor: "var(--red)", textDecorationThickness: "2px", color: "var(--paper-2)" } }, w)));
+      g.info(`${c.props - st.wrong.length} proposition${c.props - st.wrong.length > 1 ? "s" : ""}`);
+    };
+    showTried();
     const submit = () => {
-      if (ended || !input.value.trim()) return;
-      ended = true;
-      const win = checkAnswer(input.value, e.answers);
-      if (win) sfx.win(); else sfx.bad();
-      g.done(win, win ? "bonne réponse" : `réponse : ${input.value.trim()}`);
+      const val = input.value.trim();
+      if (ended || !val) return;
+      if (checkAnswer(val, e.answers)) {
+        ended = true; sfx.win();
+        g.done(true, st.wrong.length ? `trouvé en ${st.wrong.length + 1} propositions` : "bonne réponse");
+        return;
+      }
+      sfx.bad();
+      st.wrong.push(val); st.draft = ""; input.value = ""; g.state.save(st); showTried();
+      letter.classList.remove("shake"); void letter.offsetWidth; letter.classList.add("shake");
+      if (st.wrong.length >= c.props) { ended = true; g.done(false, `propositions : ${st.wrong.join(", ")}`.slice(0, 170)); }
+      else g.msg(`Ce n'est pas ça… encore ${c.props - st.wrong.length} proposition${c.props - st.wrong.length > 1 ? "s" : ""}.`, "bad");
     };
     ok.onclick = submit;
     input.addEventListener("keydown", (ev) => ev.key === "Enter" && submit());

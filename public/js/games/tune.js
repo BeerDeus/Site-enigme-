@@ -10,6 +10,7 @@ export const TUNE_META = {
   hint: { label: "Indice débloqué après", info: "Délai avant que l'indice apparaisse (si l'énigme en a un).", unit: "s", ...S, step: 5, min: 0 },
   "temoin.show": { label: "Temps pour mémoriser la scène", info: "Durée d'affichage de la scène à mémoriser avant les questions.", unit: "s", ...S, step: 1, min: 2 },
   "filature.show": { label: "Durée d'apparition d'un suspect", info: "Combien de temps un personnage reste à sa fenêtre. Plus c'est court, plus il faut être rapide.", unit: "s", ...S, step: 0.05, min: 0.2 },
+  props: { label: "Propositions par essai", min: 1, max: 10, info: "Nombre de réponses que l'on peut proposer avant que l'essai soit perdu." },
   tries: { label: "Nombre d'essais", info: "Nombre de propositions autorisées avant l'échec.", min: 1, max: 20 },
   len: { label: "Longueur (caractères)", info: "Nombre de caractères du mot ou du code à trouver.", min: 3, max: 8 },
   "cadenas.len": { label: "Nombre de chiffres", info: "Nombre de chiffres du code (tous différents).", min: 2, max: 6 },

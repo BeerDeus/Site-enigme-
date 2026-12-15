@@ -64,7 +64,7 @@ window.addEventListener("hashchange", async () => {
 
 async function onAuth(user) {
   unsub?.(); unsub = null;
-  ctx.user = user; ctx.state = null; ctx.role = null; lastSig = "";
+  ctx.user = user; ctx.state = null; ctx.realState = null; ctx.role = null;
   if (!user) return screen(renderLogin);
   loader("Vérification du badge…");
   const role = await backend.detectRole();
@@ -73,18 +73,26 @@ async function onAuth(user) {
   try { const { data, photos, tuning } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; applyTuning(ctx.tuning); }
   catch (e) { console.warn("contenu perso", e); }
   if (role !== "admin" && !DEMO) sessionStorage.removeItem("simDay");
-  unsub = backend.watchState((s) => {
-    const sig = JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
-    ctx.state = s;
-    if (sig === lastSig) return;
-    lastSig = sig;
-    if (!ctx.playing) render();
-  });
+  // Admin : le jeu tourne sur son parcours test ; sa partie à elle reste visible dans le tableau de bord
+  backend.setScope(role === "admin" ? "testprogress" : "progress");
+  const sigOf = (s) => JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
+  let sigs = ["", ""];
+  const watch = (i, coll) => backend.watchState((s) => {
+    if (i === 0) ctx.state = s; else ctx.realState = s;
+    if (role !== "admin") ctx.realState = s;
+    const sig = sigOf(s);
+    if (sig === sigs[i]) return;
+    sigs[i] = sig;
+    if (!ctx.playing && ctx.state && ctx.realState) render();
+  }, coll);
+  const u0 = watch(0);
+  const u1 = role === "admin" ? watch(1, "progress") : () => {};
+  unsub = () => { u0(); u1(); };
 }
 
 async function boot() {
   desk();
-  dust();
+  dust(10);
   document.addEventListener("pointerdown", (e) => { const b = e.target.closest(".btn"); if (b) sparkles(e.clientX, e.clientY, 6); }, { passive: true });
   loader();
   try {
@@ -95,7 +103,7 @@ async function boot() {
     } else {
       const store = await import("./store.js");
       Object.assign(backend, {
-        detectRole: store.detectRole, watchState: store.watchState,
+        detectRole: store.detectRole, watchState: store.watchState, setScope: store.setScope,
         beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
         login: store.login, logout: store.logout,
       });

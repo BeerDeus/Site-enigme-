@@ -58,6 +58,11 @@ service cloud.firestore {
         );
     }
 
+    // Parcours de test de l'admin (indépendant de la vraie cagnotte)
+    match /testprogress/{day} {
+      allow read, write: if isAdmin();
+    }
+
     // Contenu perso (énigmes, quiz, photos…) saisi par l'admin
     match /content/{id} {
       allow read: if isMember();

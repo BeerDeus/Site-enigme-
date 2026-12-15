@@ -31,7 +31,7 @@ export function renderCase(root, day) {
 
   // Essai interrompu d'un jeu non reprenable → compté comme échec
   let pendingClose = Promise.resolve();
-  if (!isAdmin() && x.open && !game.resumable && !x.won) {
+  if (x.open && !game.resumable && !x.won) {
     pendingClose = backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" })
       .then(() => toast("L'essai précédent a été interrompu : il compte comme un échec."))
       .catch(console.error);
@@ -39,8 +39,8 @@ export function renderCase(root, day) {
 
   const brief = game.brief(c.level, c.opts || {});
   const typed = h("div", { class: "typed" });
-  const resume = !isAdmin() && x.open && game.resumable && !x.won;
-  const sandbox = isAdmin() || x.won;
+  const resume = x.open && game.resumable && !x.won;
+  const sandbox = x.won;
 
   // Points d'essais
   const dots = h("div", { class: "attempt-dots", title: "Essais" },
@@ -62,7 +62,7 @@ export function renderCase(root, day) {
 
   const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") },
     icon(resume ? "suivant" : "loupe"),
-    x.won ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Tester (sans enregistrer)" : "Commencer l'enquête");
+    x.won ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête");
 
   const paper = h("div", { class: "paper lined margin briefing" },
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
@@ -75,7 +75,7 @@ export function renderCase(root, day) {
     primeLine,
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px" } },
       h("span", { class: "small muted" }, "Essais"), dots),
-    !x.won && !isAdmin() ? h("div", { class: "small muted mt" }, game.resumable
+    !x.won ? h("div", { class: "small muted mt" }, game.resumable
       ? "Cette épreuve peut être reprise si vous quittez l'application."
       : "Attention : une fois lancée, quitter l'épreuve compte comme un échec.") : null,
     startBtn);
@@ -240,7 +240,7 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
 
   if (win) {
     setTimeout(() => sfx.win(), 450);
-    const simulate = sandbox && isAdmin() && gain > 0;
+    const simulate = false;
     if (sandbox && !simulate) {
       card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
     } else {

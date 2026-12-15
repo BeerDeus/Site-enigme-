@@ -11,13 +11,14 @@ const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
 
 export function renderAdmin(root) {
-  const S = ctx.state;
-  const st = stats();
+  const S = ctx.realState;
+  const st = stats(S);
+  const T = ctx.state, tst = stats(T);
   root.append(topbar({ title: "Admin" }));
 
   // ---------- Résumé ----------
   root.append(h("div", { class: "paper" },
-    h("h2", { class: "h-stamp", style: { fontSize: "28px" } }, "Tableau de bord"),
+    h("h2", { class: "h-stamp", style: { fontSize: "28px" } }, "Sa partie"),
     h("div", { class: "grid mt", style: { gridTemplateColumns: "1fr 1fr" } },
       kv("Cagnotte", euros(S.pot)),
       kv("Max théorique", euros(st.maxPot)),
@@ -26,6 +27,20 @@ export function renderAdmin(root) {
       kv("Résolues", `${st.solved}/${st.total}`),
       kv("Ouvertes à date", `${st.available}`)),
     h("p", { class: "small muted" }, `Base : ${euros(BASE_POT)} · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
+
+  // ---------- Parcours test ----------
+  const resetTest = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
+  resetTest.onclick = async () => {
+    if (!(await confirmBox("Toutes tes affaires de test redeviennent non résolues et ta cagnotte de test revient à " + euros(BASE_POT) + ".", { title: "Recommencer le parcours test ?", ok: "Remettre à zéro", danger: true }))) return;
+    await admin.resetAllTest();
+    for (const k of Object.keys(localStorage)) if (k.startsWith("game:") || k.startsWith("lastPot:")) localStorage.removeItem(k);
+    toast("Parcours test remis à zéro");
+  };
+  root.append(h("div", { class: "paper mt" },
+    h("h3", { class: "h-type" }, "Ton parcours test"),
+    h("p", { class: "small muted" }, "Quand tu joues en admin, tout est enregistré ici comme pour elle (essais, primes, retards, animation de la cagnotte), mais dans une cagnotte séparée : la sienne n'est jamais touchée."),
+    h("div", { class: "grid", style: { gridTemplateColumns: "1fr 1fr" } }, kv("Cagnotte test", euros(T.pot)), kv("Résolues", `${tst.solved}/${tst.total}`)),
+    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/" }, icon("dossier"), "Jouer"), resetTest)));
 
   // ---------- Date simulée ----------
   const dateIn = h("input", { class: "field", type: "date", value: today() });
@@ -56,7 +71,7 @@ export function renderAdmin(root) {
 
   // ---------- Accès rapides ----------
   const animBtn = h("button", { class: "btn small gold" }, icon("piece", "", true), "Voir l'animation du coffre");
-  animBtn.onclick = () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, S.pot - 7.5))); location.hash = "#/"; };
+  animBtn.onclick = () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; };
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Raccourcis"),
     h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"), animBtn),
@@ -75,7 +90,7 @@ export function renderAdmin(root) {
   const table = h("table", { class: "admin-table" },
     h("tr", {}, h("th", {}, "N°"), h("th", {}, "Date"), h("th", {}, "Jeu"), h("th", {}, "Niv."), h("th", {}, "État"), h("th", {}, "")));
   SCHEDULE.forEach((c) => {
-    const x = caseInfo(c);
+    const x = caseInfo(c, S);
     const g = GAMES[c.game];
     const p = x.prog;
     const state = p
@@ -90,7 +105,7 @@ export function renderAdmin(root) {
       h("td", { title: LEVEL_NAMES[c.level] }, `${c.level} · ${euros(c.reward)}`),
       h("td", {}, state), h("td", {}, menu)));
   });
-  root.append(h("div", { class: "paper mt", style: { overflowX: "auto" } }, h("h3", { class: "h-type mb" }, "Calendrier des affaires"), table));
+  root.append(h("div", { class: "paper mt", style: { overflowX: "auto" } }, h("h3", { class: "h-type" }, "Calendrier des affaires"), h("p", { class: "small muted mb" }, "La colonne « État » montre SA progression. « Gérer » agit sur sa partie, sauf mention « test »."), table));
 
   // ---------- Export ----------
   const exp = h("button", { class: "btn small dark mt" }, "Exporter les données (JSON)");
@@ -116,9 +131,10 @@ async function actions(c, x) {
       ...[
         g.cfg ? ["tune", "Réglages du jeu (durées, difficulté…)", "engrenage", "ink"] : null,
         ["test", "Tester l'affaire", "loupe", "ink"],
-        ["win", `Marquer résolue (prime pleine ${euros(c.reward)})`, "check", "dark"],
-        ["tries", "Fixer le nombre d'essais", "registre", "dark"],
-        ["reset", "Réinitialiser la progression", "rafraichir", ""],
+        ["win", `La marquer résolue (prime pleine ${euros(c.reward)})`, "check", "dark"],
+        ["tries", "Fixer son nombre d'essais", "registre", "dark"],
+        ctx.state?.progress?.[c.day] ? ["resetTest", "Remettre à zéro mon test de cette affaire", "rafraichir", "dark"] : null,
+        ["reset", "Réinitialiser SA progression", "rafraichir", ""],
       ].filter(Boolean).map(([v, label, ico, kind]) => {
         const b = h("button", { class: "btn small " + kind }, icon(ico), label);
         b.onclick = () => close(v);
@@ -129,6 +145,7 @@ async function actions(c, x) {
   try {
     if (choice === "tune") await tuneCase(c);
     else if (choice === "test") location.hash = `#/affaire/${c.day}`;
+    else if (choice === "resetTest") { await admin.resetTest(c.day); for (const k of Object.keys(localStorage)) if (k.startsWith(`game:${c.day}:`)) localStorage.removeItem(k); toast("Affaire de test remise à zéro"); }
     else if (choice === "reset") {
       if (await confirmBox("Les essais et la prime de cette affaire seront effacés.", { title: "Réinitialiser ?", ok: "Réinitialiser", danger: true })) { await admin.reset(c.day); toast("Réinitialisée"); }
     } else if (choice === "win") {
@@ -203,6 +220,13 @@ async function tuneCase(c) {
   if (Object.keys(res).length) days[c.day] = res; else delete days[c.day];
   await backend.admin.saveTuning(days);
   ctx.tuning = days; applyTuning(days);
+  // le jeu a changé : l'affaire de test redevient non résolue
+  if (ctx.state?.progress?.[c.day]) {
+    await admin.resetTest(c.day);
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`game:${c.day}:`)) localStorage.removeItem(k);
+    toast("Réglages enregistrés · ton affaire de test est remise à zéro");
+    return ctx.rerender?.();
+  }
   toast(Object.keys(res).length ? "Réglages enregistrés" : "Réglages par défaut rétablis");
   ctx.rerender?.();
 }
