@@ -134,10 +134,10 @@ async function play(root, c, { resume, sandbox }) {
   const abandon = h("button", { class: "link-btn" }, "Abandonner");
   const head = h("div", { class: "case-head" }, icon(game.icon, "", true), h("div", { class: "t" }, `N°${c.n} · ${game.name}`), abandon);
   const infoPill = h("span", { class: "pill" });
-  const timePill = h("span", { class: "pill hidden" }, icon("sablier"), h("span"));
+  const timePill = h("span", { class: "pill invisible" }, icon("sablier"), h("span"));
   const hud = h("div", { class: "game-hud" }, infoPill, timePill);
   const bar = h("i");
-  const timebar = h("div", { class: "timebar hidden" }, bar);
+  const timebar = h("div", { class: "timebar invisible" }, bar);
   const board = h("div", { class: "board" });
   const msg = h("div", { class: "g-msg" });
   root.append(head, hud, timebar, board, msg);
@@ -155,8 +155,8 @@ async function play(root, c, { resume, sandbox }) {
     info: (t) => (infoPill.textContent = t),
     msg: (t, cls = "") => { msg.textContent = t; msg.className = "g-msg " + cls; },
     time: (ms, total) => {
-      if (ms == null) { timePill.classList.add("hidden"); timebar.classList.add("hidden"); return; }
-      timePill.classList.remove("hidden"); timebar.classList.remove("hidden");
+      if (ms == null) { timePill.classList.add("invisible"); timebar.classList.add("invisible"); return; }
+      timePill.classList.remove("invisible"); timebar.classList.remove("invisible");
       const s = Math.ceil(ms / 1000);
       timePill.lastChild.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       bar.style.transform = `scaleX(${Math.max(0, ms / total)})`;

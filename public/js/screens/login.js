@@ -10,18 +10,30 @@ export function renderLogin(root) {
   btn.onclick = async () => {
     sound.unlock(); sfx.click();
     btn.disabled = true;
-    const sc = h("div", { class: "scanner" }, h("div", {}, h("div", { class: "pad" }, icon("empreinte", "", true)), h("div", { class: "txt" }, "IDENTIFICATION…")));
+    const txt = h("div", { class: "txt" }, "IDENTIFICATION…");
+    const sc = h("div", { class: "scanner" }, h("div", { class: "scan-box" }, h("div", { class: "pad" }, icon("empreinte", "", true)), txt));
     document.body.append(sc);
-    await new Promise((r) => setTimeout(r, 1500));
-    sc.querySelector(".txt").textContent = "EMPREINTE RECONNUE";
-    sfx.good();
-    await new Promise((r) => setTimeout(r, 500));
-    sc.remove();
-    try { await backend.login(); }
-    catch (e) {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // La connexion part tout de suite (sinon la popup est bloquée sur iPhone) ; l'animation tourne en parallèle
+    const minShow = wait(1400);
+    try {
+      await backend.login();
+      await minShow;
+      sc.classList.add("ok");
+      txt.textContent = "EMPREINTE RECONNUE";
+      sfx.good();
+      await wait(700);
+    } catch (e) {
       console.error(e);
-      toast(e.code === "auth/unauthorized-domain" ? "Domaine non autorisé dans Firebase Auth." : "Connexion impossible : " + (e.code || e.message));
+      await minShow;
+      sc.classList.add("ko");
+      txt.textContent = "ACCÈS REFUSÉ";
+      sfx.bad();
+      await wait(900);
+      if (!["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(e.code))
+        toast(e.code === "auth/unauthorized-domain" ? "Domaine non autorisé dans Firebase Auth." : "Connexion impossible : " + (e.code || e.message));
     }
+    sc.remove();
     btn.disabled = false;
   };
   const stamp = h("div", { class: "stamp" }, "Confidentiel");

@@ -39,7 +39,7 @@ export default {
     path.setAttribute("fill", "none"); path.setAttribute("stroke", "#b3261e"); path.setAttribute("stroke-width", "1.6");
     svg.append(path);
     const pts = Array(60).fill(30);
-    const word = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "64px", textAlign: "center", letterSpacing: ".05em", minHeight: "80px", lineHeight: "80px" } });
+    const word = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "clamp(36px, 13vw, 62px)", textAlign: "center", letterSpacing: ".05em", height: "80px", lineHeight: "80px", whiteSpace: "nowrap", overflow: "hidden" } });
     const btns = h("div", { class: "grid mt", style: { gridTemplateColumns: `repeat(${c.colors === 5 ? 3 : 2}, 1fr)` } });
     cols.forEach(([name, col], i) => {
       const b = h("button", { class: "tile", style: { height: "56px", fontSize: "20px", display: "flex", gap: "8px", alignItems: "center", justifyContent: "center" } },

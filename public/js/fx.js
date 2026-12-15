@@ -9,6 +9,10 @@ export function toast(msg, ms = 2600) {
 
 // Effet machine à écrire
 export async function typewrite(el, text, speed = 22) {
+  // Réserver la hauteur finale pour que rien ne saute pendant la frappe
+  el.textContent = text;
+  if (el.isConnected) el.style.minHeight = el.offsetHeight + "px";
+  else requestAnimationFrame(() => { const t = el.textContent; el.textContent = text; el.style.minHeight = el.offsetHeight + "px"; el.textContent = t; });
   el.textContent = "";
   el.classList.add("caret");
   let skip = false;
