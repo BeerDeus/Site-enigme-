@@ -1,0 +1,134 @@
+import { h } from "../util.js";
+import { sfx } from "../sfx.js";
+
+const CFG = {
+  1: { time: 20000, lives: 3, rate: 0.9, speed: 170, beams: 0 },
+  2: { time: 25000, lives: 3, rate: 1.3, speed: 210, beams: 1 },
+  3: { time: 30000, lives: 2, rate: 1.7, speed: 250, beams: 1 },
+  4: { time: 35000, lives: 2, rate: 2.1, speed: 290, beams: 2 },
+};
+
+export default {
+  id: "evasion",
+  name: "L'évasion",
+  icon: "projecteur",
+  cat: "Adresse",
+  titles: ["Sortie par les toits", "Le couloir des archives", "Fuite au clair de lune", "La grande évasion"],
+  brief(level) {
+    const c = CFG[level];
+    return {
+      story: "Vous avez été repérée dans les archives ! Les dossiers dégringolent des étagères et les projecteurs balaient la pièce. Tenez bon jusqu'à l'arrivée des renforts.",
+      rules: [
+        `Survivez ${c.time / 1000} secondes : glissez le doigt pour vous déplacer.`,
+        `Vous avez ${c.lives} vie${c.lives > 1 ? "s" : ""}.`,
+        c.beams ? "Évitez aussi la lumière des projecteurs." : "Évitez les cartons qui tombent.",
+      ],
+    };
+  },
+  mount(board, g) {
+    const c = CFG[g.level];
+    const cv = h("canvas", { class: "game-canvas" });
+    board.append(cv);
+    const msg = h("div", { class: "g-msg" }, "Glissez le doigt n'importe où sur l'écran de jeu");
+    board.append(msg);
+    const W = 360, H = 480, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.aspectRatio = `${W}/${H}`;
+    cv.style.maxHeight = "62vh"; cv.style.width = "auto"; cv.style.margin = "0 auto";
+    const ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    const player = { x: W / 2, y: H - 46, r: 15, inv: 0 };
+    let targetX = W / 2, lives = c.lives, objs = [], alive = true, ended = false, last = performance.now(), spawnAcc = 0, elapsed = 0;
+    const beams = Array.from({ length: c.beams }, (_, i) => ({ x: (i + 1) * W / (c.beams + 1), phase: g.rng() * 6, sp: 0.6 + g.rng() * 0.5 }));
+
+    const toLocal = (e) => {
+      const r = cv.getBoundingClientRect();
+      return ((e.clientX - r.left) / r.width) * W;
+    };
+    const move = (e) => { e.preventDefault(); targetX = Math.max(player.r, Math.min(W - player.r, toLocal(e))); };
+    cv.addEventListener("pointerdown", move);
+    cv.addEventListener("pointermove", move);
+
+    const upd = () => g.info(`Vies : ${Math.max(0, lives)}/${c.lives}`);
+    upd();
+    const t = g.countdown(c.time, () => finish(true));
+
+    function hit() {
+      if (player.inv > 0) return;
+      lives--; player.inv = 1.2; sfx.bad(); upd();
+      cv.classList.remove("shake"); void cv.offsetWidth; cv.classList.add("shake");
+      if (lives <= 0) finish(false);
+    }
+    function finish(win) {
+      if (ended) return;
+      ended = true; t.stop();
+      setTimeout(() => g.done(win, win ? `${lives} vie(s) restante(s)` : `tenu ${(elapsed).toFixed(1)} s`), 400);
+    }
+
+    function draw(now) {
+      ctx.clearRect(0, 0, W, H);
+      // sol / murs
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#1a120d"); bg.addColorStop(1, "#3a2a1f");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(214,180,122,.08)";
+      for (let y = 30; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      // projecteurs
+      beams.forEach((b) => {
+        const bx = W / 2 + Math.sin(now / 1000 * b.sp + b.phase) * (W / 2 - 30);
+        b.cx = bx;
+        const grd = ctx.createRadialGradient(bx, H - 50, 5, bx, H - 50, 52);
+        grd.addColorStop(0, "rgba(255,240,190,.55)"); grd.addColorStop(1, "rgba(255,240,190,0)");
+        ctx.fillStyle = "rgba(255,240,190,.07)";
+        ctx.beginPath(); ctx.moveTo(W / 2, -10); ctx.lineTo(bx - 40, H - 50); ctx.lineTo(bx + 40, H - 50); ctx.fill();
+        ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(bx, H - 50, 46, 22, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      // cartons
+      objs.forEach((o) => {
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
+        ctx.fillStyle = "#c49a5a"; ctx.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
+        ctx.strokeStyle = "#6b4a22"; ctx.lineWidth = 2; ctx.strokeRect(-o.w / 2, -o.h / 2, o.w, o.h);
+        ctx.fillStyle = "rgba(179,38,30,.85)"; ctx.font = "bold 9px 'Bebas Neue', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("CLASSÉ", 0, 3);
+        ctx.restore();
+      });
+      // joueuse (silhouette en trench)
+      if (!(player.inv > 0 && Math.floor(now / 90) % 2)) {
+        ctx.save(); ctx.translate(player.x, player.y);
+        ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 22, 16, 5, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#b3261e"; ctx.beginPath(); ctx.moveTo(-13, 20); ctx.lineTo(-9, -4); ctx.lineTo(9, -4); ctx.lineTo(13, 20); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f0c9a0"; ctx.beginPath(); ctx.arc(0, -11, 7, 0, 7); ctx.fill();
+        ctx.fillStyle = "#1d1612"; ctx.fillRect(-11, -18, 22, 3); ctx.beginPath(); ctx.ellipse(0, -19, 7, 5, 0, Math.PI, 0); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function loop(now) {
+      if (!alive) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!ended) {
+        elapsed += dt;
+        player.x += (targetX - player.x) * Math.min(1, dt * 14);
+        player.inv = Math.max(0, player.inv - dt);
+        const prog = elapsed / (c.time / 1000);
+        spawnAcc += dt * c.rate * (1 + prog * 0.8);
+        while (spawnAcc > 1) {
+          spawnAcc--;
+          const w = 26 + g.rng() * 26;
+          objs.push({ x: w / 2 + g.rng() * (W - w), y: -30, w, h: w * 0.75, vy: c.speed * (0.8 + g.rng() * 0.5) * (1 + prog * 0.4), rot: 0, vr: (g.rng() - 0.5) * 3 });
+        }
+        objs.forEach((o) => { o.y += o.vy * dt; o.rot += o.vr * dt; });
+        objs = objs.filter((o) => o.y < H + 40);
+        for (const o of objs) {
+          if (Math.abs(o.x - player.x) < o.w / 2 + player.r * 0.75 && Math.abs(o.y - player.y) < o.h / 2 + player.r) { hit(); o.y = H + 100; }
+        }
+        beams.forEach((b) => { if (b.cx != null && Math.abs(b.cx - player.x) < 30) hit(); });
+      }
+      draw(now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    return () => { alive = false; t.stop(); };
+  },
+};

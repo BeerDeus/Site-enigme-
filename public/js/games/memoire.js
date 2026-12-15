@@ -1,0 +1,66 @@
+import { h } from "../util.js";
+import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
+
+const CFG = {
+  1: { pairs: 6, cols: 3, time: 90000, moves: 0 },
+  2: { pairs: 8, cols: 4, time: 90000, moves: 0 },
+  3: { pairs: 10, cols: 4, time: 100000, moves: 30 },
+  4: { pairs: 12, cols: 4, time: 110000, moves: 34 },
+};
+const POOL = ["loupe", "empreinte", "cadenas", "cle", "oeil", "horloge", "sablier", "piece", "tampon", "roue", "puzzle", "cible", "pas", "lampe", "enveloppe", "coffre", "plume", "coeur", "appareil", "registre", "trophee", "eclair", "crochet", "pellicule"];
+
+export default {
+  id: "memoire",
+  name: "Pièces à conviction",
+  icon: "pellicule",
+  cat: "Mémoire",
+  titles: ["Le casier des preuves", "Inventaire du labo", "Le scellé n°42", "La salle des scellés"],
+  brief(level) {
+    const c = CFG[level];
+    return {
+      story: "Les pièces à conviction ont été mélangées dans des enveloppes kraft. Reformez les paires avant le passage de l'avocat de la défense.",
+      rules: [
+        `${c.pairs} paires à retrouver en ${c.time / 1000} secondes.`,
+        c.moves ? `Pas plus de ${c.moves} tentatives de paires.` : "Nombre de coups illimité.",
+      ],
+    };
+  },
+  mount(board, g) {
+    const c = CFG[g.level];
+    const icons = g.rng.sample(POOL, c.pairs);
+    const deck = g.rng.shuffle([...icons, ...icons]);
+    let open = [], found = 0, moves = 0, lock = false, ended = false;
+    const grid = h("div", { class: "grid", style: { gridTemplateColumns: `repeat(${c.cols}, 1fr)`, maxWidth: c.cols === 3 ? "300px" : "380px", margin: "0 auto" } });
+    const upd = () => g.info(`Paires ${found}/${c.pairs}` + (c.moves ? ` · coups ${moves}/${c.moves}` : ` · coups ${moves}`));
+    upd();
+    deck.forEach((name, i) => {
+      const card = h("div", { class: "mem-card", style: { animation: `archIn .4s ${i * 0.025}s both` } },
+        h("div", { class: "mem-inner" }, h("div", { class: "mem-face mem-back" }), h("div", { class: "mem-face mem-front" }, icon(name))));
+      card.addEventListener("click", () => {
+        if (lock || ended || card.classList.contains("flip") || card.classList.contains("done")) return;
+        sfx.paper();
+        card.classList.add("flip");
+        open.push({ card, name });
+        if (open.length === 2) {
+          moves++;
+          const [a, b] = open;
+          if (a.name === b.name) {
+            setTimeout(() => { a.card.classList.add("done"); b.card.classList.add("done"); sfx.good(); }, 250);
+            open = []; found++;
+            if (found === c.pairs) { ended = true; t.stop(); setTimeout(() => g.done(true, `${moves} coups`), 700); }
+          } else {
+            lock = true;
+            setTimeout(() => { a.card.classList.remove("flip"); b.card.classList.remove("flip"); open = []; lock = false; }, 800);
+          }
+          upd();
+          if (!ended && c.moves && moves >= c.moves && found < c.pairs) { ended = true; t.stop(); setTimeout(() => g.done(false, `${found}/${c.pairs} paires`), 900); }
+        }
+      });
+      grid.append(card);
+    });
+    board.append(grid);
+    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${found}/${c.pairs} paires`); } });
+    return () => t.stop();
+  },
+};

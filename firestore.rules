@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// ===========================================================
+//  Opération 8 mars — règles Firestore
+//  ⚠️ Mets ici les emails Google (en minuscules)
+// ===========================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function email() {
+      return request.auth != null && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower() : "";
+    }
+    function isAdmin()  { return email() in ["martin.stuis11@gmail.com"]; }
+    function isPlayer() { return email() in ["email.de.ta.copine@gmail.com"]; }
+    function isMember() { return isAdmin() || isPlayer(); }
+
+    // Détection du rôle côté client (docs qui n'ont pas besoin d'exister)
+    match /meta/admin  { allow read: if isAdmin(); }
+    match /meta/player { allow read: if isMember(); }
+
+    // Affaire débloquée à minuit, heure de Paris (UTC+1 jusqu'au 28/03/2027)
+    function unlocked(day) {
+      let p = day.split("-");
+      return request.time >= timestamp.date(int(p[0]), int(p[1]), int(p[2])) - duration.value(1, "h");
+    }
+    function shapeOk(d) {
+      return d.keys().hasOnly(["attempts", "open", "success", "gain", "late", "score", "updatedAt"])
+        && d.attempts is int && d.open is bool && d.success is bool
+        && (d.gain is int || d.gain is float) && d.gain >= 0 && d.gain <= 15
+        && d.late is bool && d.score is string && d.score.size() <= 200
+        && d.updatedAt == request.time;
+    }
+
+    match /progress/{day} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+
+      // Premier essai
+      allow create: if isPlayer()
+        && day.matches("^20[0-9]{2}-[0-9]{2}-[0-9]{2}$") && unlocked(day)
+        && shapeOk(request.resource.data)
+        && request.resource.data.attempts == 1 && request.resource.data.open == true
+        && request.resource.data.success == false && request.resource.data.gain == 0;
+
+      allow update: if isPlayer() && unlocked(day) && resource.data.success == false
+        && shapeOk(request.resource.data)
+        && (
+          // nouvel essai
+          (request.resource.data.attempts == resource.data.attempts + 1
+            && request.resource.data.open == true
+            && request.resource.data.success == false && request.resource.data.gain == 0)
+          ||
+          // clôture de l'essai en cours
+          (request.resource.data.attempts == resource.data.attempts
+            && resource.data.open == true && request.resource.data.open == false
+            && (request.resource.data.success == true || request.resource.data.gain == 0))
+        );
+    }
+
+    match /adjustments/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,106 @@
+import { h, sleep } from "../util.js";
+import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
+
+const CFG = {
+  1: { rounds: 3, max: 520, decoys: 0 },
+  2: { rounds: 4, max: 450, decoys: 0 },
+  3: { rounds: 5, max: 400, decoys: 1 },
+  4: { rounds: 5, max: 360, decoys: 2 },
+};
+
+export default {
+  id: "reflexe",
+  name: "Duel à l'aube",
+  icon: "cible",
+  cat: "Réflexes",
+  titles: ["Le duel de minuit", "La gâchette nerveuse", "Le tireur du quai", "L'instinct du flic"],
+  brief(level) {
+    const c = CFG[level];
+    return {
+      story: "Un suspect armé vous fait face. Au signal, dégainez plus vite que lui. Pas avant… sinon c'est vous qu'on embarque.",
+      rules: [
+        `${c.rounds} duels : touchez la zone dès qu'elle devient ROUGE.`,
+        `Votre moyenne doit être sous ${c.max} ms.`,
+        "Toucher trop tôt = 1000 ms de pénalité.",
+        c.decoys ? "Attention aux leurres bleus : ne tirez pas !" : null,
+      ].filter(Boolean),
+    };
+  },
+  mount(board, g) {
+    const c = CFG[g.level];
+    const times = [];
+    let state = "idle", t0 = 0, alive = true, decoysLeft = c.decoys;
+    const zone = h("div", {
+      class: "g-card",
+      style: { height: "52vh", maxHeight: "420px", display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", transition: "background .08s", touchAction: "manipulation" },
+    });
+    const label = h("div", { class: "g-big" }, "PRÊTE ?");
+    const sub = h("div", { class: "muted", style: { fontFamily: "var(--f-type)" } }, "Touchez pour commencer");
+    const ic = icon("cible"); ic.style.cssText = "width:70px;height:70px;color:var(--ink-soft)";
+    zone.append(h("div", {}, ic, label, sub));
+    board.append(zone);
+    const results = h("div", { class: "g-msg" });
+    board.append(results);
+
+    const setLook = (bg, txt, s, col = "var(--ink)") => {
+      zone.style.background = bg; label.textContent = txt; label.style.color = col; sub.textContent = s;
+    };
+    const info = () => g.info(`Duel ${Math.min(times.length + 1, c.rounds)}/${c.rounds}`);
+    info();
+
+    async function round() {
+      state = "wait";
+      setLook("", "ATTENDEZ…", "Le suspect hésite…");
+      const wait = 1200 + g.rng() * 2800;
+      // leurre éventuel
+      if (decoysLeft > 0 && g.rng() < 0.6) {
+        decoysLeft--;
+        await sleep(wait * 0.5);
+        if (!alive || state !== "wait") return;
+        state = "decoy";
+        setLook("#2c4f7c", "PAS ENCORE", "Leurre !", "#fff");
+        await sleep(550);
+        if (!alive || state !== "decoy") return;
+        state = "wait";
+        setLook("", "ATTENDEZ…", "…");
+        await sleep(wait * 0.6);
+      } else await sleep(wait);
+      if (!alive || state !== "wait") return;
+      state = "go";
+      setLook("var(--red)", "TIREZ !", "", "#fff");
+      t0 = performance.now();
+    }
+
+    function record(ms, txt) {
+      times.push(ms);
+      const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+      results.textContent = times.map((t) => (t >= 1000 ? "×" : t + " ms")).join(" · ") + `  —  moy. ${avg} ms`;
+      setLook("", txt, "Touchez pour le duel suivant");
+      info();
+      if (times.length >= c.rounds) {
+        state = "end";
+        const win = avg <= c.max;
+        setTimeout(() => g.done(win, `moyenne ${avg} ms`), 700);
+      } else state = "between";
+    }
+
+    zone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (state === "idle" || state === "between") { sfx.click(); round(); return; }
+      if (state === "go") {
+        const ms = Math.round(performance.now() - t0);
+        sfx.bang();
+        zone.classList.remove("shake"); void zone.offsetWidth; zone.classList.add("shake");
+        record(ms, ms + " ms");
+        return;
+      }
+      if (state === "wait" || state === "decoy") {
+        sfx.bad();
+        state = "x";
+        record(1000, "TROP TÔT !");
+      }
+    });
+    return () => (alive = false);
+  },
+};

@@ -1,0 +1,108 @@
+import { h, $ } from "./util.js";
+import { icon } from "./icons.js";
+import { dust } from "./fx.js";
+import { backend } from "./backend.js";
+import { ctx } from "./logic.js";
+import { renderLogin, renderDenied } from "./screens/login.js";
+import { renderHome } from "./screens/home.js";
+import { renderCase } from "./screens/case.js";
+import { renderAdmin } from "./screens/admin.js";
+
+const root = $("#app");
+const DEMO = new URLSearchParams(location.search).has("demo") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let cleanup = null, lastSig = "", unsub = null;
+
+function screen(fn, ...args) {
+  try { cleanup?.(); } catch {}
+  cleanup = null;
+  root.innerHTML = "";
+  const s = h("div", { class: "screen" });
+  root.append(s);
+  cleanup = fn(s, ...args) || null;
+}
+
+function loader(text = "Ouverture des archives…") {
+  screen((s) => s.append(h("div", { class: "loader" }, icon("loupe"), h("div", {}, text))));
+}
+
+function render() {
+  if (!ctx.state) return loader();
+  const hash = location.hash || "#/";
+  const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
+  if (m) return screen(renderCase, m[1]);
+  if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
+  screen(renderHome);
+  window.scrollTo({ top: 0 });
+}
+ctx.rerender = () => { if (!ctx.playing) render(); };
+
+window.addEventListener("hashchange", () => {
+  if (ctx.playing) {
+    if (ctx.abort) {
+      if (confirm("Quitter l'épreuve ? L'essai sera compté comme raté.")) ctx.abort();
+      return;
+    }
+    // résultat affiché : on ferme l'overlay
+    document.querySelectorAll(".overlay").forEach((o) => o.remove());
+    ctx.playing = false;
+  }
+  render();
+});
+
+async function onAuth(user) {
+  unsub?.(); unsub = null;
+  ctx.user = user; ctx.state = null; ctx.role = null; lastSig = "";
+  if (!user) return screen(renderLogin);
+  loader("Vérification du badge…");
+  const role = await backend.detectRole();
+  if (!role) return screen(renderDenied, user);
+  ctx.role = role;
+  if (role !== "admin" && !DEMO) sessionStorage.removeItem("simDay");
+  unsub = backend.watchState((s) => {
+    const sig = JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
+    ctx.state = s;
+    if (sig === lastSig) return;
+    lastSig = sig;
+    if (!ctx.playing) render();
+  });
+}
+
+async function boot() {
+  dust();
+  loader();
+  try {
+    if (DEMO) {
+      const demo = await import("./demo.js");
+      Object.assign(backend, demo.backend);
+      demo.start(onAuth);
+    } else {
+      const store = await import("./store.js");
+      Object.assign(backend, {
+        detectRole: store.detectRole, watchState: store.watchState,
+        beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin,
+        login: store.login, logout: store.logout,
+      });
+      store.onUser(onAuth);
+    }
+  } catch (e) {
+    console.error(e);
+    screen((s) => s.append(h("div", { class: "loader" }, icon("croix"), h("div", { class: "center" }, "Impossible de joindre le QG.", h("br"), "Vérifie ta connexion puis relance l'app."))));
+  }
+  // Rafraîchir à minuit / au retour dans l'app pour débloquer la nouvelle affaire
+  let lastDay = new Date().toDateString();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); ctx.rerender(); }
+  });
+}
+
+if ("serviceWorker" in navigator && !DEMO) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded || ctx.playing) return;
+    reloaded = true;
+    location.reload();
+  });
+}
+
+boot();

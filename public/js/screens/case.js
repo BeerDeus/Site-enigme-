@@ -1,0 +1,282 @@
+import { h, today, frDate, euros, makeRng, sleep } from "../util.js";
+import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
+import { typewrite, confetti, coinsTo, countUp, toast } from "../fx.js";
+import { createJar } from "../jar.js";
+import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS } from "../config.js";
+import { GAMES, caseTitle } from "../games/index.js";
+import { ctx, caseInfo, byDay, isAdmin, stats } from "../logic.js";
+import { backend } from "../backend.js";
+import { topbar } from "./common.js";
+import { levelMarks } from "./home.js";
+import { FINAL_MESSAGE } from "../content/perso.js";
+
+const fmtPot = (v) => (Math.round(v * 100) / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+
+export function renderCase(root, day) {
+  const c = byDay[day];
+  if (!c) { location.hash = "#/"; return; }
+  const game = GAMES[c.game];
+  let x = caseInfo(c);
+  const cleanups = [];
+
+  root.append(topbar({ back: "#/", title: `Affaire n°${c.n}` }));
+
+  if (x.locked && !isAdmin()) {
+    root.append(h("div", { class: "folder", "data-tab": `N°${c.n}` },
+      h("div", { class: "paper center" }, icon("cadenas"), h("p", { style: { fontFamily: "var(--f-type)" } }, `Ce dossier est scellé jusqu'au ${frDate(c.day)}.`),
+        h("div", { class: "stamp" }, "Scellé"))));
+    return;
+  }
+
+  // Essai interrompu d'un jeu non reprenable → compté comme échec
+  let pendingClose = Promise.resolve();
+  if (!isAdmin() && x.open && !game.resumable && !x.won) {
+    pendingClose = backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" })
+      .then(() => toast("L'essai précédent a été interrompu : il compte comme un échec."))
+      .catch(console.error);
+  }
+
+  const brief = game.brief(c.level, c.opts || {});
+  const typed = h("div", { class: "typed" });
+  const resume = !isAdmin() && x.open && game.resumable && !x.won;
+  const sandbox = isAdmin() || x.won;
+
+  // Points d'essais
+  const dots = h("div", { class: "attempt-dots", title: "Essais" },
+    Array.from({ length: MAX_PAID_ATTEMPTS }, (_, i) => h("i", { class: (i < x.attempts ? "used" : "") + (i >= 3 ? " pen" : "") })));
+
+  const primeLine = h("div", { class: "prime" });
+  if (x.won) {
+    primeLine.append(h("span", { class: "prime-tag" }, euros(x.prog.gain)), h("span", { class: "small muted" }, x.prog.score || ""));
+  } else {
+    const g = resume ? computeGain(c.level, x.attempts, x.late) : x.nextGain;
+    primeLine.append(h("span", { class: "prime-tag" }, g ? "+" + euros(g) : "Sans prime"));
+    const notes = [];
+    const n = resume ? x.attempts : x.nextAttempt;
+    if (n > MAX_PAID_ATTEMPTS) notes.push("Plus de prime : l'honneur seulement.");
+    else if (attemptMult(n) < 1) notes.push(`Essai n°${n} : prime à ${attemptMult(n) * 100} %.`);
+    if (x.late) notes.push(`Affaire en retard : prime ×${LATE_MULT}.`);
+    if (notes.length) primeLine.append(h("span", { class: "warn-note" }, notes.join(" ")));
+  }
+
+  const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") },
+    icon(resume ? "suivant" : "loupe"),
+    x.won ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Tester (sans enregistrer)" : "Commencer l'enquête");
+
+  const paper = h("div", { class: "paper lined margin briefing" },
+    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
+      h("span", { class: "small muted" }, frDate(c.day, true)),
+      h("span", { class: "small", style: { display: "flex", gap: "6px", alignItems: "center" } }, LEVEL_NAMES[c.level], levelMarks(c.level))),
+    h("h2", {}, caseTitle(c)),
+    h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon), game.name),
+    typed,
+    h("ul", { class: "rules" }, brief.rules.map((r) => h("li", {}, r))),
+    primeLine,
+    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px" } },
+      h("span", { class: "small muted" }, "Essais"), dots),
+    !x.won && !isAdmin() ? h("div", { class: "small muted mt" }, game.resumable
+      ? "Cette épreuve peut être reprise si vous quittez l'application."
+      : "Attention : une fois lancée, quitter l'épreuve compte comme un échec.") : null,
+    startBtn);
+  if (x.won) paper.append(h("div", { class: "stamp green slam", style: { position: "absolute", right: "14px", top: "54px", fontSize: "34px" } }, "Résolu"));
+
+  const flap = h("div", {
+    class: "folder cover-flap",
+    style: { position: "absolute", inset: "0", margin: 0, zIndex: 3, display: "grid", placeItems: "center" },
+    "data-tab": `N°${c.n}`,
+  }, h("div", { class: "stamp", style: { fontSize: "40px" } }, "Confidentiel"));
+  const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper, flap);
+  root.append(wrap);
+  setTimeout(() => { sfx.paper(); }, 150);
+  flap.addEventListener("animationend", () => flap.remove());
+  typewrite(typed, brief.story, 16);
+
+  startBtn.onclick = async () => {
+    startBtn.disabled = true;
+    sfx.unlock();
+    await pendingClose.catch(() => {});
+    play(root, c, { resume, sandbox }).finally(() => (startBtn.disabled = false));
+  };
+  return () => cleanups.forEach((f) => f());
+}
+
+// ======================================================
+//  Partie
+// ======================================================
+async function play(root, c, { resume, sandbox }) {
+  const game = GAMES[c.game];
+  const x = caseInfo(c);
+  let attempt;
+  try {
+    if (sandbox) attempt = 0;
+    else if (resume) attempt = x.attempts;
+    else attempt = await backend.beginAttempt(c.day, x.prog);
+  } catch (e) {
+    console.error(e);
+    toast("Impossible de démarrer l'essai (connexion ?)");
+    return;
+  }
+  ctx.playing = true;
+  const seed = sandbox ? `${c.day}#sandbox${Date.now()}` : `${c.day}#${attempt}`;
+  const stateKey = `game:${c.day}:${attempt}`;
+  const mem = {};
+  const store = sandbox
+    ? { load: () => mem.v ?? null, save: (v) => (mem.v = v), clear: () => delete mem.v }
+    : {
+      load: () => { try { return JSON.parse(localStorage.getItem(stateKey)); } catch { return null; } },
+      save: (v) => localStorage.setItem(stateKey, JSON.stringify(v)),
+      clear: () => { localStorage.removeItem(stateKey); localStorage.removeItem(stateKey + ":deadline"); },
+    };
+
+  root.innerHTML = "";
+  const abandon = h("button", { class: "link-btn" }, "Abandonner");
+  const head = h("div", { class: "case-head" }, icon(game.icon), h("div", { class: "t" }, `N°${c.n} · ${game.name}`), abandon);
+  const infoPill = h("span", { class: "pill" });
+  const timePill = h("span", { class: "pill hidden" }, icon("sablier"), h("span"));
+  const hud = h("div", { class: "game-hud" }, infoPill, timePill);
+  const bar = h("i");
+  const timebar = h("div", { class: "timebar hidden" }, bar);
+  const board = h("div", { class: "board" });
+  const msg = h("div", { class: "g-msg" });
+  root.append(head, hud, timebar, board, msg);
+  window.scrollTo({ top: 0 });
+
+  let finished = false, cleanup = null, activeTimer = null;
+
+  const g = {
+    level: c.level,
+    opts: c.opts || {},
+    day: c.day,
+    rng: makeRng(seed),
+    test: sandbox,
+    state: store,
+    info: (t) => (infoPill.textContent = t),
+    msg: (t, cls = "") => { msg.textContent = t; msg.className = "g-msg " + cls; },
+    time: (ms, total) => {
+      if (ms == null) { timePill.classList.add("hidden"); timebar.classList.add("hidden"); return; }
+      timePill.classList.remove("hidden"); timebar.classList.remove("hidden");
+      const s = Math.ceil(ms / 1000);
+      timePill.lastChild.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      bar.style.transform = `scaleX(${Math.max(0, ms / total)})`;
+      timePill.style.color = ms < 5000 ? "#ff9b8f" : "";
+    },
+    countdown(total, onEnd, persist = false) {
+      activeTimer?.stop();
+      let extra = 0, lastSec = -1, offset = 0, stopped = false, raf;
+      if (persist && !sandbox) {
+        const k = stateKey + ":deadline";
+        const saved = +localStorage.getItem(k);
+        if (saved) offset = Math.max(0, total - (saved - Date.now()));
+        else localStorage.setItem(k, Date.now() + total);
+      }
+      const start = performance.now() - offset;
+      const loop = () => {
+        if (stopped) return;
+        const left = Math.max(0, total + extra - (performance.now() - start));
+        g.time(left, total);
+        const sec = Math.ceil(left / 1000);
+        if (left > 0 && sec <= 5 && sec !== lastSec) { lastSec = sec; sfx.tick(); }
+        if (left <= 0) { stopped = true; onEnd?.(); return; }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+      const api = {
+        stop: () => { stopped = true; cancelAnimationFrame(raf); },
+        elapsed: () => performance.now() - start - extra,
+        add: (ms) => { extra += ms; if (ms < 0) timePill.animate([{ transform: "scale(1.3)", color: "#ff6b5e" }, { transform: "none" }], { duration: 400 }); },
+      };
+      activeTimer = api;
+      return api;
+    },
+    done: (win, score) => finish(win, score),
+  };
+
+  abandon.onclick = () => { if (confirm("Abandonner ? L'essai sera compté comme raté.")) finish(false, "abandon"); };
+  ctx.abort = () => finish(false, "abandon");
+
+  async function finish(win, score) {
+    if (finished) return;
+    finished = true;
+    activeTimer?.stop();
+    try { cleanup?.(); } catch {}
+    ctx.abort = null;
+    const now = today();
+    const late = c.day < now;
+    const gain = win ? computeGain(c.level, sandbox ? 1 : attempt, late) : 0;
+    const oldPot = ctx.state.pot;
+    if (!sandbox) {
+      store.clear();
+      try { await backend.endAttempt(c.day, { success: win, gain, late, score }); }
+      catch (e) { console.error(e); toast("Erreur d'enregistrement : vérifiez la connexion puis rouvrez l'affaire."); }
+    }
+    showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry: () => play(root, c, { resume: false, sandbox }) });
+  }
+
+  try {
+    cleanup = game.mount(board, g) || null;
+  } catch (e) {
+    console.error(e);
+    board.append(h("div", { class: "g-msg bad" }, "Erreur dans l'épreuve : " + e.message));
+  }
+}
+
+function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry }) {
+  const isFinal = c.game === "finale" && win;
+  const close = () => { ov.remove(); ctx.playing = false; ctx.rerender?.(); };
+  const back = h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
+  back.onclick = () => setTimeout(close);
+  const card = h("div", { class: "paper result" });
+  const ov = h("div", { class: "overlay" }, card);
+  document.body.append(ov);
+
+  const stamp = h("div", { class: "stamp slam" + (win ? " green" : "") }, win ? "Affaire résolue" : "Échec");
+  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (sandbox ? " · entraînement" : "")), stamp);
+  setTimeout(() => sfx.stamp(), 120);
+  if (score) card.append(h("p", { class: "muted small" }, score));
+
+  if (win) {
+    setTimeout(() => sfx.win(), 450);
+    if (sandbox) {
+      card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
+    } else {
+      const gainEl = h("div", { class: "gain" }, "+0 €");
+      const jar = createJar();
+      jar.el.style.margin = "6px auto 0";
+      const potEl = h("span", {}, fmtPot(oldPot));
+      card.append(gainEl, jar.el, h("p", {}, "Cagnotte : ", h("b", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px" } }, potEl, " €")));
+      const maxPot = stats().maxPot;
+      jar.set(oldPot / maxPot, false);
+      (async () => {
+        await sleep(500);
+        await countUp(gainEl, 0, gain, 900, (v) => "+" + euros(v));
+        await coinsTo(jar.el, Math.min(12, 3 + Math.round(gain)), (() => { const r = gainEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })());
+        jar.set((oldPot + gain) / maxPot); jar.bump();
+        countUp(potEl, oldPot, oldPot + gain, 1200, fmtPot);
+        localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
+        confetti(isFinal ? 200 : 70);
+      })();
+      if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));
+    }
+    if (isFinal) {
+      card.append(h("div", { class: "paper mt", style: { background: "#fff8e6", textAlign: "left" } },
+        h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", { style: { whiteSpace: "pre-line" } }, FINAL_MESSAGE.text)));
+    }
+    card.append(h("div", { class: "actions" }, back));
+  } else {
+    setTimeout(() => sfx.lose(), 450);
+    card.classList.add("shake");
+    const next = attempt + 1;
+    const lines = [];
+    if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
+    else {
+      lines.push(`Essai n°${attempt} consommé.`);
+      if (next <= MAX_PAID_ATTEMPTS) lines.push(`Prochain essai : prime de ${euros(computeGain(c.level, next, c.day < today()))}.`);
+      else lines.push("Plus de prime possible… mais l'affaire reste à résoudre pour l'honneur.");
+    }
+    lines.forEach((l) => card.append(h("p", {}, l)));
+    const again = h("button", { class: "btn block" }, icon("rafraichir"), "Réessayer");
+    again.onclick = () => { ov.remove(); retry(); };
+    card.append(h("div", { class: "actions" }, again, back));
+  }
+}
