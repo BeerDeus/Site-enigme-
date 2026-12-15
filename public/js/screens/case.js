@@ -69,7 +69,7 @@ export function renderCase(root, day) {
       h("span", { class: "small muted" }, frDate(c.day, true)),
       h("span", { class: "small", style: { display: "flex", gap: "6px", alignItems: "center" } }, LEVEL_NAMES[c.level], levelMarks(c.level))),
     h("h2", {}, caseTitle(c)),
-    h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon), game.name),
+    h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon, "", true), game.name),
     typed,
     h("ul", { class: "rules" }, brief.rules.map((r) => h("li", {}, r))),
     primeLine,
@@ -108,16 +108,17 @@ async function play(root, c, { resume, sandbox }) {
   const game = GAMES[c.game];
   const x = caseInfo(c);
   let attempt;
+  ctx.playing = true; // avant l'écriture : le snapshot ne doit pas re-rendre l'écran
   try {
     if (sandbox) attempt = 0;
     else if (resume) attempt = x.attempts;
     else attempt = await backend.beginAttempt(c.day, x.prog);
   } catch (e) {
     console.error(e);
+    ctx.playing = false;
     toast("Impossible de démarrer l'essai (connexion ?)");
     return;
   }
-  ctx.playing = true;
   const seed = sandbox ? `${c.day}#sandbox${Date.now()}` : `${c.day}#${attempt}`;
   const stateKey = `game:${c.day}:${attempt}`;
   const mem = {};
@@ -131,7 +132,7 @@ async function play(root, c, { resume, sandbox }) {
 
   root.innerHTML = "";
   const abandon = h("button", { class: "link-btn" }, "Abandonner");
-  const head = h("div", { class: "case-head" }, icon(game.icon), h("div", { class: "t" }, `N°${c.n} · ${game.name}`), abandon);
+  const head = h("div", { class: "case-head" }, icon(game.icon, "", true), h("div", { class: "t" }, `N°${c.n} · ${game.name}`), abandon);
   const infoPill = h("span", { class: "pill" });
   const timePill = h("span", { class: "pill hidden" }, icon("sablier"), h("span"));
   const hud = h("div", { class: "game-hud" }, infoPill, timePill);
@@ -231,6 +232,8 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
   document.body.append(ov);
 
   const stamp = h("div", { class: "stamp slam" + (win ? " green" : "") }, win ? "Affaire résolue" : "Échec");
+  card.prepend(icon(win ? "trophee" : "sablier", "", true));
+  card.firstChild.style.cssText = `width:56px;height:56px;color:${win ? "var(--gold-3)" : "var(--ink-soft)"};margin:0 auto 4px;display:flex`;
   card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (sandbox ? " · entraînement" : "")), stamp);
   setTimeout(() => sfx.stamp(), 120);
   if (score) card.append(h("p", { class: "muted small" }, score));

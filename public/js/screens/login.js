@@ -6,10 +6,17 @@ import { toast } from "../fx.js";
 import { installHint } from "./common.js";
 
 export function renderLogin(root) {
-  const btn = h("button", { class: "btn block" }, icon("google"), "Présenter son badge");
+  const btn = h("button", { class: "btn block pulse" }, icon("empreinte", "", true), "Présenter son badge");
   btn.onclick = async () => {
     sound.unlock(); sfx.click();
     btn.disabled = true;
+    const sc = h("div", { class: "scanner" }, h("div", {}, h("div", { class: "pad" }, icon("empreinte", "", true)), h("div", { class: "txt" }, "IDENTIFICATION…")));
+    document.body.append(sc);
+    await new Promise((r) => setTimeout(r, 1500));
+    sc.querySelector(".txt").textContent = "EMPREINTE RECONNUE";
+    sfx.good();
+    await new Promise((r) => setTimeout(r, 500));
+    sc.remove();
     try { await backend.login(); }
     catch (e) {
       console.error(e);

@@ -9,7 +9,7 @@ export function topbar({ back = null, title = null } = {}) {
   snd.onclick = () => { const on = sound.toggle(); snd.replaceChildren(icon(on ? "son" : "muet")); };
   const left = back
     ? h("a", { class: "icon-btn", href: back, title: "Retour" }, icon("retour"))
-    : h("div", { class: "brand" }, icon("empreinte"), "Opération 8 mars");
+    : h("div", { class: "brand" }, icon("empreinte", "", true), "Opération 8 mars");
   const right = h("div", { style: { display: "flex", gap: "8px" } }, snd);
   if (isAdmin()) right.append(h("a", { class: "icon-btn", href: location.hash.startsWith("#/admin") ? "#/" : "#/admin", title: "Admin" }, icon(location.hash.startsWith("#/admin") ? "dossier" : "engrenage")));
   if (!back) {

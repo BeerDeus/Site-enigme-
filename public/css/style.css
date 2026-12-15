@@ -414,3 +414,159 @@ canvas.game-canvas { display: block; width: 100%; touch-action: none; border-rad
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ==========================================================
+   ICÔNES DÉTAILLÉES & ANIMÉES
+   ========================================================== */
+.ico .t { fill: currentColor; opacity: .16; stroke: none; }
+.ico .a { color: var(--ico-a, #b3261e); stroke: currentColor; }
+.ico .g { color: var(--ico-g, #c9982e); stroke: currentColor; }
+.ico .th { stroke-width: .9; }
+.ico svg * { transform-box: view-box; }
+.on-dark .ico .t, .topbar .ico .t, .case-head .ico .t { opacity: .22; }
+
+.anim .k-sway, .anim-hover:hover .k-sway, a:hover .k-sway, .btn:hover .k-sway { transform-origin: 10px 10px; animation: k-sway 2.6s ease-in-out infinite; }
+@keyframes k-sway { 0%,100% { transform: rotate(-9deg) translate(-.6px,0) } 50% { transform: rotate(9deg) translate(.6px,.4px) } }
+.anim .k-scan { animation: k-scan 1.8s ease-in-out infinite; }
+@keyframes k-scan { 0%,100% { transform: translateY(0); opacity: .2 } 50% { transform: translateY(13px); opacity: 1 } }
+.anim .k-shackle { animation: k-shackle 2.4s ease-in-out infinite; }
+@keyframes k-shackle { 0%,60%,100% { transform: translateY(0) } 70% { transform: translateY(-1.8px) } 80% { transform: translateY(0) } 88% { transform: translateY(-.8px) } }
+.anim .k-turn { transform-origin: 12px 12px; animation: k-turn 3s ease-in-out infinite; }
+@keyframes k-turn { 0%,100% { transform: rotate(0) } 40%,60% { transform: rotate(-14deg) } }
+.anim .k-blink { transform-origin: 12px 12px; animation: k-blink 4s infinite; }
+@keyframes k-blink { 0%,44%,52%,100% { transform: scaleY(1) } 48% { transform: scaleY(.08) } }
+.anim .k-hour { transform-origin: 12px 12px; animation: spin 24s linear infinite; }
+.anim .k-min { transform-origin: 12px 12px; animation: spin 2s linear infinite; }
+.anim .k-flip { transform-origin: 12px 12px; animation: k-flip 4s cubic-bezier(.6,0,.3,1) infinite; }
+@keyframes k-flip { 0%,80% { transform: rotate(0) } 100% { transform: rotate(180deg) } }
+.anim .k-stream { animation: k-stream .5s linear infinite; }
+@keyframes k-stream { to { stroke-dashoffset: -2.2 } }
+.anim .k-sand { transform-origin: 12px 20px; animation: k-sand 4s ease-in infinite; }
+@keyframes k-sand { 0% { transform: scale(.3) } 80%,100% { transform: scale(1) } }
+.anim .k-peek, a:hover .k-peek { animation: k-peek 2.2s ease-in-out infinite; }
+@keyframes k-peek { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2.2px) } }
+.anim .k-coin { transform-origin: 12px 12px; animation: k-coin 2.4s ease-in-out infinite; }
+@keyframes k-coin { 0%,100% { transform: scaleX(1) } 50% { transform: scaleX(.15) } }
+.anim .k-stamp { animation: k-stamp 1.8s cubic-bezier(.5,0,.3,1.6) infinite; }
+@keyframes k-stamp { 0%,100% { transform: translateY(-2.5px) } 45% { transform: translateY(1.2px) } 55% { transform: translateY(1.2px) } }
+.anim .k-spin, a:hover .k-spin { transform-origin: 12px 12px; animation: spin 5s cubic-bezier(.5,0,.5,1) infinite alternate; }
+.anim .k-spin-slow, .icon-btn:hover .k-spin-slow, a:hover .k-spin-slow { transform-origin: 12px 12px; animation: spin 9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
+.anim .k-piece { animation: k-piece 3s ease-in-out infinite; }
+@keyframes k-piece { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-2px,2px) } }
+.anim .k-pulse { transform-origin: center; transform-box: fill-box; animation: k-pulse 1.4s ease-in-out infinite; }
+@keyframes k-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.45) } }
+.anim .k-step1 { animation: k-step 1.6s steps(1) infinite; }
+.anim .k-step2 { animation: k-step 1.6s steps(1) .8s infinite; }
+@keyframes k-step { 0% { opacity: 1 } 50% { opacity: .2 } }
+.anim .k-trail { animation: k-stream .6s linear infinite; }
+.anim .k-bob, a:hover .k-bob { animation: k-bob 1.6s ease-in-out infinite; }
+@keyframes k-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
+.anim .k-swing { transform-origin: 12px 1px; animation: k-swing 3.2s ease-in-out infinite; }
+@keyframes k-swing { 0%,100% { transform: rotate(-9deg) } 50% { transform: rotate(9deg) } }
+.anim .k-light { animation: k-light 3s infinite; }
+@keyframes k-light { 0%,100% { opacity: .25 } 47% { opacity: .25 } 48% { opacity: .08 } 50% { opacity: .3 } }
+.anim .k-letter { animation: k-letter 2.4s ease-in-out infinite; }
+@keyframes k-letter { 0%,100% { transform: translateY(2px) } 50% { transform: translateY(-1.5px) } }
+.k-draw { stroke-dasharray: 24; stroke-dashoffset: 0; }
+.anim .k-draw, .btn:hover .k-draw { animation: k-draw .8s ease-out both; }
+@keyframes k-draw { from { stroke-dashoffset: 24 } }
+.anim .k-wave1 { animation: k-step 1.2s infinite; } .anim .k-wave2 { animation: k-step 1.2s .3s infinite; }
+.anim .k-flash { animation: k-flashA 2.2s infinite; }
+@keyframes k-flashA { 0%,85%,100% { opacity: .3 } 90% { opacity: 1 } }
+.anim .k-write { animation: k-write 1.4s ease-in-out infinite; }
+@keyframes k-write { 0%,100% { transform: translateX(0) } 50% { transform: translateX(1.5px) } }
+.anim .k-shuffle1 { animation: k-bob 1.8s ease-in-out infinite; }
+.anim .k-shuffle2 { animation: k-bob 1.8s ease-in-out .3s infinite; }
+.anim .k-shuffle3 { animation: k-bob 1.8s ease-in-out .6s infinite; }
+.anim .k-trace { stroke-dasharray: 3 1.2; animation: k-stream .5s linear infinite; }
+.anim .k-key1 { animation: k-keyA 2s infinite; } .anim .k-key2 { animation: k-keyA 2s .5s infinite; }
+.anim .k-key3 { animation: k-keyA 2s 1s infinite; } .anim .k-key4 { animation: k-keyA 2s 1.5s infinite; }
+@keyframes k-keyA { 0%,20%,100% { fill: transparent } 5%,15% { fill: currentColor } }
+.anim .k-pick { transform-origin: 3.5px 18.5px; animation: k-pick 1.3s ease-in-out infinite; }
+@keyframes k-pick { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-6deg) } }
+.anim .k-beam { transform-origin: 12px 4px; animation: k-beam 3s ease-in-out infinite; }
+@keyframes k-beam { 0%,100% { transform: rotate(-14deg) } 50% { transform: rotate(14deg) } }
+.anim .k-wiggle { transform-origin: 17.5px 17.5px; animation: k-wig 1.6s ease-in-out infinite; }
+@keyframes k-wig { 0%,70%,100% { transform: rotate(0) } 75% { transform: rotate(12deg) } 85% { transform: rotate(-10deg) } 92% { transform: rotate(5deg) } }
+.anim .k-film { animation: k-film 1s linear infinite; }
+@keyframes k-film { to { transform: translateX(-4px) } }
+.anim .k-beat { transform-origin: 12px 13px; animation: k-beat 1.2s ease-in-out infinite; }
+@keyframes k-beat { 0%,100% { transform: scale(1) } 15% { transform: scale(1.15) } 30% { transform: scale(.96) } 45% { transform: scale(1.1) } }
+.anim .k-nudge, .icon-btn:hover .k-nudge { animation: k-nudge 1.2s ease-in-out infinite; }
+@keyframes k-nudge { 0%,100% { transform: translateX(0) } 50% { transform: translateX(-1.5px) } }
+.anim .k-shine { animation: k-flashA 2.6s infinite; }
+
+/* ==========================================================
+   DÉCOR DE BUREAU
+   ========================================================== */
+.decor { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.decor > * { position: absolute; will-change: transform; }
+.decor .string { inset: 0; width: 100%; height: 100%; }
+.decor .string path { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: drawStr 3.5s .6s ease-out forwards; }
+@keyframes drawStr { to { stroke-dashoffset: 0 } }
+.decor .mug { left: -34px; bottom: 14px; width: 104px; opacity: .4; }
+.decor .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
+.decor .steam path:nth-child(2) { animation-delay: 1.3s; } .decor .steam path:nth-child(3) { animation-delay: 2.6s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(10px) scaleX(1) } 30% { opacity: .5 } 100% { opacity: 0; transform: translateY(-40px) scaleX(1.6) } }
+.decor .polaroid { right: -46px; top: 38%; width: 100px; transform: rotate(12deg); opacity: .35; filter: sepia(.4); }
+.decor .pencil { left: 10px; top: 58%; width: 150px; transform: rotate(-24deg); opacity: .55; }
+.decor .ring { right: -30px; bottom: 40px; width: 150px; opacity: .25; }
+@media (min-width: 700px) { .decor .mug { left: calc(50% - 400px); bottom: 90px; width: 130px; opacity: .9; } .decor .polaroid { right: calc(50% - 400px); opacity: .9; } .decor .pencil { left: calc(50% - 420px); opacity: .9; } }
+
+/* ---------- Entrées en cascade ---------- */
+.screen > * { animation: dropIn .7s cubic-bezier(.2, .9, .25, 1.15) both; }
+.screen > *:nth-child(1) { animation-delay: 0s } .screen > *:nth-child(2) { animation-delay: .08s } .screen > *:nth-child(3) { animation-delay: .16s }
+.screen > *:nth-child(4) { animation-delay: .24s } .screen > *:nth-child(5) { animation-delay: .32s } .screen > *:nth-child(6) { animation-delay: .4s }
+.screen > *:nth-child(n+7) { animation-delay: .46s }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-22px) rotate(-1.5deg) scale(1.03); filter: blur(2px) } to { opacity: 1; transform: none; filter: none } }
+.game-wrap .screen > *, .screen > .overlay { animation: none; }
+
+/* ---------- Boutons : reflet ---------- */
+.btn { overflow: hidden; }
+.btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.28) 48%, transparent 66%); transform: translateX(-120%); animation: shine 4.5s 1.5s infinite; pointer-events: none; }
+@keyframes shine { 0% { transform: translateX(-120%) } 25%,100% { transform: translateX(120%) } }
+.btn.dark::after, .btn.ghost::after { display: none; }
+
+/* ---------- Inclinaison 3D au toucher ---------- */
+.tilt { transition: transform .25s ease-out; transform-style: preserve-3d; }
+
+/* ---------- Horloge à volets ---------- */
+.flip { display: inline-flex; gap: 3px; perspective: 300px; font-family: var(--f-stamp); }
+.flip .cell { position: relative; width: .72em; height: 1.1em; background: #1a120d; color: var(--kraft); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(214,180,122,.25), 0 3px 6px rgba(0,0,0,.5); display: grid; place-items: center; overflow: hidden; line-height: 1; }
+.flip .cell::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.7); }
+.flip .cell.sep { background: none; box-shadow: none; width: .32em; color: var(--kraft-2); }
+.flip .cell.sep::after { display: none; }
+.flip .cell.go span { animation: flipDigit .45s cubic-bezier(.5,0,.3,1.4); }
+@keyframes flipDigit { 0% { transform: rotateX(90deg) translateY(-30%); opacity: .3 } 100% { transform: none; opacity: 1 } }
+.countdown .flip { font-size: 34px; margin-top: 8px; }
+.countdown .unit { font-size: 11px; color: var(--paper-2); letter-spacing: .15em; margin-top: 4px; }
+
+/* ---------- Scan d'empreinte ---------- */
+.scanner { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(10,6,4,.85); animation: fadeIn .3s both; }
+.scanner .pad { width: 180px; height: 220px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #2a3b2c, #0e1610); box-shadow: inset 0 0 0 2px #4d7a52, 0 0 40px rgba(123,224,139,.25); display: grid; place-items: center; position: relative; overflow: hidden; }
+.scanner .pad .ico { width: 120px; height: 140px; color: #7be08b; }
+.scanner .pad::after { content: ""; position: absolute; left: 0; right: 0; height: 26px; top: -30px; background: linear-gradient(180deg, transparent, rgba(123,224,139,.55), transparent); animation: scanPad 1.1s ease-in-out infinite; }
+@keyframes scanPad { to { top: 100% } }
+.scanner .txt { color: #7be08b; font-family: var(--f-type); text-align: center; margin-top: 18px; letter-spacing: .2em; }
+
+/* ---------- Tampons : éclaboussures ---------- */
+.stamp.slam::before { content: ""; position: absolute; inset: -14px; background:
+  radial-gradient(circle at 10% 20%, var(--c) 0 2px, transparent 3px), radial-gradient(circle at 92% 80%, var(--c) 0 1.5px, transparent 2.5px),
+  radial-gradient(circle at 85% 10%, var(--c) 0 1px, transparent 2px), radial-gradient(circle at 5% 90%, var(--c) 0 1.2px, transparent 2px);
+  opacity: 0; animation: splat .5s .18s both; }
+.stamp { position: relative; }
+@keyframes splat { from { opacity: 0; transform: scale(.6) } to { opacity: .6; transform: none } }
+
+/* ---------- Divers ---------- */
+.folder.case-today::before { animation: tabWiggle 5s 2s infinite; transform-origin: bottom left; }
+@keyframes tabWiggle { 0%,90%,100% { transform: rotate(0) } 93% { transform: rotate(-2deg) } 96% { transform: rotate(1deg) } }
+.pot-amount span:first-child { display: inline-block; }
+.pot-amount.bump span:first-child { animation: potBump .5s; }
+@keyframes potBump { 40% { transform: scale(1.12); color: var(--gold-3) } }
+.idle-coin { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4c2, #f3d27a 30%, #d4a62a 60%, #a77a12); box-shadow: 0 1px 2px rgba(0,0,0,.4); pointer-events: none; z-index: 2; }
+.arch:not(.locked):hover { transform: translateY(-3px) rotate(-1deg); }
+.sparkle { position: fixed; width: 6px; height: 6px; pointer-events: none; z-index: 75; background: #fff6cf; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: sparkle .7s ease-out forwards; }
+@keyframes sparkle { from { transform: scale(0) rotate(0) } 50% { transform: scale(1.6) rotate(90deg) } to { transform: scale(0) rotate(180deg) translate(var(--dx), var(--dy)); opacity: 0 } }
+
+.arch.locked.admin-peek { cursor: pointer; filter: saturate(.5) brightness(.75); }

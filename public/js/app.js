@@ -1,6 +1,7 @@
 import { h, $ } from "./util.js";
 import { icon } from "./icons.js";
 import { dust } from "./fx.js";
+import { desk, sparkles } from "./decor.js";
 import { backend } from "./backend.js";
 import { ctx } from "./logic.js";
 import { renderLogin, renderDenied } from "./screens/login.js";
@@ -68,7 +69,9 @@ async function onAuth(user) {
 }
 
 async function boot() {
+  desk();
   dust();
+  document.addEventListener("pointerdown", (e) => { const b = e.target.closest(".btn"); if (b) sparkles(e.clientX, e.clientY, 6); }, { passive: true });
   loader();
   try {
     if (DEMO) {

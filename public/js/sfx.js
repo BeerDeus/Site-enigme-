@@ -1,8 +1,11 @@
 // Sons synthétisés (WebAudio) — aucun fichier audio
 let ctx;
 let enabled = localStorage.getItem("sound") !== "off";
+let gesture = false;
+["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { gesture = true; ac(); }, { once: true, capture: true }));
 
 function ac() {
+  if (!gesture) throw new Error("no gesture");
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === "suspended") ctx.resume();
   return ctx;
