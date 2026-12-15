@@ -22,7 +22,9 @@ service cloud.firestore {
     // Affaire débloquée à minuit, heure de Paris (UTC+1 jusqu'au 28/03/2027)
     function unlocked(day) {
       let p = day.split("-");
-      return request.time >= timestamp.date(int(p[0]), int(p[1]), int(p[2])) - duration.value(1, "h");
+      return request.time >= timestamp.date(int(p[0]), int(p[1]), int(p[2])) - duration.value(1, "h")
+        // plus aucune prime après l'ouverture du coffre (8 mars 2027, minuit Paris)
+        && request.time < timestamp.date(2027, 3, 8) - duration.value(1, "h");
     }
     function shapeOk(d) {
       return d.keys().hasOnly(["attempts", "open", "success", "gain", "late", "score", "updatedAt"])

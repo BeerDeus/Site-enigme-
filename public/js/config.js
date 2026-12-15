@@ -14,13 +14,16 @@ export const FIREBASE_CONFIG = {
 export const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 
 export const START_DAY = "2026-12-25";
-export const FINAL_DAY = "2027-03-08";
+export const FINAL_DAY = "2027-03-01";   // dernière affaire (la finale)
+export const OPENING_DAY = "2027-03-08"; // anniversaire : ouverture du coffre
 export const TIMEZONE = "Europe/Paris";
 
 export const BASE_POT = 100;
+// Bonus si TOUTES les affaires sont réussies (peu importe quand / en combien d'essais)
+export const BONUS_ALL = 50;
 
 // Gains par niveau de difficulté (en €)
-export const REWARDS = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 15 };
+export const REWARDS = { 1: 2, 2: 3, 3: 5, 4: 6, 5: 15 };
 export const LEVEL_NAMES = { 1: "Simple", 2: "Délicate", 3: "Corsée", 4: "Redoutable", 5: "Affaire finale" };
 
 // Multiplicateur selon le n° d'essai (1-indexé). Au-delà : rejouable, 0 €.
@@ -36,4 +39,13 @@ export function attemptMult(n) {
 export function computeGain(level, attempt, late) {
   const g = REWARDS[level] * attemptMult(attempt) * (late ? LATE_MULT : 1);
   return Math.round(g * 100) / 100;
+}
+
+// Cagnotte : base + gains + ajustements + bonus « dossier parfait »
+export function potOf(progress, adjustments, days) {
+  const gains = Object.values(progress).reduce((t, p) => t + (p.gain || 0), 0);
+  const adj = adjustments.reduce((t, a) => t + (a.amount || 0), 0);
+  const solved = days.filter((d) => progress[d]?.success).length;
+  const bonus = solved === days.length ? BONUS_ALL : 0;
+  return { gains, adj, bonus, solved, pot: Math.round((BASE_POT + gains + adj + bonus) * 100) / 100 };
 }

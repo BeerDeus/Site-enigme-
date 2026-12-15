@@ -46,7 +46,7 @@ export function renderLogin(root) {
       stamp,
       h("div", { class: "lines" },
         h("div", {}, "Agent :", h("b", {}, "classé secret")),
-        h("div", {}, "Durée :", h("b", {}, "74 jours")),
+        h("div", {}, "Durée :", h("b", {}, "67 affaires")),
         h("div", {}, "Objectif :", h("b", {}, "remplir le coffre")))),
     btn,
     installHint()));

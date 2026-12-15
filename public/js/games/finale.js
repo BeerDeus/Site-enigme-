@@ -19,7 +19,7 @@ export default {
   brief() {
     return {
       title: "L'affaire du 8 mars",
-      story: "Toutes les pistes mènent ici. Derrière cette porte se trouve le coffre. Trois verrous vous séparent de la vérité… et de votre prime.",
+      story: "Dernier jour de l'enquête : demain, le dossier part chez le juge d'instruction et tout ce qui n'aura pas été prouvé sera classé. Toutes les pistes mènent ici. Derrière cette porte se trouve le coffre. Trois verrous vous séparent de la vérité… et de votre prime.",
       rules: [
         ...STAGES.map((s, i) => `Verrou ${i + 1} : ${s.label}.`),
         "Les trois verrous doivent céder dans le même essai.",

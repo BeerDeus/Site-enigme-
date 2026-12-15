@@ -46,43 +46,36 @@ const PLAN = [
   ["taquin", 2, { set: 1 }],
   ["enigme", 3, { set: "e3" }],        // 31 janv
   // — Février —
-  ["memoire", 3],
+  ["memoire", 3],                      // 1 févr
   ["cadenas", 3],
   ["chrono", 2, { set: "histoire2" }],
   ["filature", 3],
-  ["calcul", 2],
   ["chiffre", 3],
   ["intrus", 3],
   ["sequence", 3],
-  ["labyrinthe", 3],
   ["quiz", 2, { set: "nous3" }],
   ["crochetage", 3],
   ["temoin", 3],
-  ["anagramme", 2],
-  ["enigme", 4, { set: "valentin" }],  // 14 févr
+  ["labyrinthe", 3],
+  ["anagramme", 3],
   ["polygraphe", 3],
+  ["enigme", 4, { set: "valentin" }],  // 14 févr
   ["motmystere", 3],
   ["evasion", 3],
   ["taquin", 3, { set: 2 }],
   ["reflexe", 3],
-  ["memoire", 3],
-  ["cadenas", 3],
-  ["filature", 3],
-  ["chiffre", 3],
-  ["temoin", 3],
-  ["intrus", 3],
-  ["sequence", 4],
-  ["labyrinthe", 3],
-  ["quiz", 3, { set: "nous4" }],       // 28 févr
-  // — Mars —
-  ["crochetage", 4],
   ["calcul", 3],
-  ["anagramme", 3],
-  ["evasion", 4],
+  ["chiffre", 4],
+  ["sequence", 4],
+  ["quiz", 3, { set: "nous4" }],
+  ["crochetage", 4],
   ["chrono", 3, { set: "histoire3" }],
+  ["memoire", 4],
+  ["evasion", 4],
   ["motmystere", 4],
-  ["enigme", 4, { set: "veille" }],    // 7 mars
-  ["finale", 5],                       // 8 mars
+  ["enigme", 4, { set: "veille" }],    // 28 févr
+  // — Mars —
+  ["finale", 5],                       // 1er mars (le 8 mars : ouverture du coffre)
 ];
 
 export const SCHEDULE = PLAN.map(([game, level, opts = {}], i) => ({

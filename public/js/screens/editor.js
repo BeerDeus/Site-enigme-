@@ -262,7 +262,7 @@ export function renderEditor(root) {
   // ---------- 7. Final ----------
   const sFin = section("Message du 8 mars", "coeur",
     lab("Titre"), field(D.final, "title", EXAMPLES.FINAL_MESSAGE.title),
-    lab("Message", "révélé après la finale, avec la cagnotte"), field(D.final, "text", EXAMPLES.FINAL_MESSAGE.text, { area: true, rows: 6 }));
+    lab("Message", "révélé le 8 mars à l'ouverture du coffre"), field(D.final, "text", EXAMPLES.FINAL_MESSAGE.text, { area: true, rows: 6 }));
 
   root.append(sId, sEn, sQz, sCh, sPh, sMots, sFin);
 

@@ -1,5 +1,6 @@
 // Mode démo local (http://localhost:xxxx/?demo ou ?demo=admin) : aucune donnée Firebase
-import { BASE_POT } from "./config.js";
+import { potOf } from "./config.js";
+import { SCHEDULE } from "./schedule.js";
 
 const KEY = "demo:data";
 const load = () => { try { return { progress: {}, adjustments: [], testprogress: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { progress: {}, adjustments: [], testprogress: {} }; } };
@@ -9,9 +10,7 @@ const subs = new Set();
 const snap = (coll) => {
   const prog = data[coll];
   const adjs = coll === "progress" ? data.adjustments : [];
-  const gains = Object.values(prog).reduce((t, p) => t + (p.gain || 0), 0);
-  const adj = adjs.reduce((t, a) => t + a.amount, 0);
-  return { progress: structuredClone(prog), adjustments: adjs.slice(), gains, adj, pot: Math.round((BASE_POT + gains + adj) * 100) / 100 };
+  return { progress: structuredClone(prog), adjustments: adjs.slice(), ...potOf(prog, adjs, SCHEDULE.map((c) => c.day)) };
 };
 const emit = () => {
   localStorage.setItem(KEY, JSON.stringify(data));

@@ -8,7 +8,7 @@ export let PLAYER_NAME = "Agent Spéciale"; // son surnom (affiché dans l'app)
 export let SENDER_NAME = "Le Commissaire"; // signature des messages
 
 // Message d'accueil (premier lancement)
-export let WELCOME = `Agent, votre mission commence aujourd'hui. Chaque jour, un nouveau dossier atterrit sur votre bureau. Résolvez-le et la prime tombe dans le coffre. Le 8 mars, le coffre s'ouvre.`;
+export let WELCOME = `Agent, votre mission commence aujourd'hui. Chaque jour, un nouveau dossier atterrit sur votre bureau. Résolvez-le et la prime tombe dans le coffre. L'enquête doit être bouclée le 1er mars ; le coffre sera ensuite placé sous scellés et ouvert par le juge le 8 mars.`;
 
 // ---------- Énigmes (réponse libre) ----------
 // answers : toutes les réponses acceptées (casse/accents ignorés)

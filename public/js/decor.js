@@ -39,6 +39,20 @@ export function desk() {
   </svg>`;
   document.body.append(d);
 
+  // Ambiance film noir : ombre de stores vénitiens qui dérive + gyrophare lointain de temps en temps
+  const blinds = h("div", { class: "blinds", "aria-hidden": "true" });
+  const siren = h("div", { class: "siren", "aria-hidden": "true" }, h("i", { class: "r" }), h("i", { class: "b" }));
+  document.body.append(blinds, siren);
+  const sirenLoop = () => {
+    setTimeout(() => {
+      if (document.visibilityState === "visible" && !document.querySelector(".game-hud, .ci, .modal-bg")) {
+        siren.classList.remove("on"); void siren.offsetWidth; siren.classList.add("on");
+      }
+      sirenLoop();
+    }, 45000 + Math.random() * 50000);
+  };
+  setTimeout(() => { siren.classList.add("on"); sirenLoop(); }, 9000);
+
   // Parallaxe : défilement + inclinaison (souris / gyroscope si dispo)
   const layers = [
     [d.querySelector(".mug"), 0.25, 14],

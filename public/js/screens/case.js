@@ -3,7 +3,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
-import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS } from "../config.js";
+import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, byDay, isAdmin, stats } from "../logic.js";
 import { backend } from "../backend.js";
@@ -39,8 +39,9 @@ export function renderCase(root, day) {
 
   const brief = game.brief(c.level, c.opts || {});
   const typed = h("div", { class: "typed" });
-  const resume = x.open && game.resumable && !x.won;
-  const sandbox = x.won;
+  const resume = x.open && game.resumable && !x.won && !(today() >= OPENING_DAY && !isAdmin());
+  const closed = today() >= OPENING_DAY && !isAdmin(); // après l'ouverture du coffre : entraînement seulement
+  const sandbox = x.won || closed;
 
   // Points d'essais
   const dots = h("div", { class: "attempt-dots", title: "Essais" },
@@ -62,7 +63,7 @@ export function renderCase(root, day) {
 
   const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") },
     icon(resume ? "suivant" : "loupe"),
-    x.won ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête");
+    x.won || closed ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête");
 
   const paper = h("div", { class: "paper lined margin briefing" },
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
@@ -81,16 +82,14 @@ export function renderCase(root, day) {
     startBtn);
   if (x.won) paper.append(h("div", { class: "stamp green slam", style: { position: "absolute", right: "14px", top: "54px", fontSize: "34px" } }, "Résolu"));
 
-  const flap = h("div", {
-    class: "folder cover-flap",
-    style: { position: "absolute", inset: "0", margin: 0, zIndex: 3, display: "grid", placeItems: "center" },
-    "data-tab": `N°${c.n}`,
-  }, h("div", { class: "stamp", style: { fontSize: "40px" } }, "Confidentiel"));
-  const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper, flap);
+  const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper);
   root.append(wrap);
-  setTimeout(() => { sfx.paper(); }, 150);
-  flap.addEventListener("animationend", () => flap.remove());
-  typewrite(typed, brief.story, 16);
+  const introKey = "intro:" + c.day;
+  const full = !sessionStorage.getItem(introKey);
+  sessionStorage.setItem(introKey, "1");
+  paper.classList.add("brief-wait");
+  caseIntro(c, game, x, full).then(() => { paper.classList.remove("brief-wait"); paper.classList.add("brief-in"); });
+  setTimeout(() => typewrite(typed, brief.story, 16), full ? 2500 : 700);
 
   startBtn.onclick = async () => {
     startBtn.disabled = true;
@@ -265,8 +264,12 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
       if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));
     }
     if (isFinal) {
-      card.append(h("div", { class: "paper mt", style: { background: "#fff8e6", textAlign: "left" } },
-        h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", { style: { whiteSpace: "pre-line" } }, FINAL_MESSAGE.text)));
+      card.append(h("div", { class: "paper mt", style: { background: "#fff8e6" } },
+        h("div", { class: "stamp", style: { fontSize: "22px" } }, "Placé sous scellés"),
+        h("h3", { class: "h-type", style: { marginTop: "12px" } }, "Le coffre part chez le juge"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.55 } }, "Affaire bouclée, agent. Le coffre est placé sous scellés judiciaires et transmis au juge d'instruction. Procédure oblige : 7 jours de délai légal avant l'ouverture des scellés."),
+        h("p", { class: "hand", style: { fontSize: "22px" } }, "Le juge a fixé l'audience d'ouverture au 8 mars… curieuse coïncidence."),
+        h("p", { class: "small muted" }, "D'ici là, les affaires en souffrance peuvent encore être versées au dossier.")));
     }
     card.append(h("div", { class: "actions" }, back));
   } else {
@@ -285,4 +288,60 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
     again.onclick = () => { ov.remove(); retry(); };
     card.append(h("div", { class: "actions" }, again, back));
   }
+}
+
+// ======================================================
+//  Ouverture du dossier (animation d'entrée, touchée = passer)
+// ======================================================
+function caseIntro(c, game, x, full) {
+  return new Promise((done) => {
+    const T = full ? 1 : 0.45; // version courte si déjà vu dans la session
+    const stampTxt = x.won ? "Résolu" : x.locked ? "Scellé" : "Confidentiel";
+    const ov = h("div", { class: "ci" + (full ? "" : " short"), style: { "--t": T } });
+    ov.innerHTML = `
+      <div class="ci-folder">
+        <div class="ci-back">
+          <div class="ci-paper p1"></div><div class="ci-paper p2"></div>
+          <div class="ci-photo"><i></i></div>
+          <div class="ci-clip"></div>
+        </div>
+        <div class="ci-cover">
+          <div class="ci-front">
+            <div class="ci-tab">AFFAIRE N°${c.n}</div>
+            <div class="ci-label">
+              <div class="ci-l1">BRIGADE SPÉCIALE · DOSSIER N°${String(c.n).padStart(3, "0")}</div>
+              <div class="ci-l2"></div>
+              <div class="ci-l3">${frDate(c.day)}</div>
+            </div>
+            <div class="ci-ring"></div>
+            <div class="ci-stamp ${x.won ? "green" : ""}">${stampTxt}</div>
+            <svg class="ci-string" viewBox="0 0 100 160" preserveAspectRatio="none">
+              <circle cx="78" cy="58" r="7" class="btn-a"/><circle cx="78" cy="58" r="2.2" class="btn-b"/>
+              <circle cx="78" cy="104" r="7" class="btn-a"/><circle cx="78" cy="104" r="2.2" class="btn-b"/>
+              <path class="wind" pathLength="100" d="M78 58 C 96 50, 96 70, 78 64 C 60 58, 60 98, 78 104 C 96 110, 96 92, 78 98 C 66 102, 60 120, 70 146"/>
+            </svg>
+          </div>
+          <div class="ci-inner"><div class="ci-note">À l'attention de l'agent en charge<br>— Ne pas sortir du bureau —</div></div>
+        </div>
+      </div>
+      <div class="ci-skip">toucher pour passer</div>`;
+    ov.querySelector(".ci-l2").textContent = caseTitle(c);
+    document.body.append(ov);
+    const timers = [];
+    const at = (ms, f) => timers.push(setTimeout(f, ms * T));
+    at(80, () => sfx.paper());
+    at(620, () => sfx.stamp());
+    at(1050, () => sfx.click());
+    at(1500, () => sfx.paper());
+    let finished = false;
+    const end = () => {
+      if (finished) return;
+      finished = true; timers.forEach(clearTimeout);
+      ov.classList.add("out");
+      setTimeout(() => ov.remove(), 380);
+      done();
+    };
+    at(2350, end);
+    ov.addEventListener("pointerdown", end);
+  });
 }

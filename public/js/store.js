@@ -1,5 +1,6 @@
 import { db, fs } from "./firebase.js";
-import { BASE_POT } from "./config.js";
+import { potOf } from "./config.js";
+import { SCHEDULE } from "./schedule.js";
 
 const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, addDoc, serverTimestamp, getDocs } = fs;
 
@@ -33,9 +34,7 @@ export function watchState(cb, coll = COLL) {
 }
 
 function snapshotState(s) {
-  const gains = Object.values(s.progress).reduce((t, p) => t + (p.gain || 0), 0);
-  const adj = s.adjustments.reduce((t, a) => t + (a.amount || 0), 0);
-  return { progress: s.progress, adjustments: s.adjustments, gains, adj, pot: Math.round((BASE_POT + gains + adj) * 100) / 100 };
+  return { progress: s.progress, adjustments: s.adjustments, ...potOf(s.progress, s.adjustments, SCHEDULE.map((c) => c.day)) };
 }
 
 // Démarre un nouvel essai (compté immédiatement)

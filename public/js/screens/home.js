@@ -3,10 +3,10 @@ import { icon } from "../icons.js";
 import { createJar } from "../jar.js";
 import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
-import { START_DAY, FINAL_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT } from "../config.js";
+import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin } from "../logic.js";
-import { WELCOME, PLAYER_NAME, FINAL_MESSAGE } from "../content/perso.js";
+import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
 import { topbar, installHint } from "./common.js";
 import { tilt, flipClock, sparkles } from "../decor.js";
 
@@ -50,8 +50,19 @@ export function renderHome(root) {
       h("div", { class: "pot-label" }, "Cagnotte saisie"),
       h("div", { class: "pot-amount" }, amount, h("span", { class: "cur" }, "€")),
       h("div", { class: "pot-sub" }, `${st.solved} affaire${st.solved > 1 ? "s" : ""} résolue${st.solved > 1 ? "s" : ""}`),
-      h("div", { class: "small muted", style: { marginTop: "4px" } }, `1 pièce = 1 € · Ouverture du coffre : ${frDate(FINAL_DAY)}`)));
+      h("div", { class: "small muted", style: { marginTop: "4px" } }, `1 pièce = 1 € · Ouverture des scellés : ${frDate(OPENING_DAY)}`)));
   root.append(vault);
+
+  // ---------- Objectif « dossier parfait » ----------
+  if (now >= START_DAY) {
+    const tot = SCHEDULE.length, ok = st.solved, done = ok >= tot;
+    const bar = h("div", { class: "goal-bar" }, h("i", { style: { transform: `scaleX(${ok / tot})` } }));
+    root.append(h("div", { class: "goal" + (done ? " done" : "") },
+      h("div", { class: "goal-head" }, icon(done ? "trophee" : "etoile", "", true),
+        h("div", {}, h("b", {}, "Objectif : dossier parfait"), h("div", { class: "small" }, done ? `Toutes les affaires sont résolues : +${BONUS_ALL} € dans le coffre !` : `Résoudre les ${tot} affaires (même en retard) = +${BONUS_ALL} € de bonus`)),
+        h("span", { class: "goal-n" }, `${ok}/${tot}`)),
+      bar));
+  }
   tilt(vault, 4);
   // toucher le bocal le secoue
   jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); });
@@ -94,21 +105,22 @@ export function renderHome(root) {
     }
   }
 
-  // ---------- Affaire du jour ----------
+  // ---------- Affaire du jour / fin de partie ----------
   const tc = todayCase(now);
-  if (tc) root.append(caseCard(tc));
+  if (now >= OPENING_DAY) root.append(ceremonyCard(S, st));
+  else if (tc) root.append(caseCard(tc));
   else if (now > FINAL_DAY) {
-    const fin = SCHEDULE[SCHEDULE.length - 1];
-    root.append(h("div", { class: "folder", "data-tab": "DOSSIER CLOS" },
-      h("div", { class: "paper" },
-        h("h2", { class: "h-type" }, FINAL_MESSAGE.title),
-        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6 } }, FINAL_MESSAGE.text),
-        h("div", { class: "stamp green slam", style: { marginTop: "10px" } }, "Affaire classée"))));
-    if (caseInfo(fin).won && !sessionStorage.getItem("confettiDone")) { sessionStorage.setItem("confettiDone", 1); setTimeout(() => { confetti(140); sfx.win(); }, 600); }
+    root.append(h("div", { class: "folder", "data-tab": "COFFRE SOUS SCELLÉS" },
+      h("div", { class: "paper center" },
+        h("div", { class: "stamp slam" }, "Sous scellés"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6, marginTop: "14px" } }, "L'enquête est bouclée. Le coffre a été placé sous scellés judiciaires et transmis au juge d'instruction : 7 jours de délai légal avant toute ouverture."),
+        h("p", { class: "hand", style: { fontSize: "22px", margin: "4px 0 10px" } }, "Audience d'ouverture des scellés : le 8 mars. Curieuse coïncidence…"),
+        h("p", { class: "small muted" }, "Les affaires en souffrance peuvent encore être versées au dossier jusqu'à l'audience."),
+        flipCountdown("Ouverture des scellés dans", () => (diffDays(now, OPENING_DAY) - 1) * 86400000 + msUntilParisMidnight(), timers, true))));
   }
 
   // Compte à rebours prochaine affaire
-  if (now < FINAL_DAY) root.append(flipCountdown("Prochain dossier sur votre bureau dans", msUntilParisMidnight, timers));
+  if (now < FINAL_DAY && now >= START_DAY) root.append(flipCountdown("Prochain dossier sur votre bureau dans", msUntilParisMidnight, timers));
 
   // ---------- Affaires en souffrance ----------
   const pending = st.pending.filter((x) => x.c.day !== now);
@@ -177,7 +189,7 @@ function caseCard(c) {
   if (x.won) {
     const s = h("div", { class: "stamp green result-stamp" }, "Résolu");
     card.append(s);
-  }
+  } else if (!x.attempts) card.append(h("div", { class: "stamp result-stamp new-stamp" }, "Nouveau"));
   tilt(card, 4);
   return card;
 }
@@ -204,4 +216,39 @@ function lazyFold(title, sub, build) {
     if (d.open) sfx.paper();
   });
   return d;
+}
+
+// ---------- 8 mars : ouverture du coffre ----------
+function ceremonyCard(S, st) {
+  const box = h("div", { class: "folder ceremony", "data-tab": "AUDIENCE D'OUVERTURE DES SCELLÉS" });
+  const paper = h("div", { class: "paper center" });
+  box.append(paper);
+  const play = () => {
+    paper.innerHTML = "";
+    const safe = h("div", { class: "safe" },
+      h("div", { class: "safe-body" }, h("div", { class: "safe-inside" }, h("div", { class: "safe-glow" }), h("div", { class: "safe-coins" }))),
+      h("div", { class: "safe-door" }, h("div", { class: "safe-wheel" }, icon("roue")), h("div", { class: "safe-plate" }, "N° 0803")));
+    const total = h("div", { class: "pot-amount", style: { justifyContent: "center" } }, h("span", {}, "0"), h("span", { class: "cur" }, "€"));
+    const lines = h("div", { class: "ceremony-lines" });
+    const msg = h("div", { class: "ceremony-msg" });
+    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), safe, total, lines, msg);
+    const row = (k, v, d) => { const el = h("div", { class: "cl", style: { animationDelay: d + "s" } }, h("span", {}, k), h("b", {}, v)); lines.append(el); };
+    setTimeout(() => { safe.classList.add("open"); sfx.stamp(); }, 900);
+    setTimeout(() => { sfx.win(); confetti(160); countUp(total.firstChild, 0, S.pot, 3200, (v) => fmtPot(v)); }, 2100);
+    setTimeout(() => {
+      row("Mise de départ", euros(BASE_POT), 0);
+      row(`${st.solved} affaires résolues`, "+" + euros(S.gains), 0.25);
+      if (S.adj) row("Bonus & ajustements", (S.adj > 0 ? "+" : "") + euros(S.adj), 0.5);
+      if (S.bonus) row("Dossier parfait", "+" + euros(S.bonus), 0.75);
+    }, 4200);
+    setTimeout(() => {
+      msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
+      msg.classList.add("in");
+      const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
+      again.onclick = play;
+      paper.append(again);
+    }, 5600);
+  };
+  setTimeout(play, 300);
+  return box;
 }

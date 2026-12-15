@@ -25,6 +25,7 @@ export function renderAdmin(root) {
       kv("Max théorique", euros(st.maxPot)),
       kv("Gains jeux", euros(S.gains)),
       kv("Ajustements", euros(S.adj)),
+      kv("Bonus parfait", S.bonus ? "+" + euros(S.bonus) : "—"),
       kv("Résolues", `${st.solved}/${st.total}`),
       kv("Ouvertes à date", `${st.available}`)),
     h("p", { class: "small muted" }, `Base : ${euros(BASE_POT)} · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
