@@ -1,14 +1,14 @@
 // ============================================================
-//  CONTENU PERSONNEL — à remplacer par vos souvenirs à vous !
-//  Tout ce qui est marqué `todo: true` s'affiche en alerte dans l'admin.
-//  Une fois une entrée personnalisée, supprime simplement `todo: true`.
+//  CONTENU PERSONNEL — valeurs par défaut.
+//  Le vrai contenu se remplit dans l'app : Admin → « Dossier perso »
+//  (enregistré dans Firestore, il remplace ces exemples au démarrage).
 // ============================================================
 
-export const PLAYER_NAME = "Agent Spéciale"; // TODO : son surnom (affiché dans l'app)
-export const SENDER_NAME = "Le Commissaire"; // signature des messages
+export let PLAYER_NAME = "Agent Spéciale"; // son surnom (affiché dans l'app)
+export let SENDER_NAME = "Le Commissaire"; // signature des messages
 
 // Message d'accueil (premier lancement)
-export const WELCOME = `Agent, votre mission commence aujourd'hui. Chaque jour, un nouveau dossier atterrit sur votre bureau. Résolvez-le et la prime tombe dans le coffre. Le 8 mars, le coffre s'ouvre.`;
+export let WELCOME = `Agent, votre mission commence aujourd'hui. Chaque jour, un nouveau dossier atterrit sur votre bureau. Résolvez-le et la prime tombe dans le coffre. Le 8 mars, le coffre s'ouvre.`;
 
 // ---------- Énigmes (réponse libre) ----------
 // answers : toutes les réponses acceptées (casse/accents ignorés)
@@ -141,3 +141,23 @@ export const FINAL_MESSAGE = {
   title: "Dossier clos",
   text: `Joyeux anniversaire mon amour. Tu as résolu toutes les affaires — enfin presque. Le coffre est à toi.`,
 };
+
+// Exemples d'origine (servent de modèles dans le formulaire admin)
+export const EXAMPLES = JSON.parse(JSON.stringify({ ENIGMES, QUIZ, CHRONO, FINAL_MESSAGE }));
+
+// ---------- Application du contenu saisi dans l'admin ----------
+const replace = (target, src) => { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, src); };
+
+export function applyPerso(d = {}, photos = []) {
+  if (d.playerName) PLAYER_NAME = d.playerName;
+  if (d.senderName) SENDER_NAME = d.senderName;
+  if (d.welcome) WELCOME = d.welcome;
+  for (const [k, v] of Object.entries(d.enigmes || {})) if (v?.text && v.answers?.length) ENIGMES[k] = { ...ENIGMES[k], ...v, title: v.title || ENIGMES[k]?.title || "Énigme", hint: v.hint || "", todo: false };
+  for (const [k, v] of Object.entries(d.quiz || {})) if (v?.questions?.length >= 3) QUIZ[k] = { ...v, title: v.title || QUIZ[k]?.title || "Interrogatoire", todo: false };
+  for (const [k, v] of Object.entries(d.chrono || {})) if (v?.events?.length >= 3) CHRONO[k] = { ...v, title: v.title || CHRONO[k]?.title || "Reconstitution", todo: false };
+  if (d.mots?.length) MOTS_PERSO.splice(0, MOTS_PERSO.length, ...d.mots);
+  if (d.final?.text) replace(FINAL_MESSAGE, { ...d.final, todo: false });
+  photos.forEach((src, i) => { PHOTOS[i] = src || undefined; });
+}
+
+export const PERSO_DEFAULTS = { ENIGMES, QUIZ, CHRONO };

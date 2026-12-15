@@ -51,12 +51,24 @@ export async function endAttempt(day, { success, gain, late, score }) {
   });
 }
 
+// ---------- Contenu perso ----------
+export async function loadContent() {
+  const snap = await getDoc(doc(db, "content", "perso"));
+  const data = snap.exists() ? snap.data() : {};
+  const photos = await Promise.all([0, 1, 2].map(async (i) => {
+    try { const p = await getDoc(doc(db, "content", "photo" + i)); return p.exists() ? p.data().data : null; } catch { return null; }
+  }));
+  return { data, photos };
+}
+
 // ---------- Admin ----------
 export const admin = {
   reset: (day) => deleteDoc(doc(db, "progress", day)),
   set: (day, data) => setDoc(doc(db, "progress", day), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),
   removeAdjustment: (id) => deleteDoc(doc(db, "adjustments", id)),
+  saveContent: (data) => setDoc(doc(db, "content", "perso"), { ...data, updatedAt: serverTimestamp() }),
+  savePhoto: (i, dataUrl) => (dataUrl ? setDoc(doc(db, "content", "photo" + i), { data: dataUrl }) : deleteDoc(doc(db, "content", "photo" + i))),
   async exportAll() {
     const out = { progress: {}, adjustments: [] };
     (await getDocs(collection(db, "progress"))).forEach((d) => (out.progress[d.id] = d.data()));

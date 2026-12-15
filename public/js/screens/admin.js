@@ -52,12 +52,20 @@ export function renderAdmin(root) {
   }) : h("div", { class: "small muted" }, "Aucun ajustement."));
   root.append(h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Bonus / malus manuels"), h("div", { class: "row" }, amt, lbl, add), adjList));
 
+  // ---------- Accès rapides ----------
+  const animBtn = h("button", { class: "btn small gold" }, icon("piece", "", true), "Voir l'animation du coffre");
+  animBtn.onclick = () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, S.pot - 7.5))); location.hash = "#/"; };
+  root.append(h("div", { class: "paper mt" },
+    h("h3", { class: "h-type" }, "Raccourcis"),
+    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"), animBtn),
+    h("p", { class: "small muted" }, "Astuce : en testant une affaire et en la réussissant, tu vois aussi l'animation de gain (simulation, rien n'est enregistré).")));
+
   // ---------- Contenu perso à compléter ----------
   const todos = SCHEDULE.filter((c) => GAMES[c.game].perso?.(c.opts)?.todo);
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Contenu perso"),
     todos.length
-      ? h("p", { class: "small" }, h("span", { class: "tag todo" }, "À FAIRE"), ` ${todos.length} affaire(s) utilisent encore du contenu d'exemple : `, todos.map((c) => `${frDateShort(c.day)} (${c.opts.set})`).join(", "), ". À modifier dans public/js/content/perso.js.")
+      ? h("p", { class: "small" }, h("span", { class: "tag todo" }, "À FAIRE"), ` ${todos.length} affaire(s) utilisent encore du contenu d'exemple : `, todos.map((c) => `${frDateShort(c.day)} (${c.opts.set})`).join(", "), ". À remplir dans « Dossier perso ».")
       : h("p", { class: "small" }, h("span", { class: "tag ok" }, "OK"), " Tout le contenu perso est renseigné.")));
 
   // ---------- Calendrier ----------

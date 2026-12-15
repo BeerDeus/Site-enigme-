@@ -240,23 +240,26 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
 
   if (win) {
     setTimeout(() => sfx.win(), 450);
-    if (sandbox) {
+    const simulate = sandbox && isAdmin() && gain > 0;
+    if (sandbox && !simulate) {
       card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
     } else {
+      if (simulate) card.append(h("p", { class: "small muted" }, "Simulation admin : animation réelle, rien n'est enregistré."));
       const gainEl = h("div", { class: "gain" }, "+0 €");
-      const jar = createJar();
+      const jar = createJar({ width: 170, capacity: Math.max(stats().maxPot, oldPot + gain) + 12 });
       jar.el.style.margin = "6px auto 0";
+      jar.el.onclick = () => jar.shake();
       const potEl = h("span", {}, fmtPot(oldPot));
       card.append(gainEl, jar.el, h("p", {}, "Cagnotte : ", h("b", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px" } }, potEl, " €")));
-      const maxPot = stats().maxPot;
-      jar.set(oldPot / maxPot, false);
+      jar.fill(oldPot);
       (async () => {
         await sleep(500);
         await countUp(gainEl, 0, gain, 900, (v) => "+" + euros(v));
-        await coinsTo(jar.el, Math.min(12, 3 + Math.round(gain)), (() => { const r = gainEl.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })());
-        jar.set((oldPot + gain) / maxPot); jar.bump();
-        countUp(potEl, oldPot, oldPot + gain, 1200, fmtPot);
-        localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
+        const r = gainEl.getBoundingClientRect();
+        const counting = countUp(potEl, oldPot, oldPot + gain, 900 + gain * 200, fmtPot);
+        await jar.drop(oldPot + gain, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        await counting; jar.bump();
+        if (!simulate) localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
         confetti(isFinal ? 200 : 70);
       })();
       if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));

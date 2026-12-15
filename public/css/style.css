@@ -205,9 +205,10 @@ button { font: inherit; color: inherit; }
 .login .btn { max-width: 380px; }
 
 /* ---------- Coffre (bocal de pièces) ---------- */
-.vault { position: relative; display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: center; padding: 16px 16px 14px; }
-.jar { position: relative; width: 130px; height: 160px; }
-.jar svg { width: 100%; height: 100%; overflow: visible; }
+.vault { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding: 18px 16px 16px; }
+.vault .pot-amount { justify-content: center; }
+.jar { position: relative; transform-origin: 50% 95%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jar svg, .jar canvas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .jar .tag {
   position: absolute; right: -10px; top: 26px; background: var(--paper); font-family: var(--f-type); font-size: 9px; padding: 3px 6px;
   transform: rotate(12deg); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); color: var(--ink-soft);
@@ -577,3 +578,15 @@ canvas.game-canvas { display: block; width: 100%; touch-action: none; border-rad
 @keyframes sparkle { from { transform: scale(0) rotate(0) } 50% { transform: scale(1.6) rotate(90deg) } to { transform: scale(0) rotate(180deg) translate(var(--dx), var(--dy)); opacity: 0 } }
 
 .arch.locked.admin-peek { cursor: pointer; filter: saturate(.5) brightness(.75); }
+
+/* ---------- Éditeur perso ---------- */
+.ed-block { padding: 14px 0 18px; border-bottom: 2px dashed rgba(0,0,0,.15); }
+.ed-block:last-child { border-bottom: 0; }
+.ed-q { background: rgba(255,255,255,.35); border: 1px solid rgba(0,0,0,.12); padding: 10px; margin-top: 12px; border-radius: 3px; }
+details.folder > summary::-webkit-details-marker { display: none; }
+details.folder:not([open]) { padding-bottom: 18px; }
+details.folder[open] > summary .ico { color: var(--red); }
+.ed-save { position: sticky; bottom: calc(var(--safe-b) + 10px); margin-top: 24px; z-index: 5; }
+textarea.field { font-family: var(--f-type); line-height: 1.5; }
+.ed-q .link-btn { font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; }
+.ed-q .link-btn .ico { width: 16px; height: 16px; }

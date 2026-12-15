@@ -8,6 +8,8 @@ import { renderLogin, renderDenied } from "./screens/login.js";
 import { renderHome } from "./screens/home.js";
 import { renderCase } from "./screens/case.js";
 import { renderAdmin } from "./screens/admin.js";
+import { renderEditor } from "./screens/editor.js";
+import { applyPerso } from "./content/perso.js";
 
 const root = $("#app");
 const DEMO = new URLSearchParams(location.search).has("demo") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -31,6 +33,7 @@ function render() {
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
   if (m) return screen(renderCase, m[1]);
+  if (hash.startsWith("#/admin/perso") && ctx.role === "admin") return screen(renderEditor);
   if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
   screen(renderHome);
   window.scrollTo({ top: 0 });
@@ -58,6 +61,8 @@ async function onAuth(user) {
   const role = await backend.detectRole();
   if (!role) return screen(renderDenied, user);
   ctx.role = role;
+  try { const { data, photos } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; }
+  catch (e) { console.warn("contenu perso", e); }
   if (role !== "admin" && !DEMO) sessionStorage.removeItem("simDay");
   unsub = backend.watchState((s) => {
     const sig = JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
@@ -82,7 +87,7 @@ async function boot() {
       const store = await import("./store.js");
       Object.assign(backend, {
         detectRole: store.detectRole, watchState: store.watchState,
-        beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin,
+        beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
         login: store.login, logout: store.logout,
       });
       store.onUser(onAuth);

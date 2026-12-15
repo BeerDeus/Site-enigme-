@@ -35,7 +35,10 @@ export const backend = {
     addAdjustment: async (amount, label) => { data.adjustments.push({ id: String(Date.now()), amount, label }); emit(); },
     removeAdjustment: async (id) => { data.adjustments = data.adjustments.filter((a) => a.id !== id); emit(); },
     exportAll: async () => data,
+    saveContent: async (c) => localStorage.setItem("demo:content", JSON.stringify(c)),
+    savePhoto: async (i, d) => { const ph = JSON.parse(localStorage.getItem("demo:photos") || "[]"); ph[i] = d; localStorage.setItem("demo:photos", JSON.stringify(ph)); },
   },
+  loadContent: async () => ({ data: JSON.parse(localStorage.getItem("demo:content") || "{}"), photos: JSON.parse(localStorage.getItem("demo:photos") || "[]") }),
   login: async () => { logged = true; sessionStorage.setItem("demo:logged", "1"); authCb?.({ uid: "demo", email: "demo@local" }); },
   logout: async () => { logged = false; sessionStorage.removeItem("demo:logged"); authCb?.(null); },
 };

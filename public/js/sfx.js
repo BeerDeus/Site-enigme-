@@ -51,6 +51,7 @@ export const sfx = {
   stamp: () => { noise(0.18, { vol: 0.6, hp: 60, lp: 900 }); tone(70, 0.2, { type: "sine", vol: 0.35, slide: -30 }); },
   paper: () => { noise(0.25, { vol: 0.12, hp: 2500, lp: 9000 }); },
   coin: (at = 0) => { tone(1568, 0.08, { type: "square", vol: 0.05, at }); tone(2093, 0.35, { type: "square", vol: 0.05, at: at + 0.07 }); },
+  clink: (v = 1) => { const f = 2400 + Math.random() * 1800; tone(f, 0.06, { type: "triangle", vol: 0.035 * v }); tone(f * 1.48, 0.1, { type: "sine", vol: 0.025 * v, at: 0.012 }); },
   good: () => { tone(660, 0.08, { type: "triangle", vol: 0.15 }); tone(990, 0.14, { type: "triangle", vol: 0.15, at: 0.07 }); },
   bad: () => { tone(180, 0.25, { type: "sawtooth", vol: 0.08, slide: -60 }); },
   tick: () => { tone(1200, 0.03, { type: "square", vol: 0.04 }); },

@@ -100,12 +100,12 @@ export default {
           style: {
             position: "absolute", width: `${100 / N}%`, height: `${100 / N}%`, padding: "2px", transition: "left .14s ease-out, top .14s ease-out", cursor: "pointer",
           },
-        }, h("div", { style: { width: "100%", height: "100%", backgroundImage: `url(${url})`, backgroundSize: `${N * 100}% ${N * 100}%`, backgroundPosition: `${(v % N) / (N - 1) * 100}% ${Math.floor(v / N) / (N - 1) * 100}%`, borderRadius: "2px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.5)" } }));
+        }, h("div", { style: { width: "100%", height: "100%", backgroundImage: `url("${url}")`, backgroundSize: `${N * 100}% ${N * 100}%`, backgroundPosition: `${(v % N) / (N - 1) * 100}% ${Math.floor(v / N) / (N - 1) * 100}%`, borderRadius: "2px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.5)" } }));
         if (v === total - 1) el.style.visibility = "hidden";
         el.addEventListener("click", () => tap(v));
         els[v] = el; inner.append(el);
       }
-      thumb.style.backgroundImage = peek.style.backgroundImage = `url(${url})`;
+      thumb.style.backgroundImage = peek.style.backgroundImage = `url("${url}")`;
       layout();
     }
     function layout() {

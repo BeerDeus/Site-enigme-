@@ -41,7 +41,7 @@ export function renderHome(root) {
   if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : les parties ne sont pas enregistrées."));
 
   // ---------- Coffre ----------
-  const jar = createJar();
+  const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxPot, S.pot) + 12 });
   const amount = h("span", {}, fmtPot(S.pot));
   const vault = h("div", { class: "paper vault" },
     h("div", { class: "clip" }),
@@ -50,36 +50,32 @@ export function renderHome(root) {
       h("div", { class: "pot-label" }, "Cagnotte saisie"),
       h("div", { class: "pot-amount" }, amount, h("span", { class: "cur" }, "€")),
       h("div", { class: "pot-sub" }, `${st.solved} affaire${st.solved > 1 ? "s" : ""} résolue${st.solved > 1 ? "s" : ""}`),
-      h("div", { class: "small muted", style: { marginTop: "4px" } }, `Ouverture du coffre : ${frDate(FINAL_DAY)}`)));
+      h("div", { class: "small muted", style: { marginTop: "4px" } }, `1 pièce = 1 € · Ouverture du coffre : ${frDate(FINAL_DAY)}`)));
   root.append(vault);
-  tilt(vault, 5);
-  // une pièce tombe de temps en temps dans le bocal
-  const dropCoin = () => {
-    if (!jar.el.isConnected) return;
-    const c = h("i", { class: "idle-coin", style: { left: 52 + Math.random() * 26 + "px", top: "-6px" } });
-    jar.el.append(c);
-    c.animate([{ transform: "translateY(0) rotateY(0)", opacity: 0 }, { opacity: 1, offset: .15 }, { transform: "translateY(118px) rotateY(720deg)", opacity: 1, offset: .9 }, { transform: "translateY(112px) rotateY(720deg)", opacity: 0 }],
-      { duration: 1300, easing: "cubic-bezier(.5,0,.8,.6)" }).finished.then(() => { c.remove(); jar.bump(); });
-  };
-  timers.push(setInterval(dropCoin, 6500));
-  vault.addEventListener("click", (e) => { sparkles(e.clientX, e.clientY, 10); dropCoin(); sfx.coin(); });
+  tilt(vault, 4);
+  // toucher le bocal le secoue
+  jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); });
 
   const lastKey = "lastPot:" + (ctx.user?.uid || "x");
-  const last = parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
-  const frac = (v) => (v - 0) / st.maxPot;
-  if (!isAdmin() && S.pot > last + 0.001) {
+  const simFrom = isAdmin() ? parseFloat(sessionStorage.getItem("potAnimFrom")) : NaN;
+  sessionStorage.removeItem("potAnimFrom");
+  const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
+  if ((!isAdmin() || !isNaN(simFrom)) && S.pot > last + 0.001) {
     amount.textContent = fmtPot(last);
-    jar.set(frac(last), false);
+    jar.fill(last);
     setTimeout(async () => {
+      if (!jar.el.isConnected) return;
       vault.append(h("div", { class: "pot-delta" }, "+" + euros(S.pot - last)));
-      await coinsTo(jar.el, Math.min(14, 4 + Math.round(S.pot - last)), { x: window.innerWidth / 2, y: window.innerHeight });
-      jar.set(frac(S.pot)); jar.bump();
-      countUp(amount, last, S.pot, 1400, fmtPot).then(() => { amount.parentElement.classList.add("bump"); sparkles(amount.getBoundingClientRect().right, amount.getBoundingClientRect().top + 20, 14); });
-      localStorage.setItem(lastKey, S.pot);
+      const counting = countUp(amount, last, S.pot, Math.min(4000, 900 + (S.pot - last) * 180), fmtPot);
+      await jar.drop(S.pot, { x: window.innerWidth / 2, y: window.innerHeight - 40 });
+      await counting;
+      jar.bump();
+      amount.parentElement.classList.add("bump");
+      sparkles(amount.getBoundingClientRect().right, amount.getBoundingClientRect().top + 20, 14);
+      if (isNaN(simFrom)) localStorage.setItem(lastKey, S.pot);
     }, 700);
   } else {
-    jar.set(0, false);
-    setTimeout(() => jar.set(frac(S.pot)), 250);
+    jar.fill(S.pot);
     if (!isAdmin()) localStorage.setItem(lastKey, S.pot);
   }
 
