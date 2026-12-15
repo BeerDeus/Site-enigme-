@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { buttons: 4, goal: 5, speed: 650, lives: 2 },
-  2: { buttons: 4, goal: 7, speed: 550, lives: 1 },
-  3: { buttons: 6, goal: 8, speed: 500, lives: 1 },
-  4: { buttons: 6, goal: 10, speed: 430, lives: 1 },
+  1: { buttons: 4, goal: 8, speed: 550, lives: 1 },
+  2: { buttons: 6, goal: 9, speed: 500, lives: 1 },
+  3: { buttons: 6, goal: 11, speed: 450, lives: 1 },
+  4: { buttons: 6, goal: 13, speed: 400, lives: 1 },
 };
 const COLORS = [
   ["#a3302a", "#ff6b5e"], ["#284b74", "#6fa8ff"], ["#2f6b3a", "#7be08b"],

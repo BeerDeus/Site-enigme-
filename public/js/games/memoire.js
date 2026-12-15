@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { pairs: 6, cols: 3, time: 90000, moves: 0 },
-  2: { pairs: 8, cols: 4, time: 90000, moves: 0 },
-  3: { pairs: 10, cols: 4, time: 100000, moves: 30 },
-  4: { pairs: 12, cols: 4, time: 110000, moves: 34 },
+  1: { pairs: 8, cols: 4, time: 60000, moves: 22 },
+  2: { pairs: 10, cols: 4, time: 75000, moves: 26 },
+  3: { pairs: 12, cols: 4, time: 90000, moves: 30 },
+  4: { pairs: 15, cols: 5, time: 110000, moves: 36 },
 };
 const POOL = ["loupe", "empreinte", "cadenas", "cle", "oeil", "horloge", "sablier", "piece", "tampon", "roue", "puzzle", "cible", "pas", "lampe", "enveloppe", "coffre", "plume", "coeur", "appareil", "registre", "trophee", "eclair", "crochet", "pellicule"];
 

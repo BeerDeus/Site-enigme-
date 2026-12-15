@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { len: 3, tries: 10 },
-  2: { len: 4, tries: 12 },
-  3: { len: 4, tries: 9 },
-  4: { len: 5, tries: 12 },
+  1: { len: 4, tries: 9 },
+  2: { len: 4, tries: 7 },
+  3: { len: 5, tries: 9 },
+  4: { len: 5, tries: 7 },
 };
 
 export default {

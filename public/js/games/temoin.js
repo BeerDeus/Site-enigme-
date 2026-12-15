@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { cols: 3, rows: 3, objects: 6, show: 10000, questions: 3, need: 3 },
-  2: { cols: 4, rows: 3, objects: 8, show: 10000, questions: 4, need: 4 },
-  3: { cols: 4, rows: 4, objects: 10, show: 9000, questions: 5, need: 4 },
-  4: { cols: 4, rows: 4, objects: 12, show: 8000, questions: 5, need: 5 },
+  1: { cols: 4, rows: 3, objects: 8, show: 8000, questions: 5, need: 4 },
+  2: { cols: 4, rows: 4, objects: 10, show: 8000, questions: 5, need: 5 },
+  3: { cols: 4, rows: 4, objects: 12, show: 7000, questions: 6, need: 5 },
+  4: { cols: 4, rows: 5, objects: 12, show: 6000, questions: 6, need: 6 },
 };
 const COLORS = { rouge: "#b3261e", bleu: "#1f3a5f", vert: "#2f6b3a", doré: "#b98a19", noir: "#26201a" };
 const ITEMS = { loupe: "loupe", cle: "clé", cadenas: "cadenas", horloge: "horloge", enveloppe: "enveloppe", lampe: "lampe", plume: "plume", appareil: "appareil photo", coeur: "cœur", piece: "pièce", sablier: "sablier", tampon: "tampon" };

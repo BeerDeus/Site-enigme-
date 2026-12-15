@@ -5,10 +5,10 @@ import { MOTS_PERSO } from "../content/perso.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { len: 5, tries: 7 },
-  2: { len: 5, tries: 6 },
-  3: { len: 6, tries: 6 },
-  4: { len: 7, tries: 6 },
+  1: { len: 6, tries: 6 },
+  2: { len: 6, tries: 5 },
+  3: { len: 7, tries: 6 },
+  4: { len: 8, tries: 6 },
 };
 
 export default {

@@ -4,10 +4,10 @@ import { PHOTOS } from "../content/perso.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { n: 3, time: 300000, shuffle: 60 },
-  2: { n: 3, time: 180000, shuffle: 120 },
-  3: { n: 4, time: 480000, shuffle: 200 },
-  4: { n: 4, time: 300000, shuffle: 300 },
+  1: { n: 4, time: 360000, shuffle: 300 },
+  2: { n: 4, time: 270000, shuffle: 400 },
+  3: { n: 5, time: 600000, shuffle: 600 },
+  4: { n: 5, time: 480000, shuffle: 800 },
 };
 
 // Illustration de secours générée (si pas de photo)

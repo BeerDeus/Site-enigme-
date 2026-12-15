@@ -3,10 +3,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { cols: 3, rows: 3, goal: 10, time: 30000, show: 1150, innocent: 0, multi: 1 },
-  2: { cols: 3, rows: 4, goal: 14, time: 30000, show: 950, innocent: 0.25, multi: 1 },
-  3: { cols: 3, rows: 4, goal: 17, time: 30000, show: 800, innocent: 0.35, multi: 2 },
-  4: { cols: 4, rows: 4, goal: 20, time: 30000, show: 700, innocent: 0.4, multi: 2 },
+  1: { cols: 3, rows: 4, goal: 15, time: 30000, show: 850, innocent: 0.3, multi: 1 },
+  2: { cols: 4, rows: 4, goal: 18, time: 30000, show: 750, innocent: 0.35, multi: 2 },
+  3: { cols: 4, rows: 4, goal: 20, time: 30000, show: 650, innocent: 0.4, multi: 2 },
+  4: { cols: 4, rows: 5, goal: 22, time: 30000, show: 580, innocent: 0.45, multi: 3 },
 };
 
 // Silhouettes SVG : suspect (chapeau + col relevé + écharpe rouge) / passant

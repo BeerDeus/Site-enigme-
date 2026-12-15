@@ -9,10 +9,10 @@ const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--.." };
 const PREFIX = ["LE MOT DE PASSE EST", "LE CODE SECRET EST", "RENDEZ VOUS DEMAIN AU MOT", "LA CLE DU MYSTERE EST", "CHERCHE LE MOT", "LE SUSPECT DIT TOUJOURS"];
 const CFG = {
-  1: { mode: "caesar", preview: true, len: 5 },
-  2: { mode: "caesar", preview: false, len: 6 },
-  3: { mode: "morse", len: 6 },
-  4: { mode: "morse+caesar", len: 6, shift: 8 },
+  1: { mode: "caesar", preview: false, len: 6, time: 180000, blind: false },
+  2: { mode: "caesar", preview: false, len: 7, time: 150000, blind: true },
+  3: { mode: "morse", len: 6, time: 240000, replays: 4 },
+  4: { mode: "morse+caesar", len: 6, shift: 8, time: 300000, replays: 4 },
 };
 const caesar = (s, k) => s.replace(/[A-Z]/g, (ch) => A[(A.indexOf(ch) + k + 26) % 26]);
 
@@ -31,10 +31,11 @@ export default {
         "Un message a été chiffré par décalage (code de César).",
         "Tournez la roue intérieure pour trouver le bon décalage.",
         c.preview ? "La roue affiche le message déchiffré en direct." : "À vous de lire le message avec la roue : pas d'aperçu !",
-        "Tapez le mot secret révélé par le message.",
-      ],
-      morse: ["Un phare clignote en morse.", "Décodez le mot grâce à la table (point = court, trait = long).", "Tapez le mot décodé."],
-      "morse+caesar": ["Le phare clignote en morse… mais le mot décodé est lui-même chiffré par César.", "Indice : le décalage correspond au jour de votre anniversaire.", "Tapez le mot final."],
+        c.blind ? "Les espaces ont été supprimés du message." : null,
+        `Une seule réponse possible, en ${Math.round(c.time / 60000 * 10) / 10} minutes.`,
+      ].filter(Boolean),
+      morse: ["Un phare clignote en morse : il n'existe AUCUNE transcription, seulement la lumière.", "Court = point, long = trait. Notez ce que vous voyez sur le bloc-notes, puis décodez avec la table.", `Le signal ne peut être rejoué que ${c.replays} fois. ${Math.round(c.time / 60000)} minutes, une seule réponse.`],
+      "morse+caesar": ["Le phare clignote en morse (aucune transcription)… et le mot décodé est lui-même chiffré par César.", "Indice : le décalage correspond au jour de votre anniversaire.", `Signal rejouable ${c.replays} fois. ${Math.round(c.time / 60000)} minutes, une seule réponse.`],
     }[c.mode];
     return { story: "Une transmission interceptée. Le Commissariat compte sur vous pour la décrypter.", rules };
   },
@@ -47,13 +48,17 @@ export default {
     const input = h("input", { class: "field", placeholder: "Mot secret…", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
     const ok = h("button", { class: "btn ink", style: { flex: "0 0 auto" } }, icon("check"));
     answerRow.append(input, ok);
-    const saved = g.state.load();
-    if (saved?.draft) input.value = saved.draft;
-    input.addEventListener("input", () => g.state.save({ draft: input.value }));
+    const saved = g.state.load() || {};
+    const st = { draft: saved.draft || "", notes: saved.notes || "", used: saved.used || 0 };
+    const persist = () => g.state.save(st);
+    input.value = st.draft;
+    input.addEventListener("input", () => { st.draft = input.value; persist(); });
+    const timer = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, "temps écoulé"); } }, true);
 
     const submit = () => {
       if (ended || !input.value.trim()) return;
       ended = true;
+      timer.stop();
       const win = normalize(input.value).replace(/ /g, "") === normalize(word);
       if (win) sfx.win(); else sfx.bad();
       g.done(win, win ? "décrypté" : `réponse : ${input.value.trim().toUpperCase()}`);
@@ -63,10 +68,11 @@ export default {
 
     if (c.mode === "caesar") {
       const shift = g.rng.int(3, 23);
-      const plain = `${g.rng.pick(PREFIX)} ${word}`;
+      let plain = `${g.rng.pick(PREFIX)} ${word}`;
+      if (c.blind) plain = plain.replace(/ /g, "");
       const cipher = caesar(plain, shift);
       let rot = 0;
-      const msgEl = h("div", { style: { fontFamily: "var(--f-type)", fontSize: "20px", letterSpacing: ".12em", lineHeight: 1.5, textAlign: "center", wordBreak: "break-word" } }, cipher);
+      const msgEl = h("div", { style: { fontFamily: "var(--f-type)", fontSize: "20px", letterSpacing: ".12em", lineHeight: 1.5, textAlign: "center", wordBreak: "break-all" } }, cipher);
       const prev = h("div", { class: "hand", style: { textAlign: "center", minHeight: "1.5em", fontSize: "24px" } });
       const S = 300, cx = 150;
       const svgNS = "http://www.w3.org/2000/svg";
@@ -115,35 +121,49 @@ export default {
     } else {
       const shown = c.mode === "morse+caesar" ? caesar(word, c.shift) : word;
       const code = shown.split("").map((ch) => MORSE[ch]);
-      const lamp = h("div", { style: { width: "90px", height: "90px", borderRadius: "50%", margin: "0 auto 12px", background: "#3a2c22", boxShadow: "inset 0 0 20px #000", transition: "background .05s, box-shadow .05s" } });
-      const written = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px", letterSpacing: ".14em", textAlign: "center", lineHeight: 1.6, wordBreak: "break-word" } },
-        code.map((m) => m.replace(/\./g, "•").replace(/-/g, "—")).join("  /  "));
+      const lamp = h("div", { style: { width: "96px", height: "96px", borderRadius: "50%", margin: "0 auto 12px", background: "#3a2c22", boxShadow: "inset 0 0 20px #000", transition: "background .04s, box-shadow .04s" } });
       const table = h("div", { class: "grid", style: { gridTemplateColumns: "repeat(4, 1fr)", gap: "2px 8px", fontSize: "13px", marginTop: "10px" } },
         Object.entries(MORSE).map(([k, v]) => h("div", {}, h("b", {}, k), " ", v.replace(/\./g, "•").replace(/-/g, "—"))));
+      const left = () => Math.max(0, c.replays - st.used);
+      const info = () => g.info(`${shown.length} lettres · ${left()} écoute${left() > 1 ? "s" : ""}`);
       let playing = false;
-      const replay = h("button", { class: "btn dark small" }, icon("projecteur"), "Rejouer le signal");
+      const replay = h("button", { class: "btn dark small" }, icon("projecteur"), "Allumer le phare");
+      const upd = () => { replay.disabled = !left() || playing; replay.lastChild.textContent = st.used ? `Rejouer (${left()})` : "Allumer le phare"; info(); };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       replay.onclick = async () => {
-        if (playing) return; playing = true;
+        if (playing || !left() || ended) return;
+        playing = true; st.used++; persist(); upd();
+        await wait(700);
         for (const m of code) {
-          for (const s of m) {
-            lamp.style.background = "#fff2b8"; lamp.style.boxShadow = "0 0 40px #ffd25e, inset 0 0 10px #fff";
+          for (const sg of m) {
+            if (ended) break;
+            lamp.style.background = "#fff2b8"; lamp.style.boxShadow = "0 0 44px #ffd25e, inset 0 0 10px #fff";
             sfx.note(2);
-            await new Promise((r) => setTimeout(r, s === "." ? 180 : 520));
+            await wait(sg === "." ? 200 : 620);
             lamp.style.background = "#3a2c22"; lamp.style.boxShadow = "inset 0 0 20px #000";
-            await new Promise((r) => setTimeout(r, 180));
+            await wait(220);
           }
-          await new Promise((r) => setTimeout(r, 520));
+          await wait(900);
         }
-        playing = false;
+        playing = false; upd();
       };
+      // bloc-notes : l'agent note lui-même ce qu'il voit
+      const pad = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px", letterSpacing: ".1em", minHeight: "1.6em", textAlign: "center", wordBreak: "break-word", borderBottom: "2px dashed rgba(0,0,0,.25)", paddingBottom: "4px" } });
+      const showPad = () => { pad.textContent = st.notes.replace(/\./g, "•").replace(/-/g, "—").replace(/\//g, "  /  ") || " "; };
+      const key = (lbl, fn) => { const b = h("button", { class: "btn small ink", style: { flex: "1 1 0", fontSize: "20px" } }, lbl); b.onclick = () => { sfx.click(); fn(); showPad(); persist(); }; return b; };
+      const keys = h("div", { class: "row mt", style: { gap: "6px" } },
+        key("•", () => (st.notes += ".")), key("—", () => (st.notes += "-")), key("/", () => (st.notes += "/")),
+        key("⌫", () => (st.notes = st.notes.slice(0, -1))));
+      showPad();
       board.append(
         h("div", { class: "g-card", style: { background: "#1a120d", textAlign: "center" } }, lamp, h("div", { class: "center" }, replay)),
-        h("div", { class: "paper mt" }, h("div", { class: "muted small center mb" }, "Transcription du signal"), written,
+        h("div", { class: "paper mt" }, h("div", { class: "muted small center mb" }, "Bloc-notes (vos propres relevés)"), pad, keys,
           c.mode === "morse+caesar" ? h("div", { class: "hand center mt" }, "…puis décaler chaque lettre de ", h("span", { class: "redact" }, "le jour J"), " vers l'arrière.") : null,
           h("details", { class: "mt" }, h("summary", { style: { fontFamily: "var(--f-type)", cursor: "pointer" } }, "Table morse"), table)),
         answerRow
       );
-      g.info(`${shown.length} lettres`);
+      upd();
+
     }
   },
 };

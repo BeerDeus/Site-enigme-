@@ -6,10 +6,10 @@ import { MOTS_PERSO } from "../content/perso.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { words: 3, lens: [5], time: 120000 },
-  2: { words: 4, lens: [5, 6], time: 130000 },
-  3: { words: 5, lens: [6, 7], time: 160000 },
-  4: { words: 5, lens: [7, 8], time: 170000 },
+  1: { words: 4, lens: [6], time: 120000 },
+  2: { words: 5, lens: [6, 7], time: 140000 },
+  3: { words: 5, lens: [7, 8], time: 150000 },
+  4: { words: 6, lens: [8], time: 160000 },
 };
 
 export default {

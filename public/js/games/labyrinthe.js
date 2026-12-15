@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { w: 8, h: 10, time: 70000, dark: 0, key: false },
-  2: { w: 10, h: 13, time: 80000, dark: 0, key: false },
-  3: { w: 11, h: 14, time: 90000, dark: 3.2, key: false },
-  4: { w: 12, h: 16, time: 110000, dark: 2.6, key: true },
+  1: { w: 11, h: 14, time: 70000, dark: 0, key: false },
+  2: { w: 12, h: 16, time: 75000, dark: 3.2, key: false },
+  3: { w: 13, h: 17, time: 85000, dark: 2.6, key: true },
+  4: { w: 14, h: 18, time: 90000, dark: 2.2, key: true },
 };
 
 export default {

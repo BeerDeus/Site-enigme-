@@ -613,3 +613,9 @@ textarea.field { font-family: var(--f-type); line-height: 1.5; }
 @keyframes fadeBg { from { opacity: 0 } }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-24px) rotate(-2deg) scale(.96) } }
 @keyframes modalOut { to { opacity: 0; transform: translateY(12px) scale(.97) } }
+.i-btn { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 6px; border-radius: 50%; border: 1.5px solid var(--ink-blue); background: transparent; color: var(--ink-blue); font: italic 700 12px/1 Georgia, serif; vertical-align: 2px; cursor: pointer; padding: 0; }
+.i-btn.on { background: var(--ink-blue); color: #fff; }
+.tune-info { grid-column: 1 / -1; margin-top: -4px; padding: 8px 10px; font-family: var(--f-type); font-size: 13px; line-height: 1.45; background: #fff8d6; border-left: 3px solid var(--ink-blue); animation: fadeBg .2s ease both; }
+.btn-gerer { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 8px; border: 0; border-radius: 3px; cursor: pointer; font-family: var(--f-stamp); font-size: 15px; letter-spacing: .06em; color: #f4ecd8; background: linear-gradient(#3e5f86, #284b74); box-shadow: 0 2px 0 #18304d, 0 3px 6px rgba(0,0,0,.25); white-space: nowrap; transition: transform .12s; }
+.btn-gerer .ico { width: 16px; height: 16px; }
+.btn-gerer:active { transform: translateY(2px); box-shadow: 0 0 0 #18304d; }

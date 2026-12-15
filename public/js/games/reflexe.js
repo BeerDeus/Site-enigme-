@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { rounds: 3, max: 520, decoys: 0 },
-  2: { rounds: 4, max: 450, decoys: 0 },
-  3: { rounds: 5, max: 400, decoys: 1 },
-  4: { rounds: 5, max: 360, decoys: 2 },
+  1: { rounds: 5, max: 400, decoys: 1 },
+  2: { rounds: 5, max: 365, decoys: 1 },
+  3: { rounds: 6, max: 335, decoys: 2 },
+  4: { rounds: 7, max: 310, decoys: 3 },
 };
 
 export default {
@@ -25,14 +25,15 @@ export default {
         `${c.rounds} duels : touchez la zone dès qu'elle devient ROUGE.`,
         `Votre moyenne doit être sous ${c.max} ms.`,
         "Toucher trop tôt = 1000 ms de pénalité.",
-        c.decoys ? "Attention aux leurres bleus : ne tirez pas !" : null,
+        c.decoys ? `Attention aux faux signaux d'une autre couleur (jusqu'à ${c.decoys} par duel) : ne tirez que sur le ROUGE.` : null,
       ].filter(Boolean),
     };
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const times = [];
-    let state = "idle", t0 = 0, alive = true, decoysLeft = c.decoys;
+    let state = "idle", t0 = 0, alive = true;
+    const DECOYS = [["#2c4f7c", "#fff", "TIREZ ?"], ["#c06a12", "#fff", "TIREZ !"], ["#6b2a5a", "#fff", "FEU ?"], ["#2f6b3a", "#fff", "TIREZ"]];
     const zone = h("div", {
       class: "g-card",
       style: { height: "52vh", maxHeight: "420px", display: "grid", placeItems: "center", textAlign: "center", cursor: "pointer", transition: "background .08s", touchAction: "manipulation" },
@@ -55,19 +56,21 @@ export default {
       state = "wait";
       setLook("", "ATTENDEZ…", "Le suspect hésite…");
       const wait = 1200 + g.rng() * 2800;
-      // leurre éventuel
-      if (decoysLeft > 0 && g.rng() < 0.6) {
-        decoysLeft--;
-        await sleep(wait * 0.5);
+      // leurres : de faux signaux de couleur (0 à c.decoys par duel)
+      const n = c.decoys ? g.rng.int(c.decoys > 1 ? 1 : 0, c.decoys) : 0;
+      const parts = n + 1;
+      for (let i = 0; i < n; i++) {
+        await sleep((wait / parts) * (0.6 + g.rng() * 0.8));
         if (!alive || state !== "wait") return;
         state = "decoy";
-        setLook("#2c4f7c", "PAS ENCORE", "Leurre !", "#fff");
-        await sleep(550);
+        const [bg, col, txt] = g.rng.pick(DECOYS.slice(0, Math.min(DECOYS.length, 1 + c.decoys)));
+        setLook(bg, txt, "", col);
+        await sleep(380 + g.rng() * 220);
         if (!alive || state !== "decoy") return;
         state = "wait";
         setLook("", "ATTENDEZ…", "…");
-        await sleep(wait * 0.6);
-      } else await sleep(wait);
+      }
+      await sleep((wait / parts) * (0.6 + g.rng() * 0.8));
       if (!alive || state !== "wait") return;
       state = "go";
       setLook("var(--red)", "TIREZ !", "", "#fff");

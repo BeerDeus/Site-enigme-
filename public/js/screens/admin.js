@@ -89,7 +89,7 @@ export function renderAdmin(root) {
       h("td", {}, c.n), h("td", {}, frDateShort(c.day)),
       h("td", {}, g.name, g.perso?.(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : null, tunedTag),
       h("td", { title: LEVEL_NAMES[c.level] }, `${c.level} · ${euros(c.reward)}`),
-      h("td", {}, state), h("td", {}, test, menu)));
+      h("td", {}, state), h("td", {}, menu)));
   });
   root.append(h("div", { class: "paper mt", style: { overflowX: "auto" } }, h("h3", { class: "h-type mb" }, "Calendrier des affaires"), table));
 
@@ -174,8 +174,12 @@ async function tuneCase(c) {
       return val === def ? undefined : val;
     };
     inp.addEventListener("input", mark); inp.addEventListener("change", mark);
-    row.append(h("span", {}, h("b", {}, m.label + (m.unit ? ` (${m.unit})` : "")), h("span", { class: "def" }, `par défaut : ${show(def)}`)), inp);
-    grid.append(row); rows.push({ key, read, inp, def, scale, m }); mark();
+    const infoTxt = m.info ? h("div", { class: "tune-info", hidden: true }, m.info) : null;
+    const iBtn = m.info ? h("button", { class: "i-btn", type: "button", "aria-label": "Explication" }, "i") : null;
+    if (iBtn) iBtn.onclick = (e) => { e.preventDefault(); infoTxt.hidden = !infoTxt.hidden; iBtn.classList.toggle("on", !infoTxt.hidden); };
+    row.append(h("span", {}, h("b", {}, m.label + (m.unit ? ` (${m.unit})` : "")), iBtn, h("span", { class: "def" }, `par défaut : ${show(def)}`)), inp);
+    grid.append(row);
+    if (infoTxt) grid.append(infoTxt); rows.push({ key, read, inp, def, scale, m }); mark();
   }
   const resetBtn = h("button", { class: "link-btn" }, "Tout remettre par défaut");
   resetBtn.onclick = () => rows.forEach((r) => { if (typeof r.def === "boolean") r.inp.checked = r.def; else r.inp.value = +(r.def / r.scale).toFixed(2); r.inp.dispatchEvent(new Event("input")); });

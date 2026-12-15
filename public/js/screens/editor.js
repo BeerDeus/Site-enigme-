@@ -6,6 +6,7 @@ import { backend } from "../backend.js";
 import { ctx, SCHEDULE } from "../logic.js";
 import { EXAMPLES, applyPerso, PHOTOS } from "../content/perso.js";
 import { topbar } from "./common.js";
+import { GAMES } from "../games/index.js";
 
 const DRAFT = "perso:draft";
 
@@ -187,9 +188,9 @@ export function renderEditor(root) {
       pick.disabled = false;
     };
     return h("div", { class: "ed-block", style: { display: "flex", gap: "14px", alignItems: "center" } }, prev,
-      h("div", {}, h("b", { class: "small" }, `Photo ${i + 1}`), h("div", { class: "small muted" }, c ? `Puzzle n°${c.n} · ${frDate(c.day)} · ${c.level === 3 ? "4×4" : "3×3"}` : ""), h("div", { class: "row mt" }, pick, rm), file));
+      h("div", {}, h("b", { class: "small" }, `Photo ${i + 1}`), h("div", { class: "small muted" }, c ? `Puzzle n°${c.n} · ${frDate(c.day)} · ${(c.opts.tune?.n || GAMES.taquin.cfg[c.level].n)}×${(c.opts.tune?.n || GAMES.taquin.cfg[c.level].n)}` : ""), h("div", { class: "row mt" }, pick, rm), file));
   });
-  const sPh = section("Photos (puzzles)", "appareil", h("p", { class: "small muted" }, "Recadrées automatiquement en carré (centre de l'image). Choisis des photos où le sujet est au centre et assez contrasté : la n°3 sera découpée en 16 pièces."), ...phKids);
+  const sPh = section("Photos (puzzles)", "appareil", h("p", { class: "small muted" }, "Recadrées automatiquement en carré (centre de l'image). Choisis des photos où le sujet est au centre et assez contrasté : la n°3 sera découpée en 25 cases (5×5)."), ...phKids);
 
   // ---------- 6. Mots ----------
   const motsTa = h("textarea", { class: "field", rows: 4, placeholder: "BISOUS, VENISE, TIRAMISU…", style: { fontSize: "16px", marginTop: "6px", textTransform: "uppercase" } });

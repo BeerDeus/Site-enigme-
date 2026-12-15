@@ -3,10 +3,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { pins: 4, arc: 52, speed: 130, picks: 3 },
-  2: { pins: 5, arc: 42, speed: 160, picks: 3 },
-  3: { pins: 6, arc: 34, speed: 195, picks: 3 },
-  4: { pins: 7, arc: 27, speed: 230, picks: 3 },
+  1: { pins: 6, arc: 38, speed: 180, picks: 3 },
+  2: { pins: 7, arc: 32, speed: 210, picks: 3 },
+  3: { pins: 8, arc: 26, speed: 240, picks: 3 },
+  4: { pins: 9, arc: 22, speed: 270, picks: 2 },
 };
 
 const NS = "http://www.w3.org/2000/svg";

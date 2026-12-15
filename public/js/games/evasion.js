@@ -3,10 +3,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { time: 20000, lives: 3, rate: 0.9, speed: 170, beams: 0 },
-  2: { time: 25000, lives: 3, rate: 1.3, speed: 210, beams: 1 },
-  3: { time: 30000, lives: 2, rate: 1.7, speed: 250, beams: 1 },
-  4: { time: 35000, lives: 2, rate: 2.1, speed: 290, beams: 2 },
+  1: { time: 30000, lives: 2, rate: 1.4, speed: 230, beams: 1 },
+  2: { time: 35000, lives: 2, rate: 1.8, speed: 260, beams: 1 },
+  3: { time: 40000, lives: 2, rate: 2.2, speed: 290, beams: 2 },
+  4: { time: 45000, lives: 1, rate: 2.5, speed: 320, beams: 2 },
 };
 
 export default {

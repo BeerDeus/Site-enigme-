@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { goal: 10, time: 75000, ops: ["+", "-"], max: 30 },
-  2: { goal: 12, time: 70000, ops: ["+", "-", "×"], max: 50 },
-  3: { goal: 14, time: 70000, ops: ["+", "-", "×"], max: 90 },
-  4: { goal: 15, time: 75000, ops: ["+", "-", "×", "2"], max: 99 },
+  1: { goal: 14, time: 60000, ops: ["+", "-", "×"], max: 50 },
+  2: { goal: 16, time: 60000, ops: ["+", "-", "×"], max: 99 },
+  3: { goal: 18, time: 65000, ops: ["+", "-", "×", "2"], max: 99 },
+  4: { goal: 20, time: 65000, ops: ["+", "-", "×", "2"], max: 150 },
 };
 
 export default {

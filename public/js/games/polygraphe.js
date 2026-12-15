@@ -3,10 +3,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { goal: 12, time: 45000, errors: 3, colors: 4, swap: 0 },
-  2: { goal: 15, time: 45000, errors: 3, colors: 4, swap: 0 },
-  3: { goal: 16, time: 45000, errors: 3, colors: 5, swap: 0.3 },
-  4: { goal: 18, time: 45000, errors: 2, colors: 5, swap: 0.4 },
+  1: { goal: 18, time: 40000, errors: 2, colors: 4, swap: 0.2 },
+  2: { goal: 20, time: 40000, errors: 2, colors: 5, swap: 0.3 },
+  3: { goal: 22, time: 40000, errors: 2, colors: 5, swap: 0.4 },
+  4: { goal: 24, time: 40000, errors: 1, colors: 5, swap: 0.45 },
 };
 const COLS = [["ROUGE", "#b3261e"], ["BLEU", "#1f4f8f"], ["VERT", "#2f6b3a"], ["JAUNE", "#c99a12"], ["VIOLET", "#5b3570"]];
 

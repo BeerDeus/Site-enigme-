@@ -4,10 +4,10 @@ import { sfx } from "../sfx.js";
 import { tuned } from "./tune.js";
 
 const CFG = {
-  1: { cols: 4, rows: 4, rounds: 5, time: 60000, mode: ["icon"] },
-  2: { cols: 5, rows: 5, rounds: 6, time: 60000, mode: ["icon", "rot"] },
-  3: { cols: 6, rows: 6, rounds: 8, time: 70000, mode: ["rot", "color", "mirror"] },
-  4: { cols: 6, rows: 7, rounds: 10, time: 75000, mode: ["rot", "color", "mirror", "size"] },
+  1: { cols: 5, rows: 5, rounds: 7, time: 55000, mode: ["icon", "rot"] },
+  2: { cols: 6, rows: 6, rounds: 8, time: 60000, mode: ["rot", "color", "mirror"] },
+  3: { cols: 6, rows: 7, rounds: 10, time: 60000, mode: ["rot", "color", "mirror", "size"] },
+  4: { cols: 7, rows: 8, rounds: 12, time: 65000, mode: ["rot", "color", "mirror", "size"] },
 };
 const PAIRS = [["loupe", "cible"], ["cadenas", "coffre"], ["cle", "crochet"], ["horloge", "piece"], ["enveloppe", "dossier"], ["oeil", "appareil"], ["coeur", "etoile"], ["sablier", "lampe"], ["plume", "eclair"], ["empreinte", "question"]];
 const ASYM = ["cle", "crochet", "plume", "eclair", "pas", "loupe", "lampe", "empreinte", "sablier"];
