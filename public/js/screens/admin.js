@@ -81,9 +81,8 @@ export function renderAdmin(root) {
     const state = p
       ? h("span", {}, h("span", { class: "tag " + (p.success ? "ok" : "ko") }, p.success ? euros(p.gain) : "×"), ` ${p.attempts} ess.${p.open ? " (en cours)" : ""}${p.late ? " · retard" : ""}`)
       : h("span", { class: "muted" }, x.locked ? "—" : "à faire");
-    const test = h("a", { class: "link-btn", href: `#/affaire/${c.day}` }, "Tester");
     const tunedTag = c.opts.tune ? h("span", { class: "tag todo", style: { marginLeft: "4px", background: "#2f5d8a" } }, "réglé") : null;
-    const menu = h("button", { class: "link-btn" }, "Gérer");
+    const menu = h("button", { class: "btn-gerer" }, icon("engrenage"), "Gérer");
     menu.onclick = () => actions(c, x);
     table.append(h("tr", { class: c.day === now ? "today-row" : "" },
       h("td", {}, c.n), h("td", {}, frDateShort(c.day)),
