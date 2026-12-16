@@ -7,25 +7,20 @@ import { ctx, SCHEDULE } from "../logic.js";
 import { EXAMPLES, applyPerso, PHOTOS } from "../content/perso.js";
 import { topbar } from "./common.js";
 import { GAMES } from "../games/index.js";
+import { QUIZ_BANK, QUIZ_ALL, QUIZ_SET_THEMES, ENIGME_IDEES, ENCODERS, CHRONO_IDEES } from "../content/idees.js";
 
 const DRAFT = "perso:draft";
 
-// Banque de questions (bouton « Autre question ») — tout reste modifiable à la main
-const BANK = [
-  "Où s'est-on rencontrés ?", "Où a eu lieu notre premier rendez-vous ?", "Qui a envoyé le premier message ?",
-  "Quel est le premier film qu'on a vu ensemble ?", "Quelle est ma série préférée ?", "Quel est mon plat préféré ?",
-  "Quel est mon dessert préféré ?", "Qu'est-ce que je commande toujours au resto ?", "Quelle est ma boisson préférée ?",
-  "Quel est mon pire défaut ?", "Quelle est ma plus grande peur ?", "Quel est mon surnom pour toi le plus utilisé ?",
-  "Quelle est notre chanson ?", "Quel est notre premier voyage ensemble ?", "Quelle destination rêve-t-on de visiter ?",
-  "Quel animal j'aimerais avoir ?", "Quel est mon film préféré de tous les temps ?", "Qui cuisine le mieux ?",
-  "Qui s'endort le premier devant un film ?", "Qui est le plus en retard ?", "Quelle est ma couleur préférée ?",
-  "Quel est mon jeu de société préféré ?", "Quel est mon artiste préféré ?", "Quel cadeau de ma part t'a le plus marquée ?",
-  "Quel est mon péché mignon ?", "Où a eu lieu notre premier bisou ?", "Quel temps faisait-il à notre premier rendez-vous ?",
-  "Quel est mon sport préféré ?", "Quel métier je voulais faire petit ?", "Quelle est ma saison préférée ?",
-  "Quel est le meilleur restaurant qu'on ait fait ?", "Qu'est-ce qui m'énerve le plus ?", "Quelle est ma phrase culte ?",
-  "Combien de temps après notre rencontre s'est-on mis ensemble ?", "Quel est mon emoji le plus utilisé ?", "Quel est notre plus gros fou rire ?",
-];
-const bankPick = (used) => { const free = BANK.filter((q) => !used.has(q)); return free[Math.floor(Math.random() * free.length)] || BANK[Math.floor(Math.random() * BANK.length)]; };
+// Banques d'idées (questions de QCM, énigmes, événements) — tout reste modifiable à la main
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const bankPick = (used, k) => {
+  const free = QUIZ_ALL.filter((x) => !used.has(x.q));
+  const pref = free.filter((x) => QUIZ_SET_THEMES[k]?.includes(x.theme));
+  return (rnd(pref.length ? pref : free.length ? free : QUIZ_ALL)).q;
+};
+const bankChoices = (q) => QUIZ_ALL.find((x) => x.q === q)?.choices || [];
+const fillIdea = (s, word) => (word ? s.replace("[CODE]", word) : s);
 const dayOf = (game, set) => SCHEDULE.find((c) => c.game === game && c.opts?.set === set);
 const label = (game, set) => { const c = dayOf(game, set); return c ? `Affaire n°${c.n} · ${frDate(c.day, true)}` : ""; };
 
@@ -56,6 +51,18 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
   const lab = (t, sub) => h("div", { style: { marginTop: "14px", fontFamily: "var(--f-type)", fontSize: "14px" } }, t, sub ? h("span", { class: "small muted" }, " — " + sub) : null);
   const tag = (game, k) => h("div", { class: "stamp blue", style: { fontSize: "16px", transform: "rotate(-2deg)" } }, label(game, k));
 
+  // Panneau « idées » repliable (pas de modale : l'éditeur peut déjà être dans une modale)
+  function ideaPanel({ label: text, render, reroll: canReroll = true }) {
+    const panel = h("div", { class: "idea-panel", hidden: true });
+    const toggle = h("button", { class: "link-btn idea-toggle" }, icon("lampe"), text);
+    const reroll = () => render(panel, reroll);
+    const again = h("button", { class: "link-btn", hidden: true }, icon("rafraichir"), "Autres idées");
+    panel.close = () => { panel.hidden = true; again.hidden = true; };
+    toggle.onclick = () => { if (panel.hidden) { reroll(); panel.hidden = false; again.hidden = !canReroll; sfx.paper(); } else panel.close(); };
+    again.onclick = () => { reroll(); sfx.paper(); };
+    return h("div", {}, h("div", { class: "row", style: { gap: "4px", flexWrap: "wrap" } }, toggle, again), panel);
+  }
+
   function enigme(k, withTag = true) {
     const ex = EXAMPLES.ENIGMES[k];
     D.enigmes[k] ||= {};
@@ -63,12 +70,47 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
     const ans = h("input", { class: "field", placeholder: "réponse 1 ; réponse 2 ; …", style: { fontSize: "16px", marginTop: "6px" } });
     ans.value = (e.answers || []).join(" ; ");
     ans.addEventListener("input", () => { e.answers = ans.value.split(";").map((x) => x.trim()).filter(Boolean); persist(); });
+    const titleEl = field(e, "title", ex.title), textEl = field(e, "text", ex.text, { area: true, rows: 4 }), hintEl = field(e, "hint", ex.hint);
+    const set = (el, v) => { el.value = v; el.dispatchEvent(new Event("input")); };
+    const ideas = ideaPanel({
+      label: "Idée d'énigme",
+      render(panel, reroll) {
+        const types = ["Toutes", ...new Set(ENIGME_IDEES.map((x) => x.type))];
+        let type = panel.dataset.type || "Toutes";
+        const pool = ENIGME_IDEES.filter((x) => type === "Toutes" || x.type === type);
+        const idea = rnd(pool);
+        const word = h("input", { class: "field", placeholder: "Mot réponse (ex : VENISE)", style: { fontSize: "16px", marginTop: "6px" } });
+        const txt = h("p", { class: "idea-text" });
+        const upd = () => { const w = word.value.trim(); txt.textContent = fillIdea(idea.text, w && idea.encode ? ENCODERS[idea.encode](w) : ""); };
+        word.addEventListener("input", upd); upd();
+        let armed = false;
+        const use = h("button", { class: "btn small ink" }, "Utiliser cette idée");
+        use.onclick = () => {
+          if ((e.text || "").trim() && !armed) { armed = true; use.textContent = "Remplacer le texte actuel ?"; return; }
+          const w = word.value.trim();
+          set(titleEl, idea.title); set(textEl, txt.textContent); set(hintEl, idea.hint);
+          if (idea.encode && w) set(ans, w);
+          sfx.stamp(); toast(/\[[^\]]+\]/.test(txt.textContent + idea.hint) ? "Remplace les [crochets] par tes infos" : "Idée appliquée");
+          panel.close();
+        };
+        panel.replaceChildren(
+          h("div", { class: "idea-chips" }, ...types.map((t) => { const b = h("button", { class: "idea-chip" + (t === type ? " on" : "") }, t); b.onclick = () => { panel.dataset.type = t; reroll(); }; return b; })),
+          h("div", { class: "idea-card" },
+            h("div", { class: "stamp blue idea-type" }, idea.type),
+            h("b", {}, idea.title), txt,
+            h("div", { class: "small" }, h("b", {}, "Indice : "), idea.hint),
+            idea.encode ? word : null,
+            h("div", { class: "small muted idea-tip" }, "💡 ", idea.tip)),
+          h("div", { class: "row mt" }, use));
+      },
+    });
     return h("div", { class: "ed-block" },
       withTag ? tag("enigme", k) : null,
-      lab("Titre"), field(e, "title", ex.title),
-      lab("L'énigme", "le texte qu'elle lira"), field(e, "text", ex.text, { area: true, rows: 4 }),
+      ideas,
+      lab("Titre"), titleEl,
+      lab("L'énigme", "le texte qu'elle lira"), textEl,
       lab("Réponses acceptées", "séparées par ;  (majuscules/accents ignorés, 1 faute tolérée si ≥ 6 lettres)"), ans,
-      lab("Indice", "débloqué après un délai"), field(e, "hint", ex.hint));
+      lab("Indice", "débloqué après un délai"), hintEl);
   }
 
   function quiz(k, withTag = true) {
@@ -79,11 +121,11 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
     while (qz.questions.length < 5) qz.questions.push({ q: "", choices: ["", "", "", ""], answer: 0 });
     const list = h("div");
     const usedQs = () => new Set(Object.values(D.quiz).flatMap((x) => (x.questions || []).map((y) => y.q)));
-    qz.questions.forEach((q, qi) => { if (!q.q) q.q = ex.questions[qi]?.q && !usedQs().has(ex.questions[qi].q) ? ex.questions[qi].q : bankPick(usedQs()); });
+    qz.questions.forEach((q, qi) => { if (!q.q) q.q = ex.questions[qi]?.q && !usedQs().has(ex.questions[qi].q) ? ex.questions[qi].q : bankPick(usedQs(), k); });
     const renderQs = () => {
       list.innerHTML = "";
       qz.questions.forEach((q, qi) => {
-        const exq = ex.questions[qi];
+        const exq = ex.questions[qi]?.q === q.q ? ex.questions[qi] : { choices: bankChoices(q.q) };
         const choices = h("div", { style: { display: "grid", gap: "6px", marginTop: "6px" } });
         for (let ci = 0; ci < 4; ci++) {
           const radio = h("input", { type: "radio", name: `${k}-${qi}-${Math.random()}`, style: { width: "22px", height: "22px", accentColor: "#2f6b3a" } });
@@ -96,7 +138,7 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
         }
         const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Supprimer");
         const swap = h("button", { class: "link-btn" }, icon("rafraichir"), "Autre question");
-        swap.onclick = () => { q.q = bankPick(usedQs()); q.choices = ["", "", "", ""]; q.answer = 0; persist(); renderQs(); sfx.paper(); };
+        swap.onclick = () => { q.q = bankPick(usedQs(), k); q.choices = ["", "", "", ""]; q.answer = 0; persist(); renderQs(); sfx.paper(); };
         del.onclick = () => { if (qz.questions.length > 3) { qz.questions.splice(qi, 1); persist(); renderQs(); } else toast("Minimum 3 questions"); };
         list.append(h("div", { class: "ed-q", "data-q": qi },
           h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, h("b", { class: "small", style: { whiteSpace: "nowrap" } }, `Question ${qi + 1}`), h("span", { style: { display: "flex", gap: "4px", whiteSpace: "nowrap" } }, swap, del)),
@@ -106,8 +148,31 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
     };
     renderQs();
     const add = h("button", { class: "btn small ink mt" }, "+ Ajouter une question");
-    add.onclick = () => { if (qz.questions.length >= 8) return toast("8 questions maximum"); qz.questions.push({ q: bankPick(usedQs()), choices: ["", "", "", ""], answer: 0 }); persist(); renderQs(); };
-    return h("div", { class: "ed-block" }, withTag ? tag("quiz", k) : null, lab("Titre"), field(qz, "title", ex.title), list, add);
+    add.onclick = () => { if (qz.questions.length >= 8) return toast("8 questions maximum"); qz.questions.push({ q: bankPick(usedQs(), k), choices: ["", "", "", ""], answer: 0 }); persist(); renderQs(); };
+    const ideas = ideaPanel({
+      label: "Banque de questions",
+      render(panel, reroll) {
+        const themes = Object.keys(QUIZ_BANK);
+        const theme = panel.dataset.theme || QUIZ_SET_THEMES[k]?.[0] || themes[0];
+        const used = usedQs();
+        const pool = shuffle(QUIZ_BANK[theme].filter(([q]) => !used.has(q))).slice(0, 6);
+        panel.replaceChildren(
+          h("div", { class: "idea-chips" }, ...themes.map((t) => { const b = h("button", { class: "idea-chip" + (t === theme ? " on" : "") }, t); b.onclick = () => { panel.dataset.theme = t; reroll(); }; return b; })),
+          h("div", { class: "small muted", style: { margin: "6px 0" } }, "Touche une question pour l'ajouter (elle remplace la première question encore vierge, sinon elle s'ajoute)."),
+          ...(pool.length ? pool.map(([q, ...ch]) => {
+            const b = h("button", { class: "idea-q" }, h("span", {}, q), h("span", { class: "small muted" }, ch.join(" · ")));
+            b.onclick = () => {
+              const blank = qz.questions.find((x) => !x.choices.some((c) => c.trim()));
+              if (blank) blank.q = q;
+              else if (qz.questions.length >= 8) return toast("8 questions maximum");
+              else qz.questions.push({ q, choices: ["", "", "", ""], answer: 0 });
+              persist(); renderQs(); sfx.paper(); toast("Question ajoutée"); reroll();
+            };
+            return b;
+          }) : [h("div", { class: "small muted" }, "Toutes les questions de ce thème sont déjà utilisées.")]));
+      },
+    });
+    return h("div", { class: "ed-block" }, withTag ? tag("quiz", k) : null, ideas, lab("Titre"), field(qz, "title", ex.title), list, add);
   }
 
   function chrono(k, withTag = true) {
@@ -120,7 +185,27 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
     const upd = () => { ch.events = ta.value.split("\n").map((x) => x.trim()).filter(Boolean); count.textContent = `${ch.events.length} événement(s) — conseillé : ${ex.events.length}`; };
     ta.addEventListener("input", () => { upd(); persist(); });
     upd();
-    return h("div", { class: "ed-block" }, withTag ? tag("chrono", k) : null,
+    const ideas = ideaPanel({
+      label: "Idées d'événements",
+      reroll: false,
+      render(panel) {
+        const has = new Set(ch.events.map((x) => x.toLowerCase()));
+        panel.replaceChildren(
+          h("div", { class: "small muted", style: { marginBottom: "6px" } }, "Touche un événement pour l'ajouter en bas de la liste, puis remets-le à sa place (du plus ancien au plus récent)."),
+          ...Object.entries(CHRONO_IDEES).map(([g, list]) => h("div", { class: "mt" }, h("b", { class: "small" }, g),
+            h("div", { class: "idea-chips" }, ...list.map((ev) => {
+              const b = h("button", { class: "idea-chip" + (has.has(ev.toLowerCase()) ? " on" : "") }, ev);
+              b.onclick = () => {
+                if (has.has(ev.toLowerCase())) return;
+                ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + ev;
+                ta.rows = Math.max(ta.rows, ta.value.split("\n").length + 1);
+                upd(); persist(); has.add(ev.toLowerCase()); b.classList.add("on"); sfx.paper();
+              };
+              return b;
+            })))));
+      },
+    });
+    return h("div", { class: "ed-block" }, withTag ? tag("chrono", k) : null, ideas,
       lab("Titre"), field(ch, "title", ex.title),
       lab("Événements", "un par ligne, du PLUS ANCIEN au plus récent"), ta, count);
   }

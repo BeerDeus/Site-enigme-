@@ -819,3 +819,17 @@ body.in-case .decor .mug { display: none; }
 .tip-note { margin: 12px 0 4px; padding: 10px 14px; background: #fff8c8; transform: rotate(-.8deg); box-shadow: 0 3px 8px rgba(0,0,0,.25); text-align: left; }
 .tip-note .tip-k { font-family: var(--f-type); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
 .tip-note .hand { font-size: 21px; line-height: 1.2; }
+
+/* Banques d'idées (éditeur Dossier perso) */
+.idea-toggle, .idea-toggle + .link-btn { white-space: nowrap; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; }
+.idea-toggle .ico, .idea-panel + * .ico { width: 16px; height: 16px; }
+.idea-panel { background: rgba(255,255,255,.45); border: 1px dashed rgba(0,0,0,.25); border-radius: 3px; padding: 10px; margin: 6px 0 4px; }
+.idea-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.idea-chip { border: 1px solid rgba(0,0,0,.25); background: #fbf7ee; border-radius: 999px; padding: 5px 10px; font: 13px var(--f-type); cursor: pointer; color: inherit; }
+.idea-chip.on { background: var(--ink-soft, #2c3a4f); color: #fff; border-color: transparent; }
+.idea-card { margin-top: 10px; display: grid; gap: 6px; }
+.idea-type { justify-self: start; font-size: 13px; transform: rotate(-2deg); }
+.idea-text { white-space: pre-line; margin: 0; line-height: 1.5; font-family: var(--f-type); }
+.idea-tip { border-left: 3px solid var(--kraft); padding-left: 8px; }
+.idea-q { display: grid; gap: 2px; width: 100%; text-align: left; background: #fbf7ee; border: 1px solid rgba(0,0,0,.15); border-radius: 3px; padding: 8px 10px; margin-top: 6px; font: 15px var(--f-type); cursor: pointer; color: inherit; }
+.idea-q:active { transform: scale(.98); }

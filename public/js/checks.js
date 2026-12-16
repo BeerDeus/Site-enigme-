@@ -34,6 +34,7 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
         if (!clean(e.hint)) notes.push("pas d'indice");
         if (answers.length === 1 && /\s|^(le|la|les|l'|un|une|des)\b/i.test(answers[0])) notes.push("une seule réponse acceptée : ajoute les variantes (avec/sans article, orthographes…)");
         if (hasBrackets(e.text)) notes.push("la question contient des [crochets]");
+        if (hasBrackets(e.title) || hasBrackets(e.hint)) notes.push("titre ou indice avec des [crochets]");
         add(G1, notes.length ? "warn" : "ok", `Énigme du ${when}`, notes.join(" · "), "#/admin/perso");
       }
     } else if (c.game === "quiz") {
@@ -44,6 +45,7 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
       qs.forEach((x, i) => {
         const ch = (x.choices || []).map(clean);
         if (!clean(x.q)) bad.push(`Q${i + 1} sans texte`);
+        else if (hasBrackets(x.q) || ch.some(hasBrackets)) bad.push(`Q${i + 1} : [crochets] à remplacer`);
         else if (ch.filter(Boolean).length < 2) bad.push(`Q${i + 1} : moins de 2 choix`);
         else if (!(x.answer >= 0 && x.answer < ch.length) || !ch[x.answer]) bad.push(`Q${i + 1} : bonne réponse non cochée`);
         else if (new Set(ch.filter(Boolean).map((s) => s.toLowerCase())).size < ch.filter(Boolean).length) bad.push(`Q${i + 1} : deux choix identiques`);
@@ -57,6 +59,7 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
         const notes = [];
         if (filled.length !== ev.length) notes.push("une ligne vide");
         if (new Set(filled.map((s) => s.toLowerCase())).size < filled.length) notes.push("deux événements identiques");
+        if (filled.some(hasBrackets)) notes.push("événement avec des [crochets]");
         add(G1, notes.length ? "warn" : "ok", `Reconstitution du ${when}`, notes.join(" · "), "#/admin/perso");
       }
     } else if (c.game === "taquin") {
