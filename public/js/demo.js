@@ -40,7 +40,7 @@ export const backend = {
   watchAgent(cb, coll = COLL) { const e = [cb, AG[coll]]; agentSubs.add(e); setTimeout(() => cb(structuredClone(data.agent[AG[coll]] || {}))); return () => agentSubs.delete(e); },
   async saveAgent(patch, coll = COLL) { const id = AG[coll]; data.agent[id] = merge(data.agent[id] || {}, structuredClone(patch)); emit(); },
   watchBoosts(cb, coll = COLL) { const e = [cb, AG[coll]]; boostSubs.add(e); setTimeout(() => cb(data.boosts.filter((b) => b.to === AG[coll]))); return () => boostSubs.delete(e); },
-  async readBoost(id) { const b = data.boosts.find((x) => x.id === id); if (b) b.read = true; emit(); },
+  async readBoost(id) { const b = data.boosts.find((x) => x.id === id); if (b) { b.read = true; b.readAt = Date.now(); } emit(); },
   async voidAttempt(day, prev) { Object.assign(data[COLL][day], { attempts: Math.max(0, (prev?.attempts || 1) - 1), open: false, success: false, gain: 0, voids: (prev?.voids || 0) + 1, score: "essai annulé (app fermée)" }); emit(); },
   async loadBlob(key) { return localStorage.getItem("demo:blob:" + key); },
   async endAttempt(day, r) {

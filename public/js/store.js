@@ -54,7 +54,7 @@ export function watchBoosts(cb, coll = COLL) {
       .sort((a, b) => (a.createdAt?.seconds ?? 9e9) - (b.createdAt?.seconds ?? 9e9)));
   }, (e) => { console.error(e); cb([]); });
 }
-export const readBoost = (id) => updateDoc(doc(db, "boosts", id), { read: true });
+export const readBoost = (id) => updateDoc(doc(db, "boosts", id), { read: true, readAt: Date.now() });
 
 // Essai annulé (app tuée par iOS pendant l'épreuve) : une seule fois par affaire
 export async function voidAttempt(day, prev) {

@@ -13,6 +13,7 @@ import { renderDossierAdmin } from "./screens/dossier-admin.js";
 import { applyPerso } from "./content/perso.js";
 import { applyTuning } from "./schedule.js";
 import { applyTheme } from "./themes.js";
+import { touchVisit } from "./agent.js";
 import { today } from "./util.js";
 
 const root = $("#app");
@@ -99,6 +100,7 @@ async function onAuth(user) {
   const u2 = backend.watchAgent((a) => {
     const first = !ctx.agent;
     ctx.agent = a || {};
+    if (first) touchVisit();
     if (first && !ctx.playing && ctx.state && ctx.realState) render();
   });
   const u3 = backend.watchBoosts((b) => {
@@ -140,6 +142,7 @@ async function boot() {
   let lastDay = new Date().toDateString();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); ctx.rerender(); }
+    if (document.visibilityState === "visible" && ctx.agent) touchVisit();
   });
 }
 

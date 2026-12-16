@@ -4,7 +4,7 @@ import { backend } from "./backend.js";
 import { GRADES, MEDALS } from "./insignes.js";
 import { CHAPTERS, FINALE } from "./content/story.js";
 import { TIMEZONE } from "./config.js";
-import { today, addDays } from "./util.js";
+import { today, addDays, realToday } from "./util.js";
 
 export { GRADES, MEDALS };
 export const AUDIO_IDS = [...CHAPTERS.map((c) => c.audio?.id).filter(Boolean), FINALE.audio?.id].filter(Boolean);
@@ -158,3 +158,13 @@ export function weeks(now = today()) {
 // ---------- Télégrammes ----------
 export const boostsFor = (day, type) => (ctx.boosts || []).filter((b) => b.day === day && (!type || b.type === type));
 export const lateLifted = (day) => boostsFor(day, "retard").length > 0;
+
+// ---------- Présence (tableau de bord admin) ----------
+// Note la visite (au plus toutes les 15 min) : dernière venue + nombre d'ouvertures par jour réel
+export function touchVisit() {
+  if (ctx.role !== "player" && ctx.role !== "modo") return;
+  const now = Date.now();
+  if (now - (A().lastSeen || 0) < 15 * 60 * 1000) return;
+  const d = realToday();
+  saveAgent({ lastSeen: now, visits: { [d]: (A().visits?.[d] || 0) + 1 } });
+}

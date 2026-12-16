@@ -14,6 +14,7 @@ import { backend } from "../backend.js";
 const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
 import { editPersoCase } from "./editor.js";
+import { activityPanel } from "./activity.js";
 
 export function renderAdmin(root) {
   const S = ctx.realState;
@@ -33,6 +34,10 @@ export function renderAdmin(root) {
       kv("Résolues", `${st.solved}/${st.total}`),
       kv("Ouvertes à date", `${st.available}`)),
     h("p", { class: "small muted" }, `Base : ${euros(BASE_POT)} · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
+
+  // ---------- Activité (en direct) ----------
+  const act = activityPanel();
+  root.append(act.el);
 
   // ---------- Parcours test ----------
   const resetTest = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
@@ -133,6 +138,7 @@ export function renderAdmin(root) {
     a.click();
   };
   root.append(h("div", { class: "center" }, exp));
+  return act.stop;
 }
 
 function kv(k, v) {

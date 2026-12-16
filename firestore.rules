@@ -102,7 +102,7 @@ service cloud.firestore {
       allow read: if isMember();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
-        || ((isPlayer() || isModo()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]));
+        || ((isPlayer() || isModo()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read", "readAt"]));
     }
 
     match /adjustments/{id} {
