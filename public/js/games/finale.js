@@ -26,6 +26,17 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "coffre", text: "Trois verrous protègent le coffre : chacun est une épreuve déjà rencontrée." },
+    { icon: "cle", text: "Lisez les règles du verrou, puis touchez « Attaquer ce verrou »." },
+    { icon: "cadenas", text: "Les trois doivent céder dans le même essai : un échec, et tout est à refaire." },
+  ],
+  // Conseil : celui de l'épreuve sur laquelle la joueuse a échoué
+  tips(m) {
+    const s = STAGES[m?.stage];
+    if (!s || !m.sub) return null;
+    return GAMES[s.game].tips?.(m.sub, s.level, s.opts || {}) || null;
+  },
   mount(board, g) {
     let idx = 0, cleanup = null, alive = true;
     const scores = [];
@@ -53,16 +64,29 @@ export default {
       sub.level = s.level;
       sub.opts = s.opts || {};
       sub.state = { load: () => null, save: () => {}, clear: () => {} };
-      sub.done = (win, score) => {
-        cleanup?.(); cleanup = null;
+      // Minuteurs et rappels de pause propres à ce verrou : coupés dès qu'il est terminé
+      let live = true, clocked = false;
+      const timers = [];
+      sub.countdown = (...a) => { clocked = true; return g.countdown(...a); };
+      sub.timeout = (fn, ms) => { const tm = g.timeout(() => live && fn(), ms); timers.push(tm); return tm; };
+      sub.interval = (fn, ms) => { const tm = g.interval(() => live && fn(), ms); timers.push(tm); return tm; };
+      sub.onPause = (fn) => g.onPause(() => live && fn());
+      sub.onResume = (fn) => g.onResume(() => live && fn());
+      const stop = () => { live = false; timers.forEach((tm) => tm.cancel()); cleanup?.(); cleanup = null; };
+      sub.done = (win, score, meta = {}) => {
+        if (!live) return;
+        stop();
         scores.push(score);
-        if (!win) return g.done(false, `verrou ${idx + 1} : ${score}`);
+        const m = { stage: idx, subGame: s.game, sub: meta, progress: [idx + (win ? 1 : 0), STAGES.length], noClock: !!meta.noClock || !clocked };
+        if (!win) return g.done(false, `verrou ${idx + 1} : ${score}`, m);
         idx++;
-        if (idx >= STAGES.length) return g.done(true, scores.join(" | "));
+        if (idx >= STAGES.length) return g.done(true, scores.join(" | "), m);
         sfx.unlock();
-        setTimeout(intro, 500);
+        g.timeout(intro, 500);
       };
-      cleanup = GAMES[s.game].mount(board, sub) || null;
+      const end = GAMES[s.game].mount(board, sub);
+      if (live) cleanup = () => { live = false; timers.forEach((tm) => tm.cancel()); end?.(); };
+      else end?.();
     }
     intro();
     return () => { alive = false; cleanup?.(); };

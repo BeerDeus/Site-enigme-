@@ -3,7 +3,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--.." };
@@ -14,6 +14,9 @@ const CFG = {
   3: { mode: "morse", len: 6, time: 240000, replays: 4 },
   4: { mode: "morse+caesar", len: 6, shift: 8, time: 300000, replays: 4 },
 };
+// Mot / préfixe imposés (thème) : A-Z majuscules, mot de 4 à 10 lettres
+const cleanWord = (w) => { const v = normalize(w || "").replace(/[^a-z]/g, "").toUpperCase(); return v.length >= 4 && v.length <= 10 ? v : null; };
+const cleanPrefix = (p) => normalize(p || "").replace(/[^a-z ]/g, "").replace(/ +/g, " ").trim().toUpperCase() || null;
 const caesar = (s, k) => s.replace(/[A-Z]/g, (ch) => A[(A.indexOf(ch) + k + 26) % 26]);
 
 export default {
@@ -39,9 +42,30 @@ export default {
     }[c.mode];
     return { story: "Une transmission interceptée. Le Commissariat compte sur vous pour la décrypter.", rules };
   },
+  howto: [
+    { icon: "roue", text: "Un message a été chiffré : décalage de lettres (roue) ou signaux lumineux en morse." },
+    { icon: "plume", text: "Décodez-le avec les outils fournis : roue à tourner, ou bloc-notes et table morse." },
+    { icon: "check", text: "Tapez le mot secret et validez : une seule réponse possible, réfléchissez bien." },
+  ],
+  tips(m, level) {
+    if (!m?.mode) return null;
+    if (m.reason === "time") return m.mode === "caesar"
+      ? "Le temps a filé : trouve d'abord le décalage sur un petit mot, puis déchiffre seulement la fin du message."
+      : "Le temps a filé : relève tout le signal d'abord, tu décoderas tranquillement ensuite.";
+    if (m.mode === "caesar" && m.typedLen > m.len + 2) return "Le mot secret, c'est le dernier mot du message : déchiffre tout, puis tape uniquement celui-là.";
+    if (m.mode === "caesar") return vary([
+      "Cherche un petit mot du message (LE, EST…) : le décalage qui le révèle vaut pour toutes les lettres.",
+      m.blind ? "Sans espaces, déchiffre les 3 premières lettres : si elles forment un début de mot, tu tiens le décalage." : "Tourne la roue cran par cran en lisant la 1re lettre : quand le message s'éclaire, tu y es.",
+    ], m.typedLen, level);
+    return vary([
+      "Note un « / » entre chaque lettre sur le bloc-notes : sans séparateur, les signaux se mélangent.",
+      m.mode === "morse+caesar" ? "Décode d'abord tout le morse, puis recule chaque lettre du jour J, une par une." : "Relève un premier jet, puis vérifie-le pendant une 2e écoute avant de décoder.",
+      "Court ou long ? Compte dans ta tête « un » pour un point, « un-deux-trois » pour un trait.",
+    ], m.typedLen, m.used, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    const word = g.rng.pick(wordsOfLength(c.len, MOTS_PERSO));
+    const word = cleanWord(g.opts.word) || g.rng.pick(wordsOfLength(c.len, MOTS_PERSO));
     let ended = false;
 
     const answerRow = h("div", { class: "row mt" });
@@ -53,22 +77,24 @@ export default {
     const persist = () => g.state.save(st);
     input.value = st.draft;
     input.addEventListener("input", () => { st.draft = input.value; persist(); });
-    const timer = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, "temps écoulé"); } }, true);
+    const meta = (reason) => ({ mode: c.mode, reason, errors: reason === "wrong" ? 1 : 0, typedLen: normalize(input.value).replace(/ /g, "").length, used: st.used, replays: c.replays, blind: !!c.blind, len: word.length });
+    const timer = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, "temps écoulé", meta("time")); } }, true);
 
     const submit = () => {
-      if (ended || !input.value.trim()) return;
+      if (ended || g.paused || !input.value.trim()) return;
       ended = true;
       timer.stop();
       const win = normalize(input.value).replace(/ /g, "") === normalize(word);
       if (win) sfx.win(); else sfx.bad();
-      g.done(win, win ? "décrypté" : `réponse : ${input.value.trim().toUpperCase()}`);
+      g.done(win, win ? "décrypté" : `réponse : ${input.value.trim().toUpperCase()}`, meta(win ? null : "wrong"));
     };
     ok.onclick = submit;
     input.addEventListener("keydown", (e) => e.key === "Enter" && submit());
 
     if (c.mode === "caesar") {
       const shift = g.rng.int(3, 23);
-      let plain = `${g.rng.pick(PREFIX)} ${word}`;
+      const pre = g.rng.pick(PREFIX);
+      let plain = `${cleanPrefix(g.opts.prefix) || pre} ${word}`;
       if (c.blind) plain = plain.replace(/ /g, "");
       const cipher = caesar(plain, shift);
       let rot = 0;
@@ -126,27 +152,35 @@ export default {
         Object.entries(MORSE).map(([k, v]) => h("div", {}, h("b", {}, k), " ", v.replace(/\./g, "•").replace(/-/g, "—"))));
       const left = () => Math.max(0, c.replays - st.used);
       const info = () => g.info(`${shown.length} lettres · ${left()} écoute${left() > 1 ? "s" : ""}`);
-      let playing = false;
+      let playing = false, run = 0;
       const replay = h("button", { class: "btn dark small" }, icon("projecteur"), "Allumer le phare");
       const upd = () => { replay.disabled = !left() || playing; replay.lastChild.textContent = st.used ? `Rejouer (${left()})` : "Allumer le phare"; info(); };
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const wait = (ms) => new Promise((r) => g.timeout(r, ms));
+      const lampOff = () => { lamp.style.background = "#3a2c22"; lamp.style.boxShadow = "inset 0 0 20px #000"; };
       replay.onclick = async () => {
-        if (playing || !left() || ended) return;
+        if (playing || !left() || ended || g.paused) return;
+        const id = ++run;
         playing = true; st.used++; persist(); upd();
         await wait(700);
         for (const m of code) {
           for (const sg of m) {
-            if (ended) break;
+            if (ended || id !== run) return;
             lamp.style.background = "#fff2b8"; lamp.style.boxShadow = "0 0 44px #ffd25e, inset 0 0 10px #fff";
             sfx.note(2);
             await wait(sg === "." ? 200 : 620);
-            lamp.style.background = "#3a2c22"; lamp.style.boxShadow = "inset 0 0 20px #000";
+            lampOff();
             await wait(220);
           }
           await wait(900);
         }
+        if (id !== run) return;
         playing = false; upd();
       };
+      // Interruption pendant le signal : il est coupé et l'écoute n'est pas décomptée
+      g.onPause(() => {
+        if (!playing || ended) return;
+        run++; playing = false; st.used = Math.max(0, st.used - 1); persist(); lampOff(); upd();
+      });
       // bloc-notes : l'agent note lui-même ce qu'il voit
       const pad = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px", letterSpacing: ".1em", minHeight: "1.6em", textAlign: "center", wordBreak: "break-word", borderBottom: "2px dashed rgba(0,0,0,.25)", paddingBottom: "4px" } });
       const showPad = () => { pad.textContent = st.notes.replace(/\./g, "•").replace(/-/g, "—").replace(/\//g, "  /  ") || " "; };

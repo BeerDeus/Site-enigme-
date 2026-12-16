@@ -1,7 +1,7 @@
-import { h, sleep } from "../util.js";
+import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { cols: 4, rows: 3, objects: 8, show: 8000, questions: 5, need: 4 },
@@ -29,6 +29,23 @@ export default {
         "Retenez les objets, leurs couleurs et leurs positions.",
       ],
     };
+  },
+  howto: [
+    { icon: "appareil", text: "Une photo de la scène s'affiche quelques secondes : observez-la bien." },
+    { icon: "oeil", text: "Retenez les objets, leur nombre, leur couleur et leur place." },
+    { icon: "question", text: "La photo disparaît : répondez aux questions de l'inspecteur." },
+  ],
+  tips(m, level) {
+    if (!m?.total) return null;
+    const miss = m.missed || {};
+    const worst = ["color", "where", "count", "absent"].sort((a, b) => (miss[b] || 0) - (miss[a] || 0))[0];
+    if (!miss[worst]) return null;
+    return vary({
+      color: ["Les couleurs t'ont piégée : nomme-les dans ta tête pendant l'observation, « clé rouge, loupe bleue »…", "Pour les couleurs, retiens surtout les objets uniques : ce sont eux que l'inspecteur interroge."],
+      where: ["Pour les positions, découpe la photo en quatre coins et retiens qui habite où.", "Les positions t'ont échappé : parcours la photo ligne par ligne, comme une page de livre."],
+      count: ["Repère les objets en double : l'inspecteur adore demander « combien ».", "Compte chaque sorte d'objet pendant l'observation, « deux loupes, une clé » : ça sauve les « combien »."],
+      absent: ["Fais l'inventaire des objets présents, un par un, avant de t'attarder sur les détails.", "Récite la liste des objets vus : celui qui manque sautera aux yeux à la question."],
+    }[worst], miss[worst], m.good, level);
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
@@ -105,7 +122,7 @@ export default {
     async function startQuestions() {
       sfx.stamp();
       polaroid.animate([{ filter: "none" }, { filter: "brightness(3) blur(4px)" }, { filter: "brightness(0)" }], { duration: 500, fill: "forwards" });
-      await sleep(500);
+      await new Promise((r) => g.timeout(r, 500));
       cellEls.forEach((cel) => (cel.innerHTML = ""));
       polaroid.animate([{ filter: "brightness(0)" }, { filter: "none" }], { duration: 300, fill: "forwards" });
       g.time(null);
@@ -114,7 +131,10 @@ export default {
     function ask() {
       if (qi >= qs.length) {
         ended = true;
-        return setTimeout(() => g.done(good >= c.need, `${good}/${qs.length} bonnes réponses`), 500);
+        const missed = {};
+        qs.forEach((q) => { if (!q.ok) { const k = q.where != null ? "where" : q.colors ? "color" : q.icons ? "absent" : "count"; missed[k] = (missed[k] || 0) + 1; } });
+        const meta = { noClock: true, good, total: qs.length, need: c.need, errors: qs.length - good, progress: [good, c.need], missed };
+        return g.timeout(() => g.done(good >= c.need, `${good}/${qs.length} bonnes réponses`, meta), 500);
       }
       const q = qs[qi];
       g.info(`Question ${qi + 1}/${qs.length}`);
@@ -123,9 +143,10 @@ export default {
       const card = h("div", { class: "g-card fade-in" }, h("div", { style: { fontFamily: "var(--f-type)", fontSize: "17px", marginBottom: "12px" } }, q.q));
       const answer = (ok, el) => {
         if (ended) return;
+        q.ok = ok;
         if (ok) { good++; sfx.good(); el?.classList.add("good"); } else { sfx.bad(); el?.classList.add("bad"); }
         qi++;
-        setTimeout(ask, 550);
+        g.timeout(ask, 550);
       };
       if (q.where != null) {
         cellEls.forEach((cel, i) => {
@@ -134,7 +155,7 @@ export default {
             cellEls.forEach((x) => { x.onclick = null; x.style.cursor = "default"; });
             cel.style.background = i === q.where ? "#cfe8c9" : "#f2c1bb";
             if (i !== q.where) cellEls[q.where].style.background = "#cfe8c9";
-            setTimeout(() => cellEls.forEach((x) => (x.style.background = "rgba(0,0,0,.04)")), 500);
+            g.timeout(() => cellEls.forEach((x) => (x.style.background = "rgba(0,0,0,.04)")), 500);
             answer(i === q.where);
           };
         });

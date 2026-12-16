@@ -1,6 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { cols: 3, rows: 4, goal: 15, time: 30000, show: 850, innocent: 0.3, multi: 1 },
@@ -30,9 +30,25 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "oeil", text: "Le suspect (chapeau, écharpe rouge) surgit une fraction de seconde aux fenêtres." },
+    { icon: "cible", text: "Touchez-le avant qu'il ne disparaisse : chaque touche compte un repérage." },
+    { icon: "croix", text: "Ne touchez pas les passants innocents : ils vous font perdre un point." },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    const [n, goal] = m.progress;
+    if (m.errors >= 3) return `${m.errors} passants innocents touchés : vise le chapeau noir ET l'écharpe rouge avant de tirer.`;
+    if (goal - n <= 3) return `${n} repérages sur ${goal} : encore ${goal - n} et il était à toi, tu le tenais presque !`;
+    return vary([
+      `${m.escaped} apparitions du suspect t'ont échappé : regarde le centre de la façade, pas une fenêtre précise.`,
+      "Ne suis pas le suspect des yeux : fixe le milieu de l'immeuble, tu verras toutes les fenêtres à la fois.",
+      "Garde deux doigts prêts, un de chaque côté : tu toucheras plus vite les fenêtres des bords.",
+    ], n, m.escaped, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    let score = 0, alive = true, ended = false;
+    let score = 0, alive = true, ended = false, innocents = 0, escaped = 0;
     const facade = h("div", {
       style: {
         display: "grid", gridTemplateColumns: `repeat(${c.cols}, 1fr)`, gap: "12px", padding: "18px 16px 22px",
@@ -58,7 +74,7 @@ export default {
         e.preventDefault();
         if (!slot.kind || ended) return;
         if (slot.kind === "s") { score++; sfx.good(); flash(w, "#9fe0a6"); }
-        else { score = Math.max(0, score - 1); sfx.bad(); flash(w, "#ff8a7a"); }
+        else { score = Math.max(0, score - 1); innocents++; sfx.bad(); flash(w, "#ff8a7a"); }
         hide(slot);
         upd();
         if (score >= c.goal) finish(true);
@@ -73,7 +89,7 @@ export default {
     upd();
 
     function hide(slot) {
-      clearTimeout(slot.timer);
+      slot.timer?.cancel?.();
       slot.who.style.bottom = "-100%";
       slot.kind = null;
     }
@@ -87,18 +103,18 @@ export default {
         s.who.innerHTML = s.kind === "s" ? SUSPECT : INNOCENT;
         requestAnimationFrame(() => (s.who.style.bottom = "0"));
         const dur = c.show * (0.8 + g.rng() * 0.4);
-        s.timer = setTimeout(() => hide(s), dur);
+        s.timer = g.timeout(() => { if (s.kind === "s") escaped++; hide(s); }, dur);
       }
-      setTimeout(spawn, 260 + g.rng() * (c.show * 0.6));
+      g.timeout(spawn, 260 + g.rng() * (c.show * 0.6));
     }
     const t = g.countdown(c.time, () => finish(score >= c.goal));
     function finish(win) {
       if (ended) return;
       ended = true; t.stop();
       wins.forEach(hide);
-      g.done(win, `${score}/${c.goal} repérages`);
+      g.done(win, `${score}/${c.goal} repérages`, { progress: [score, c.goal], errors: innocents, escaped });
     }
-    setTimeout(spawn, 500);
-    return () => { alive = false; t.stop(); wins.forEach((s) => clearTimeout(s.timer)); };
+    g.timeout(spawn, 500);
+    return () => { alive = false; t.stop(); wins.forEach((s) => s.timer?.cancel?.()); };
   },
 };

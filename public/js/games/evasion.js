@@ -1,6 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { time: 30000, lives: 2, rate: 1.4, speed: 230, beams: 1 },
@@ -27,6 +27,22 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "pas", text: "Glissez le doigt sur l'écran de jeu : votre agent suit à gauche ou à droite." },
+    { icon: "projecteur", text: "Esquivez les cartons qui tombent et la lumière des projecteurs." },
+    { icon: "sablier", text: "Tenez jusqu'à la fin du chrono : les renforts arrivent !" },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    const [s, total] = m.progress;
+    if (m.beamHits > m.boxHits) return "Les projecteurs t'ont repérée : laisse passer leur balayage et glisse-toi derrière eux.";
+    if (total - s <= 5) return `Tenu ${s} s sur ${total} : les renforts étaient au coin de la rue !`;
+    return vary([
+      `Tenu ${s} s sur ${total} : reste plutôt en bas de l'écran et bouge par petites touches, sans à-coups.`,
+      "Ne fixe pas ton agent : regarde le haut de l'écran pour voir les cartons arriver.",
+      "Garde ton doigt posé et glisse doucement : lever le doigt fait perdre une fraction de seconde.",
+    ], s, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const cv = h("canvas", { class: "game-canvas" });
@@ -41,14 +57,14 @@ export default {
     ctx.scale(dpr, dpr);
 
     const player = { x: W / 2, y: H - 46, r: 15, inv: 0 };
-    let targetX = W / 2, lives = c.lives, objs = [], alive = true, ended = false, last = performance.now(), spawnAcc = 0, elapsed = 0;
+    let targetX = W / 2, lives = c.lives, objs = [], alive = true, ended = false, last = g.now(), spawnAcc = 0, elapsed = 0, boxHits = 0, beamHits = 0;
     const beams = Array.from({ length: c.beams }, (_, i) => ({ x: (i + 1) * W / (c.beams + 1), phase: g.rng() * 6, sp: 0.6 + g.rng() * 0.5 }));
 
     const toLocal = (e) => {
       const r = cv.getBoundingClientRect();
       return ((e.clientX - r.left) / r.width) * W;
     };
-    const move = (e) => { e.preventDefault(); targetX = Math.max(player.r, Math.min(W - player.r, toLocal(e))); };
+    const move = (e) => { e.preventDefault(); if (g.paused) return; targetX = Math.max(player.r, Math.min(W - player.r, toLocal(e))); };
     cv.addEventListener("pointerdown", move);
     cv.addEventListener("pointermove", move);
 
@@ -56,8 +72,9 @@ export default {
     upd();
     const t = g.countdown(c.time, () => finish(true));
 
-    function hit() {
+    function hit(beam) {
       if (player.inv > 0) return;
+      beam ? beamHits++ : boxHits++;
       lives--; player.inv = 1.2; sfx.bad(); upd();
       cv.classList.remove("shake"); void cv.offsetWidth; cv.classList.add("shake");
       if (lives <= 0) finish(false);
@@ -65,7 +82,8 @@ export default {
     function finish(win) {
       if (ended) return;
       ended = true; t.stop();
-      setTimeout(() => g.done(win, win ? `${lives} vie(s) restante(s)` : `tenu ${(elapsed).toFixed(1)} s`), 400);
+      const meta = { noClock: true, errors: c.lives - lives, lives, boxHits, beamHits, progress: [win ? c.time / 1000 : Math.floor(elapsed), c.time / 1000] };
+      g.timeout(() => g.done(win, win ? `${lives} vie(s) restante(s)` : `tenu ${(elapsed).toFixed(1)} s`, meta), 400);
     }
 
     function draw(now) {
@@ -106,10 +124,11 @@ export default {
       }
     }
 
-    function loop(now) {
+    function loop() {
       if (!alive) return;
+      const now = g.now(); // horloge de jeu : figée pendant la pause (rien n'avance)
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!ended) {
+      if (!ended && !g.paused) {
         elapsed += dt;
         player.x += (targetX - player.x) * Math.min(1, dt * 14);
         player.inv = Math.max(0, player.inv - dt);
@@ -123,9 +142,9 @@ export default {
         objs.forEach((o) => { o.y += o.vy * dt; o.rot += o.vr * dt; });
         objs = objs.filter((o) => o.y < H + 40);
         for (const o of objs) {
-          if (Math.abs(o.x - player.x) < o.w / 2 + player.r * 0.75 && Math.abs(o.y - player.y) < o.h / 2 + player.r) { hit(); o.y = H + 100; }
+          if (Math.abs(o.x - player.x) < o.w / 2 + player.r * 0.75 && Math.abs(o.y - player.y) < o.h / 2 + player.r) { hit(false); o.y = H + 100; }
         }
-        beams.forEach((b) => { if (b.cx != null && Math.abs(b.cx - player.x) < 30) hit(); });
+        beams.forEach((b) => { if (b.cx != null && Math.abs(b.cx - player.x) < 30) hit(true); });
       }
       draw(now);
       requestAnimationFrame(loop);

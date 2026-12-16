@@ -1,7 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { goal: 14, time: 60000, ops: ["+", "-", "×"], max: 50 },
@@ -28,9 +28,25 @@ export default {
       ].filter(Boolean),
     };
   },
+  howto: [
+    { icon: "registre", text: "Une opération s'affiche : calculez-la de tête." },
+    { icon: "clavier", text: "Tapez le résultat sur le pavé : il est vérifié dès que le nombre est complet." },
+    { icon: "sablier", text: "Une erreur fait perdre 3 secondes : enchaînez les lignes justes avant la fin." },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    const [n, goal] = m.progress;
+    if (m.errors >= 3) return `${m.errors} erreurs, soit ${m.errors * 3} s perdues : vérifie le chiffre des unités avant de taper.`;
+    if (goal - n <= 2) return `${n} lignes sur ${goal} : il t'en manquait ${goal - n}… le registre allait craquer !`;
+    return vary([
+      "Pour les additions, ajoute d'abord les dizaines, puis les unités : 47 + 38 = 77 + 8.",
+      "Pour retrancher, arrondis puis corrige : 83 − 29 = 83 − 30 + 1.",
+      "Les multiplications par 9 : multiplie par 10, puis retire le nombre (7 × 9 = 70 − 7).",
+    ], n, m.errors, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    let good = 0, input = "", answer = 0, ended = false;
+    let good = 0, input = "", answer = 0, ended = false, errors = 0;
     const R = g.rng;
     const line = h("div", { class: "g-big", style: { fontSize: "44px", minHeight: "60px" } });
     const ans = h("div", { style: { fontFamily: "var(--f-stamp)", fontSize: "44px", textAlign: "center", minHeight: "56px", borderBottom: "2px solid var(--ink)", margin: "4px 30px 0", color: "var(--ink-blue)" } });
@@ -56,7 +72,7 @@ export default {
       g.info(`Lignes vérifiées ${good}/${c.goal}`);
     }
     function press(k) {
-      if (ended) return;
+      if (ended || g.paused) return;
       sfx.click();
       if (k === "del") input = input.slice(0, -1);
       else if (k === "-") input = input.startsWith("-") ? input.slice(1) : "-" + input;
@@ -67,16 +83,16 @@ export default {
         if (v === answer) {
           good++; sfx.good();
           ans.style.color = "var(--green)";
-          if (good >= c.goal) { ended = true; t.stop(); return setTimeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(1)} s`), 400); }
-          setTimeout(() => { ans.style.color = ""; gen(); }, 220);
+          if (good >= c.goal) { ended = true; t.stop(); return g.timeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(1)} s`, { progress: [good, c.goal], errors }), 400); }
+          g.timeout(() => { ans.style.color = ""; gen(); }, 220);
         } else {
-          sfx.bad(); ans.style.color = "var(--red)"; t.add(-3000);
+          sfx.bad(); ans.style.color = "var(--red)"; t.add(-3000); errors++;
           card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-          setTimeout(() => { ans.style.color = ""; input = ""; ans.textContent = ""; }, 400);
+          g.timeout(() => { ans.style.color = ""; input = ""; ans.textContent = ""; }, 400);
         }
       }
     }
-    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${good}/${c.goal} lignes`); } });
+    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${good}/${c.goal} lignes`, { progress: [good, c.goal], errors }); } });
     gen();
     return () => t.stop();
   },

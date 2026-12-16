@@ -61,3 +61,6 @@ export const TUNE_META = {
   swap: { label: "Part de pièges (0 à 1)", info: "Probabilité qu'un mot soit entre guillemets : il faut alors répondre ce que DIT le mot, pas sa couleur.", min: 0, max: 0.9, step: 0.05 },
 };
 export const tuneMeta = (game, key) => TUNE_META[`${game}.${key}`] || TUNE_META[key] || { label: key };
+
+// Choix déterministe d'une variante (conseils du Commissaire) à partir de nombres tirés de meta/level
+export const vary = (arr, ...k) => arr[Math.abs(k.reduce((a, b) => (a * 31 + (Math.round(+b) || 0)) % 9973, 7)) % arr.length];

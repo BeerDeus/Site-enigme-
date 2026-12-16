@@ -1,7 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { w: 11, h: 14, time: 70000, dark: 0, key: false },
@@ -27,6 +27,22 @@ export default {
         c.key ? "La sortie est verrouillée : récupérez d'abord la clé." : null,
       ].filter(Boolean),
     };
+  },
+  howto: [
+    { icon: "pas", text: "Glissez le doigt sur le plan (ou touchez les flèches) pour choisir une direction." },
+    { icon: "labyrinthe", text: "Vous avancez seule jusqu'au prochain carrefour ou au prochain mur." },
+    { icon: "cle", text: "Rejoignez la case EXIT. Si elle est rouge, trouvez d'abord la clé." },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    if (m.keyNeeded && !m.hasKey) return "Sans la clé, la porte reste close : explore méthodiquement les couloirs AVANT de foncer vers la sortie.";
+    const [done, total] = m.progress;
+    if (m.left <= 6) return `Tu étais à ${m.left} cases de la sortie ! Quand un couloir est sans issue, reviens au dernier carrefour.`;
+    return vary([
+      "Méthode du mur : longe toujours le même mur (celui de droite par exemple), tu finis forcément par sortir.",
+      m.dark ? "Dans le noir, ne change pas de stratégie en route : suis un mur sans jamais le lâcher." : "Regarde le plan depuis la sortie et remonte le chemin à l'envers jusqu'à toi : c'est souvent plus simple.",
+      m.bumps >= 3 ? `${m.bumps} coups dans les murs : jette un œil au plan avant de glisser, tu gagneras de précieuses secondes.` : "Avant de glisser, repère le prochain carrefour : chaque geste t'y emmène d'un coup.",
+    ], done, m.bumps, level);
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
@@ -66,9 +82,17 @@ export default {
     arrows.append(h("span"), mk("n", -90), h("span"), mk("w", 180), mk("s", 90), mk("e", 0));
     board.append(cv, arrows);
 
-    let ended = false, anim = null;
+    let ended = false, anim = null, bumps = 0;
+    // Distance (en cases) jusqu'à la sortie, pour mesurer l'avancée
+    const dist = Array.from({ length: H }, () => Array(W).fill(-1));
+    dist[exit.y][exit.x] = 0;
+    for (const q = [[exit.x, exit.y]]; q.length;) {
+      const [x, y] = q.shift();
+      for (const [d, [dx, dy]] of Object.entries(D)) if (!cells[y][x][d] && dist[y + dy]?.[x + dx] === -1) { dist[y + dy][x + dx] = dist[y][x] + 1; q.push([x + dx, y + dy]); }
+    }
+    const meta = () => ({ hasKey, keyNeeded: !!c.key, dark: !!c.dark, bumps, left: dist[p.y][p.x], errors: bumps, progress: [dist[0][0] - dist[p.y][p.x], dist[0][0]] });
     function go(d) {
-      if (ended || anim) return;
+      if (ended || anim || g.paused) return;
       let { x, y } = p;
       const path = [];
       // avance jusqu'à un carrefour / mur
@@ -84,18 +108,18 @@ export default {
           d = turn;
         }
       }
-      if (!path.length) { sfx.tick(); return; }
+      if (!path.length) { bumps++; sfx.tick(); return; }
       sfx.paper();
       let i = 0;
       const stepMs = 45;
-      anim = setInterval(() => {
+      anim = g.interval(() => {
         [p.x, p.y] = path[i++];
         if (keyPos && !hasKey && p.x === keyPos.x && p.y === keyPos.y) { hasKey = true; sfx.unlock(); g.msg("Clé récupérée !", "good"); }
         draw();
         if (i >= path.length) {
-          clearInterval(anim); anim = null;
+          anim.cancel(); anim = null;
           if (p.x === exit.x && p.y === exit.y) {
-            if (hasKey) { ended = true; t.stop(); sfx.win(); setTimeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(1)} s`), 400); }
+            if (hasKey) { ended = true; t.stop(); sfx.win(); g.timeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(1)} s`, meta()), 400); }
             else g.msg("La porte est verrouillée… il faut la clé.", "bad");
           }
         }
@@ -151,8 +175,8 @@ export default {
     window.addEventListener("keydown", onKey);
 
     g.info(c.key ? "Trouvez la clé puis la sortie" : "Trouvez la sortie");
-    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, "temps écoulé"); } });
+    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, "temps écoulé", meta()); } });
     draw();
-    return () => { t.stop(); clearInterval(anim); window.removeEventListener("keydown", onKey); };
+    return () => { t.stop(); anim?.cancel(); window.removeEventListener("keydown", onKey); };
   },
 };
