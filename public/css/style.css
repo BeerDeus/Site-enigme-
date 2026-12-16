@@ -806,3 +806,4 @@ body.in-case .siren, body.in-case .fg { display: none; }
 /* sur le papier (à côté du bocal) : fumée plus sombre pour rester visible */
 .vault-mug .smoke i { background: radial-gradient(circle, rgba(120, 100, 80, .32) 0, rgba(120, 100, 80, .12) 40%, transparent 70%); }
 @media (prefers-reduced-motion: reduce) { .smoke { display: none; } }
+body.in-case .decor .mug { display: none; }
