@@ -99,10 +99,29 @@ export function renderAdmin(root) {
     if (!(await confirmBox("Toutes les affaires jouées par le compte modo redeviennent non résolues.", { title: "Parcours modo à zéro ?", ok: "Remettre à zéro", danger: true }))) return;
     try { await admin.resetModo(); toast("Parcours modo remis à zéro"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
   };
+  // Mot de passe modo + comptes ajoutés par mot de passe
+  const codeIn = h("input", { class: "field", placeholder: "Mot de passe modo", autocomplete: "off", autocapitalize: "off" });
+  const saveCode = h("button", { class: "btn small ink" }, "Enregistrer");
+  admin.getModoCode?.().then((c) => (codeIn.value = c || "")).catch(() => {});
+  saveCode.onclick = async () => {
+    const v = codeIn.value.trim();
+    if (v.length < 3) return toast("3 caractères minimum");
+    try { await admin.setModoCode(v); toast("Mot de passe modo enregistré"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
+  };
+  const modoList = h("div", { class: "small mt" }, "Chargement…");
+  const loadModos = () => admin.listModos?.().then((l) => modoList.replaceChildren(...(l.length ? l.map((m) => {
+    const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Retirer");
+    del.onclick = async () => { if (await confirmBox(`${m.email || m.uid} ne pourra plus entrer (sauf en redonnant le mot de passe).`, { title: "Retirer ce modo ?", ok: "Retirer", danger: true })) { await admin.removeModo(m.uid); loadModos(); } };
+    return h("div", { class: "row", style: { borderBottom: "1px dashed rgba(0,0,0,.2)", padding: "4px 0" } }, h("span", {}, m.email || m.uid), del);
+  }) : [h("span", { class: "muted" }, "Aucun compte ajouté par mot de passe.")]))).catch(() => modoList.replaceChildren(h("span", { class: "muted" }, "Liste indisponible.")));
+  loadModos();
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Compte modo"),
     h("p", { class: "small muted" }, "Il voit l'app exactement comme elle, joue sur son propre parcours (cagnotte séparée) et peut changer la date affichée depuis l'accueil. Aucun droit admin."),
-    resetModo));
+    h("p", { class: "small" }, "N'importe quel compte Google qui n'est pas reconnu peut devenir modo en donnant ce mot de passe (tous les modos partagent le même parcours) :"),
+    h("div", { class: "row" }, codeIn, saveCode),
+    modoList,
+    h("div", { class: "mt" }, resetModo)));
 
   // ---------- Contenu perso à compléter ----------
   const todos = SCHEDULE.filter((c) => GAMES[c.game].perso?.(c.opts)?.todo);

@@ -1,4 +1,4 @@
-import { db, fs } from "./firebase.js";
+import { db, fs, auth } from "./firebase.js";
 import { potOf } from "./config.js";
 import { SCHEDULE } from "./schedule.js";
 
@@ -10,6 +10,13 @@ export async function detectRole() {
   try { await getDoc(doc(db, "meta", "modo")); return "modo"; } catch {}
   try { await getDoc(doc(db, "meta", "player")); return "player"; } catch {}
   return null;
+}
+
+// Compte inconnu : devient « modo » s'il donne le bon mot de passe (vérifié par les règles Firestore)
+export async function joinModo(code) {
+  const u = auth.currentUser;
+  if (!u) throw new Error("non connecté");
+  await setDoc(doc(db, "modos", u.uid), { code: String(code || "").trim(), email: u.email || "", at: Date.now() });
 }
 
 // Collection de progression utilisée par le jeu : "progress" (joueuse) ou "testprogress" (parcours test admin)
@@ -130,6 +137,10 @@ export async function loadContent() {
 
 // ---------- Admin ----------
 export const admin = {
+  getModoCode: async () => (await getDoc(doc(db, "meta", "access"))).data()?.modoCode || "",
+  setModoCode: (code) => setDoc(doc(db, "meta", "access"), { modoCode: code }, { merge: true }),
+  listModos: async () => (await getDocs(collection(db, "modos"))).docs.map((d) => ({ uid: d.id, email: d.data().email, at: d.data().at })),
+  removeModo: (uid) => deleteDoc(doc(db, "modos", uid)),
   reset: (day) => deleteDoc(doc(db, "progress", day)),
   set: (day, data) => setDoc(doc(db, "progress", day), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),

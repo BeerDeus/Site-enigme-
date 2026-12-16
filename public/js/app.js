@@ -129,7 +129,7 @@ async function boot() {
       Object.assign(backend, {
         detectRole: store.detectRole, watchState: store.watchState, setScope: store.setScope,
         beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
-        login: store.login, logout: store.logout,
+        login: store.login, logout: store.logout, joinModo: store.joinModo,
         watchAgent: store.watchAgent, saveAgent: store.saveAgent, watchBoosts: store.watchBoosts, readBoost: store.readBoost,
         voidAttempt: store.voidAttempt, loadBlob: store.loadBlob,
       });

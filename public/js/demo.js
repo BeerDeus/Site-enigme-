@@ -23,7 +23,8 @@ const emit = () => {
   boostSubs.forEach(([cb, id]) => cb(id === "__all" ? data.boosts.slice() : data.boosts.filter((b) => b.to === id).map((b) => ({ ...b }))));
 };
 const media = () => JSON.parse(localStorage.getItem("demo:media") || "{}");
-const role = ({ admin: "admin", modo: "modo" })[new URLSearchParams(location.search).get("demo")] || "player";
+const DQ = new URLSearchParams(location.search).get("demo");
+let role = DQ === "admin" ? "admin" : DQ === "modo" ? "modo" : DQ === "inconnu" ? (sessionStorage.getItem("demo:joined") ? "modo" : null) : "player"; // ?demo=inconnu : compte non habilité
 let authCb = null;
 let logged = sessionStorage.getItem("demo:logged") === "1";
 
@@ -48,6 +49,10 @@ export const backend = {
     emit();
   },
   admin: {
+    getModoCode: async () => localStorage.getItem("demo:modoCode") || "modo",
+    setModoCode: async (c) => localStorage.setItem("demo:modoCode", c),
+    listModos: async () => [],
+    removeModo: async () => {},
     reset: async (day) => { delete data.progress[day]; emit(); },
     set: async (day, v) => { data.progress[day] = { ...(data.progress[day] || {}), ...v }; emit(); },
     addAdjustment: async (amount, label) => { data.adjustments.push({ id: String(Date.now()), amount, label }); emit(); },
@@ -73,6 +78,11 @@ export const backend = {
     savePhoto: async (i, d) => { const ph = JSON.parse(localStorage.getItem("demo:photos") || "[]"); ph[i] = d; localStorage.setItem("demo:photos", JSON.stringify(ph)); },
   },
   loadContent: async () => ({ data: JSON.parse(localStorage.getItem("demo:content") || "{}"), photos: JSON.parse(localStorage.getItem("demo:photos") || "[]"), tuning: JSON.parse(localStorage.getItem("demo:tuning") || "{}"), media: media() }),
+  async joinModo(code) {
+    const want = localStorage.getItem("demo:modoCode") || "modo";
+    if (String(code).trim().toLowerCase() !== want.toLowerCase()) throw Object.assign(new Error("refusé"), { code: "permission-denied" });
+    role = "modo"; sessionStorage.setItem("demo:joined", "1");
+  },
   login: async () => { logged = true; sessionStorage.setItem("demo:logged", "1"); authCb?.({ uid: "demo", email: "demo@local" }); },
   logout: async () => { logged = false; sessionStorage.removeItem("demo:logged"); authCb?.(null); },
 };
