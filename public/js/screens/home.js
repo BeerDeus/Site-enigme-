@@ -120,7 +120,7 @@ export function renderHome(root) {
 
   // ---------- Affaires en souffrance ----------
   const pending = st.pending.filter((x) => x.c.day !== now);
-  if (pending.length) {
+  if (pending.length && now < OPENING_DAY) {
     root.append(h("div", { class: "section-title" }, "En souffrance"));
     root.append(h("div", { class: "small", style: { color: "var(--paper-2)", margin: "-4px 2px 10px", fontFamily: "var(--f-type)" } },
       `Affaires non résolues à temps : la prime est réduite de ${Math.round((1 - LATE_MULT) * 100)} %.`));

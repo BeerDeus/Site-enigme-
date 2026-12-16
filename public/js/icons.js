@@ -52,10 +52,16 @@ const P = {
 const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.question}</svg>`;
 
 // anim : true = animation en boucle ; "hover" = seulement au survol/appui
+// Les icônes animées ne tournent que lorsqu'elles sont à l'écran
+const io = typeof IntersectionObserver !== "undefined"
+  ? new IntersectionObserver((es) => { for (const e of es) { if (!e.target.isConnected) { io.unobserve(e.target); continue; } e.target.classList.toggle("off", !e.isIntersecting); } }, { rootMargin: "60px" })
+  : null;
+
 export function icon(name, cls = "", anim = false) {
   const span = document.createElement("span");
   span.className = `ico i-${name} ${cls} ${anim === true ? "anim" : anim === "hover" ? "anim-hover" : ""}`;
   span.innerHTML = svg(name);
+  if (anim === true && io) { span.classList.add("off"); io.observe(span); }
   return span;
 }
 
