@@ -48,21 +48,46 @@ export function desk() {
   // Ambiance film noir : ombre de stores vénitiens qui dérive + gyrophare lointain de temps en temps
   const blinds = h("div", { class: "blinds", "aria-hidden": "true" });
   const siren = h("div", { class: "siren", "aria-hidden": "true" }, h("i", { class: "r" }), h("i", { class: "b" }));
-  document.body.append(blinds, siren);
+  // Premier plan (masqué dans une affaire) : ombre de ventilateur au plafond, poussières dans la lumière, papillon de nuit
+  const fg = h("div", { class: "fg", "aria-hidden": "true" });
+  fg.innerHTML = `
+    <svg class="fan" viewBox="-100 -100 200 200"><g fill="rgba(0,0,0,.9)">
+      <path d="M0 0 C 20 -10, 70 -30, 96 -14 C 98 -4, 60 8, 0 0Z"/>
+      <path d="M0 0 C 20 -10, 70 -30, 96 -14 C 98 -4, 60 8, 0 0Z" transform="rotate(120)"/>
+      <path d="M0 0 C 20 -10, 70 -30, 96 -14 C 98 -4, 60 8, 0 0Z" transform="rotate(240)"/>
+      <circle r="9"/></g></svg>
+    <div class="motes">${Array.from({ length: 7 }, (_, i) => `<i style="left:${8 + i * 13 + Math.random() * 6}%;top:${10 + Math.random() * 70}%;animation-duration:${14 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s"></i>`).join("")}</div>
+    <svg class="moth" viewBox="0 0 30 20"><g fill="#d9c7a0"><path class="w1" d="M15 10 C 9 0, 1 2, 2 9 C 3 13, 10 13, 15 10Z"/><path class="w2" d="M15 10 C 21 0, 29 2, 28 9 C 27 13, 20 13, 15 10Z"/></g><ellipse cx="15" cy="10.5" rx="1.6" ry="4.5" fill="#6b5536"/></svg>`;
+  document.body.append(blinds, siren, fg);
   sirenEl = siren;
+  // Papillon de nuit qui traverse de temps en temps, attiré par la lampe
+  const moth = fg.querySelector(".moth");
+  const flyMoth = () => {
+    if (document.visibilityState === "visible" && !document.body.classList.contains("in-case") && !document.querySelector(".modal-bg, .overlay")) {
+      const W = innerWidth, H = innerHeight, ltr = Math.random() < 0.5;
+      const pts = Array.from({ length: 7 }, (_, i) => {
+        const t = i / 6;
+        return { x: (ltr ? -40 + t * (W + 80) : W + 40 - t * (W + 80)), y: H * (0.12 + 0.25 * Math.sin(t * 3.1 + Math.random())) + (Math.random() - 0.5) * 60 };
+      });
+      moth.animate(pts.map((p, i) => ({ transform: `translate(${p.x}px, ${p.y}px) rotate(${(ltr ? 1 : -1) * 70 + (Math.random() - 0.5) * 40}deg)`, opacity: i === 0 || i === 6 ? 0 : 0.9 })),
+        { duration: 7000 + Math.random() * 3000, easing: "ease-in-out" });
+    }
+    setTimeout(flyMoth, 40000 + Math.random() * 50000);
+  };
+  setTimeout(flyMoth, 16000);
   const sirenLoop = () => {
     setTimeout(() => {
-      if (document.visibilityState === "visible" && !document.querySelector(".game-hud, .ci, .modal-bg")) {
+      if (document.visibilityState === "visible" && !document.body.classList.contains("in-case") && !document.querySelector(".game-hud, .ci, .modal-bg")) {
         siren.classList.remove("on"); void siren.offsetWidth; siren.classList.add("on");
       }
       sirenLoop();
-    }, 45000 + Math.random() * 50000);
+    }, 22000 + Math.random() * 28000);
   };
-  setTimeout(() => { siren.classList.add("on"); sirenLoop(); }, 9000);
+  setTimeout(() => { if (!document.body.classList.contains("in-case")) siren.classList.add("on"); sirenLoop(); }, 6000);
 
   // Parallaxe : défilement + inclinaison (souris / gyroscope si dispo)
   const layers = [
-    [d.querySelector(".mug"), 0.25, 14],
+    [d.querySelector(".mug"), 0.06, 14],
     [d.querySelector(".polaroid"), -0.18, -10],
     [d.querySelector(".pencil"), 0.12, 8],
     [d.querySelector(".ring"), 0.08, 5],

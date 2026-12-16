@@ -35,6 +35,7 @@ function render() {
   if (!ctx.state) return loader();
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
+  document.body.classList.toggle("in-case", !!m);
   if (m) return screen(renderCase, m[1]);
   if (hash.startsWith("#/admin/perso") && ctx.role === "admin") return screen(renderEditor);
   if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
