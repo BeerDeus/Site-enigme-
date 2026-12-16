@@ -28,30 +28,60 @@ export async function typewrite(el, text, speed = 22) {
   el.removeEventListener("click", onTap);
 }
 
-// Confettis façon bouts de papier + pièces
+// Confettis façon bouts de papier + pièces : un seul canvas (bien plus fluide que des centaines d'éléments DOM)
+let confettiLayer = null;
 export function confetti(n = 90) {
-  const wrap = h("div", { class: "confetti" });
+  n = Math.min(n, 140);
+  const W = innerWidth, H = innerHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
+  if (!confettiLayer) {
+    const cv = document.createElement("canvas");
+    cv.className = "confetti";
+    confettiLayer = { cv, c: cv.getContext("2d"), parts: [], raf: 0 };
+  }
+  const L = confettiLayer;
+  if (!L.cv.isConnected) document.body.append(L.cv);
+  if (L.cv.width !== Math.round(W * dpr) || L.cv.height !== Math.round(H * dpr)) { L.cv.width = Math.round(W * dpr); L.cv.height = Math.round(H * dpr); }
   const colors = ["#d4a62a", "#f3d27a", "#b3261e", "#f4ecd8", "#d6b47a", "#1f3a5f"];
   for (let i = 0; i < n; i++) {
-    const c = colors[i % colors.length];
     const coin = i % 5 === 0;
-    const el = h("i", {
-      style: {
-        left: Math.random() * 100 + "vw",
-        background: coin ? `radial-gradient(circle at 35% 30%, #fff4c2, #f3d27a 30%, #d4a62a 60%, #a77a12)` : c,
-        borderRadius: coin ? "50%" : "1px",
-        width: coin ? "14px" : 6 + Math.random() * 8 + "px",
-        height: coin ? "14px" : 8 + Math.random() * 10 + "px",
-        animationDuration: 2.2 + Math.random() * 2.5 + "s",
-        animationDelay: Math.random() * 0.8 + "s",
-      },
+    L.parts.push({
+      x: Math.random() * W, y: -20 - Math.random() * H * 0.35,
+      vx: (Math.random() - 0.5) * 1.2, vy: 1.6 + Math.random() * 2.2,
+      w: coin ? 13 : 6 + Math.random() * 7, h: coin ? 13 : 8 + Math.random() * 9,
+      a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.25,
+      ph: Math.random() * 6.28, vp: 0.08 + Math.random() * 0.12,
+      col: colors[i % colors.length], coin,
     });
-    el.style.setProperty("--dx", (Math.random() - 0.5) * 200 + "px");
-    el.style.setProperty("--r", (Math.random() - 0.5) * 1440 + "deg");
-    wrap.append(el);
   }
-  document.body.append(wrap);
-  setTimeout(() => wrap.remove(), 6000);
+  if (L.raf) return;
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(3, (now - last) / 16.7); last = now;
+    const { c, parts } = L;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, L.cv.width, L.cv.height);
+    let k = 0;
+    for (const p of parts) {
+      p.ph += p.vp * dt; p.a += p.va * dt;
+      p.x += (p.vx + Math.sin(p.ph) * 0.8) * dt; p.y += p.vy * dt;
+      if (p.y > H + 30) continue;
+      parts[k++] = p;
+      const fl = Math.cos(p.ph * 1.3); // retournement 3D simulé
+      const cs = Math.cos(p.a), sn = Math.sin(p.a);
+      c.setTransform(cs * dpr, sn * dpr, -sn * fl * dpr, cs * fl * dpr, p.x * dpr, p.y * dpr);
+      if (p.coin) {
+        c.fillStyle = Math.abs(fl) > 0.5 ? "#f3d27a" : "#c4951f";
+        c.beginPath(); c.arc(0, 0, p.w / 2, 0, 6.2832); c.fill();
+        c.fillStyle = "rgba(255,250,215,.8)"; c.fillRect(-p.w / 4, -p.w / 4, p.w / 5, p.w / 5);
+      } else {
+        c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+    }
+    parts.length = k;
+    if (k) L.raf = requestAnimationFrame(step);
+    else { L.raf = 0; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, L.cv.width, L.cv.height); L.cv.remove(); }
+  };
+  L.raf = requestAnimationFrame(step);
 }
 
 // Pièces qui volent d'un point vers un élément cible
