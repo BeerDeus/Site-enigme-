@@ -7,10 +7,8 @@ export function sirenFlash() {
   sirenEl.classList.remove("on"); void sirenEl.offsetWidth; sirenEl.classList.add("on");
 }
 
-const MUG = `<svg class="mug" viewBox="0 0 120 150">
-    <g class="steam" fill="none" stroke="rgba(255,240,220,.6)" stroke-width="3" stroke-linecap="round">
-      <path d="M50 50 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M64 52 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M78 50 q-8 -12 0 -24 q8 -12 0 -24"/>
-    </g>
+const SMOKE = `<div class="smoke">${"<i></i>".repeat(7)}</div>`;
+const MUG = `<div class="mug">${SMOKE}<svg class="mug-svg" viewBox="0 0 120 150">
     <ellipse cx="64" cy="142" rx="44" ry="7" fill="rgba(0,0,0,.45)"/>
     <path d="M24 62 h80 v58 a20 20 0 0 1 -20 20 h-40 a20 20 0 0 1 -20 -20z" fill="#e9dcbd"/>
     <path d="M24 62 h80 v58 a20 20 0 0 1 -20 20 h-40 a20 20 0 0 1 -20 -20z" fill="url(#mugShade)"/>
@@ -20,7 +18,7 @@ const MUG = `<svg class="mug" viewBox="0 0 120 150">
     <ellipse cx="56" cy="62" rx="10" ry="1.6" fill="rgba(255,255,255,.25)"/>
     <text x="64" y="108" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="16" fill="#b3261e" letter-spacing="1">POLICE</text>
     <defs><linearGradient id="mugShade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".35" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
-  </svg>`;
+  </svg></div>`;
 // Tasse POLICE posée sur le bureau (réutilisée au premier plan de l'accueil)
 export function mugEl(cls = "") { const w = document.createElement("div"); w.className = "mug-wrap " + cls; w.innerHTML = MUG.replace(/mugShade/g, "mugShade2"); return w; }
 

@@ -509,8 +509,6 @@ canvas.game-canvas { display: block; width: 100%; touch-action: none; border-rad
 .decor .string path { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: drawStr 3.5s .6s ease-out forwards; }
 @keyframes drawStr { to { stroke-dashoffset: 0 } }
 .decor .mug { left: -14px; bottom: calc(var(--safe-b) + 6px); width: 118px; opacity: .92; }
-.decor .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
-.decor .steam path:nth-child(2) { animation-delay: 1.3s; } .decor .steam path:nth-child(3) { animation-delay: 2.6s; }
 @keyframes steam { 0% { opacity: 0; transform: translateY(10px) scaleX(1) } 30% { opacity: .5 } 100% { opacity: 0; transform: translateY(-40px) scaleX(1.6) } }
 .decor .polaroid { right: -46px; top: 38%; width: 100px; transform: rotate(12deg); opacity: .7; }
 .decor .pencil { left: 10px; top: 58%; width: 150px; transform: rotate(-24deg); opacity: .8; }
@@ -777,11 +775,34 @@ body.in-case .siren, body.in-case .fg { display: none; }
 .ico.off * { animation-play-state: paused !important; }
 .vault-mug { position: absolute; left: 2px; top: 180px; width: 66px; transform: rotate(-4deg); pointer-events: none; }
 .vault-mug svg { display: block; width: 100%; height: auto; overflow: visible; }
-.vault-mug .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
-.vault-mug .steam path:nth-child(2) { animation-delay: 1.3s; } .vault-mug .steam path:nth-child(3) { animation-delay: 2.6s; }
-.vault-mug .steam { stroke: rgba(110, 90, 70, .4); }
 .desk-foot { display: flex; align-items: flex-end; margin: 22px 0 -10px; padding-left: 6px; pointer-events: none; }
 .foot-mug { width: 70px; transform: rotate(-5deg); }
 .foot-mug svg { display: block; width: 100%; height: auto; overflow: visible; }
-.foot-mug .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
-.foot-mug .steam path:nth-child(2) { animation-delay: 1.3s; } .foot-mug .steam path:nth-child(3) { animation-delay: 2.6s; }
+
+/* ---------- Fumée de la tasse : volutes douces qui montent, gonflent, ondulent et s'estompent ---------- */
+.mug svg { display: block; width: 100%; height: auto; overflow: visible; }
+.decor .mug svg { width: 100%; }
+.mug-wrap { position: relative; }
+.mug-wrap.vault-mug { position: absolute; }
+.smoke { position: absolute; left: 22%; width: 62%; top: 41%; height: 0; pointer-events: none; }
+.smoke i { position: absolute; left: 50%; bottom: 0; width: 46%; aspect-ratio: 1; margin-left: -23%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(236, 226, 210, .55) 0, rgba(236, 226, 210, .22) 40%, transparent 70%);
+  opacity: 0; will-change: transform, opacity; animation: smokeA 6.5s cubic-bezier(.25, .1, .35, 1) infinite; }
+.smoke i:nth-child(2n) { animation-name: smokeB; }
+.smoke i:nth-child(3n) { animation-name: smokeC; }
+.smoke i:nth-child(1) { animation-delay: 0s; }    .smoke i:nth-child(2) { animation-delay: -.93s; }
+.smoke i:nth-child(3) { animation-delay: -1.86s; } .smoke i:nth-child(4) { animation-delay: -2.79s; }
+.smoke i:nth-child(5) { animation-delay: -3.71s; } .smoke i:nth-child(6) { animation-delay: -4.64s; }
+.smoke i:nth-child(7) { animation-delay: -5.57s; }
+@keyframes smokeA { 0% { transform: translate(0, 0) scale(.35, .3); opacity: 0; } 12% { opacity: .9; }
+  35% { transform: translate(-14%, -55%) scale(.7, .9); } 65% { transform: translate(18%, -125%) scale(1.15, 1.4); opacity: .45; }
+  100% { transform: translate(-10%, -210%) scale(1.8, 2); opacity: 0; } }
+@keyframes smokeB { 0% { transform: translate(4%, 0) scale(.3, .3); opacity: 0; } 14% { opacity: .85; }
+  40% { transform: translate(16%, -60%) scale(.75, .85); } 70% { transform: translate(-16%, -135%) scale(1.25, 1.5); opacity: .4; }
+  100% { transform: translate(12%, -220%) scale(1.9, 2.1); opacity: 0; } }
+@keyframes smokeC { 0% { transform: translate(-4%, 0) scale(.3, .35); opacity: 0; } 10% { opacity: .8; }
+  30% { transform: translate(-8%, -45%) scale(.6, .8); } 60% { transform: translate(10%, -115%) scale(1.1, 1.3); opacity: .5; }
+  100% { transform: translate(-18%, -200%) scale(1.7, 2); opacity: 0; } }
+/* sur le papier (à côté du bocal) : fumée plus sombre pour rester visible */
+.vault-mug .smoke i { background: radial-gradient(circle, rgba(120, 100, 80, .32) 0, rgba(120, 100, 80, .12) 40%, transparent 70%); }
+@media (prefers-reduced-motion: reduce) { .smoke { display: none; } }
