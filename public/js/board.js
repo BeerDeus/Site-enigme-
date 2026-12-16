@@ -16,6 +16,9 @@ import { markPinned, isPinned } from "./agent.js";
 
 const THEME_MARK = { noel: "❄", reveillon: "✦", nouvelan: "✧", epiphanie: "♛", chandeleur: "◐", chinois: "✺", mardigras: "◆", valentin: "♥" };
 
+// Textes d'une pièce : version perso (admin → Dossier 0803) sinon texte d'origine
+export const pieceCaption = (piece) => ctx.persoRaw?.dossier?.captions?.[piece?.slot] || piece?.caption || piece?.label || `Pièce n°${piece?.slot}`;
+export const pieceReveal = (piece) => ctx.persoRaw?.dossier?.reveals?.[piece?.slot] || piece?.reveal || "";
 export const chapterOf = (day) => CHAPTERS.find((ch) => day >= ch.from && day <= ch.to) || null;
 export const chapterDays = (ch) => SCHEDULE.filter((c) => c.day >= ch.from && c.day <= ch.to);
 export const isPivot = (day) => CHAPTERS.some((ch) => ch.pivot === day);
@@ -170,7 +173,7 @@ function pivotEl(it, state, now) {
   const blur = pieceBlur(slot, state, now);
   if (blur) img.style.filter = `blur(${blur}px) sepia(.35)`;
   piecePhoto(slot).then((src) => { if (src) img.src = src; });
-  const caption = ctx.persoRaw?.dossier?.captions?.[slot] || it.ch.piece?.caption || it.ch.piece?.label || `Pièce n°${slot}`;
+  const caption = it.ch.piece ? pieceCaption(it.ch.piece) : `Pièce n°${slot}`;
   const el = h("div", { class: "cb-pivot", style, "data-day": it.c.day },
     pinEl("brass"),
     h("div", { class: "cb-folder-back" }, h("div", { class: "cb-folder-tab" }, `PIÈCE N°${slot}`)),
@@ -197,7 +200,7 @@ async function detail(c, state, slot = null) {
     text: `Affaire n°${c.n} · ${frDate(c.day, true)} · ${g.name}`,
     body: h("div", {},
       photo,
-      slot != null && ch?.piece?.reveal ? h("p", { class: "hand", style: { fontSize: "20px", margin: "6px 0" } }, ch.piece.reveal) : null,
+      slot != null && pieceReveal(ch?.piece) ? h("p", { class: "hand", style: { fontSize: "20px", margin: "6px 0" } }, pieceReveal(ch.piece)) : null,
       h("div", { class: "cb-detail-note" }, d.note || "Affaire classée."),
       h("div", { class: "small muted mt" }, x.won ? `Résolue${x.prog.attempts === 1 ? " au 1er essai" : ` en ${x.prog.attempts} essais`} · prime ${euros(x.prog.gain || 0)}${x.prog.late ? " · en retard" : ""}` : "")),
     actions: [{ label: "Fermer", value: false, kind: "ghost" }, { label: "Rouvrir le dossier", value: true, kind: "ink" }],
@@ -374,7 +377,7 @@ async function pinOne(B, day, scroller, skipping) {
     cap?.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 1400, easing: "linear" });
     await sleep(1500);
     const ch = chapterOf(day);
-    if (ch?.piece?.reveal) await revealNote(scroller, ch.piece.reveal, skipping);
+    if (pieceReveal(ch?.piece)) await revealNote(scroller, pieceReveal(ch.piece), skipping);
   }
   // Les fils se tendent vers les affaires liées
   const strs = [...B.svg.querySelectorAll(`g.cb-str.cb-hidden`)].filter((g) => g.dataset.a === day || g.dataset.b === day)

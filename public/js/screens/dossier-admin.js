@@ -7,7 +7,7 @@ import { backend } from "../backend.js";
 import { CHAPTERS, FINALE, WEEKLY } from "../content/story.js";
 import { topbar } from "./common.js";
 import { tapeDeck, clearAudioCache } from "../tape.js";
-import { clearPieceCache, piecePhoto } from "../board.js";
+import { clearPieceCache, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
 import { caseTitle } from "../games/index.js";
 
 const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
@@ -81,14 +81,47 @@ function pieceEditor(piece, ch) {
     } catch (e) { console.error(e); toast("Erreur : " + (e.message || e.code)); pick.disabled = false; }
   };
   if (del) del.onclick = async () => { if (!(await confirmBox("La photo de cette pièce sera supprimée.", { title: "Supprimer ?", ok: "Supprimer", danger: true }))) return; await admin.saveMedia("piece", slot, null); delete ctx.media.pieces[slot]; clearPieceCache(slot); ctx.rerender?.(); };
-  const cap = h("input", { class: "field", placeholder: piece.caption || "Légende manuscrite", style: { fontSize: "16px" } });
-  cap.value = D().dossier?.captions?.[slot] || "";
-  cap.onchange = () => saveDossier({ captions: { ...(D().dossier?.captions || {}), [slot]: cap.value.trim() } }).then(() => toast("Légende enregistrée"));
+  // Textes : pré-remplis avec le texte actuel (perso ou d'origine), modifiables, aperçu en direct
+  const preview = h("div", { class: "dos-prev" });
+  const textEdit = (key, label, def, rows) => {
+    const ta = h("textarea", { class: "field", rows, style: { fontSize: "15px", resize: "vertical" } });
+    const cur = () => D().dossier?.[key]?.[slot] || "";
+    ta.value = cur() || def || "";
+    const state = h("span", { class: "small muted" });
+    const reset = h("button", { class: "link-btn", style: { fontSize: "13px" } }, "Rétablir le texte d'origine");
+    const upd = () => { const custom = ta.value.trim() && ta.value.trim() !== (def || "").trim(); state.textContent = custom ? "· modifié" : "· texte d'origine"; reset.hidden = !custom; };
+    const save = async () => {
+      const v = ta.value.trim();
+      const all = { ...(D().dossier?.[key] || {}) };
+      if (!v || v === (def || "").trim()) delete all[slot]; else all[slot] = v;
+      if (!v) ta.value = def || "";
+      await saveDossier({ [key]: all });
+      upd(); renderPrev(); toast(label + " : enregistré");
+    };
+    ta.addEventListener("input", () => { upd(); renderPrev(); });
+    ta.addEventListener("change", save);
+    reset.onclick = async () => { ta.value = def || ""; await save(); };
+    upd();
+    return { ta, el: h("div", { style: { display: "grid", gap: "4px", marginTop: "8px" } }, h("div", { class: "small" }, h("b", {}, label), " ", state), ta, reset) };
+  };
+  const rev = textEdit("reveals", "Texte de sortie", piece.reveal, 3);
+  const cap = textEdit("captions", "Légende", piece.caption, 2);
+  const prevImg = h("img", { alt: "" });
+  if (has) piecePhoto(slot).then((s) => s && (prevImg.src = s));
+  function renderPrev() {
+    preview.replaceChildren(
+      h("div", { class: "small muted" }, "Aperçu (photo nette ici ; elle, la verra floutée selon l'avancée) :"),
+      h("div", { class: "dos-prev-row" },
+        h("div", { class: "dos-polaroid" }, has ? prevImg : h("div", { class: "dos-empty" }, "pas de photo"), h("div", { class: "cb-caption" }, cap.ta.value.trim() || pieceCaption(piece))),
+        h("p", { class: "hand dos-prev-rev" }, rev.ta.value.trim() || pieceReveal(piece))));
+  }
+  renderPrev();
   return h("div", { class: "dos-sec" },
     h("div", { class: "dos-k" }, `${piece.label || "Pièce n°" + slot}${ch ? ` · révélée le ${frDate(ch.pivot)}` : ""}`),
     piece.admin ? h("p", { class: "small dos-hint" }, piece.admin) : null,
     h("div", { class: "row", style: { alignItems: "flex-start" } }, h("div", { class: "dos-photo-wrap" }, has ? prev : h("div", { class: "dos-empty" }, "pas de photo")),
-      h("div", { style: { flex: 1, display: "grid", gap: "6px" } }, pick, del, inp, h("div", { class: "small muted" }, "Légende (laisser vide = texte par défaut) :"), cap)));
+      h("div", { style: { flex: 1, display: "grid", gap: "6px" } }, pick, del, inp)),
+    rev.el, cap.el, preview);
 }
 
 function audioEditor(a) {

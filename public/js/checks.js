@@ -96,8 +96,8 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
   const lp = perso.dossier?.lastPage;
   add(G2, clean(lp?.text) && !hasBrackets(lp.text) ? "ok" : "ko", "Dernière page (après l'ouverture du coffre)",
     !clean(lp?.text) ? "Non écrite : elle ne s'affichera pas" : hasBrackets(lp.text) ? "Contient encore des [emplacements]" : "", "#/admin/dossier");
-  const caps = perso.dossier?.captions || {};
-  const capBr = CHAPTERS.filter((ch) => ch.piece && hasBrackets(caps[ch.piece.slot]));
+  const caps = perso.dossier?.captions || {}, revs = perso.dossier?.reveals || {};
+  const capBr = CHAPTERS.filter((ch) => ch.piece && (hasBrackets(caps[ch.piece.slot]) || hasBrackets(revs[ch.piece.slot])));
   if (capBr.length) add(G2, "warn", "Légendes des pièces", `[crochets] dans : ${capBr.map((ch) => ch.piece.label).join(", ")}`, "#/admin/dossier");
 
   return out;

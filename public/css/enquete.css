@@ -502,3 +502,10 @@ a.act-alert span { text-decoration: underline; text-decoration-style: dotted; }
 .chk-item span { font-size: 12px; color: var(--ink-soft); }
 .chk-item.ko svg { color: var(--red); } .chk-item.warn svg { color: var(--gold-3); } .chk-item.ok svg { color: #2e7d4f; }
 .chk-item.ok b { font-weight: normal; }
+.dos-prev { margin-top: 10px; background: linear-gradient(135deg, #b98a55, #9c6f40); padding: 10px; border-radius: 3px; }
+.dos-prev > .small { color: #fbf3e2; }
+.dos-prev-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.dos-polaroid { width: 120px; flex: 0 0 auto; background: #fbf7ee; padding: 6px 6px 0; box-shadow: 0 4px 10px rgba(0,0,0,.4); transform: rotate(-2deg); }
+.dos-polaroid img, .dos-polaroid .dos-empty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.dos-polaroid .cb-caption { font-size: 14px; }
+.dos-prev-rev { flex: 1; margin: 0; font-size: 18px; line-height: 1.25; background: #fbf7ee; padding: 8px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.3); transform: rotate(1deg); }
