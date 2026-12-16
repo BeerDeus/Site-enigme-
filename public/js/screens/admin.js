@@ -88,7 +88,8 @@ export function renderAdmin(root) {
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Raccourcis"),
     h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"),
-      h("a", { class: "btn small", href: "#/admin/dossier" }, icon("empreinte", "", true), "Dossier 0803 · photos, bandes, coups de pouce"))));
+      h("a", { class: "btn small", href: "#/admin/dossier" }, icon("empreinte", "", true), "Dossier 0803 · photos, bandes, coups de pouce"),
+      h("a", { class: "btn small", href: "#/admin/boite" }, icon("coffre", "", true), "Boîte de Noël · aperçu 3D"))));
 
   // ---------- Galerie d'animations (aperçus, rien n'est enregistré) ----------
   root.append(animGallery());

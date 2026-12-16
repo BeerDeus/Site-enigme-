@@ -10,6 +10,7 @@ import { renderCase } from "./screens/case.js";
 import { renderAdmin } from "./screens/admin.js";
 import { renderEditor } from "./screens/editor.js";
 import { renderDossierAdmin } from "./screens/dossier-admin.js";
+import { renderBoite3D } from "./screens/boite3d.js";
 import { applyPerso } from "./content/perso.js";
 import { applyTuning } from "./schedule.js";
 import { applyTheme } from "./themes.js";
@@ -44,6 +45,7 @@ function render() {
   if (m) return screen(renderCase, m[1]);
   if (hash.startsWith("#/admin/perso") && ctx.role === "admin") return screen(renderEditor);
   if (hash.startsWith("#/admin/dossier") && ctx.role === "admin") return screen(renderDossierAdmin);
+  if (hash.startsWith("#/admin/boite") && ctx.role === "admin") return screen(renderBoite3D);
   if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
   screen(renderHome);
   window.scrollTo({ top: 0 });
