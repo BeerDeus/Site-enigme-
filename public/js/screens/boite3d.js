@@ -55,8 +55,8 @@ const ITEMS = {
   },
   enveloppe: {
     n: 7, name: "Enveloppe scellée", where: "Tout au fond, cachet de cire",
-    desc: "« À n'ouvrir que le 8 mars ». Contient un leurre jusqu'au 7 mars au soir, puis la vraie dernière page.",
-    text: () => "Sur l'enveloppe :\nDOSSIER 0803 — SCELLÉ N°7\nÀ N'OUVRIR QUE LE 8 MARS\nToute ouverture anticipée sera consignée au dossier.\n\nLe leurre (jusqu'au 7 mars) :\n« Agent, vous avez ouvert l'enveloppe avant le 8 mars. C'est noté dans votre dossier. La pièce que vous cherchez n'est pas encore ici : elle n'a pas fini d'être écrite. »",
+    desc: "« À n'ouvrir que le 8 mars ». Contient la dernière page, arrachée de ton carnet.",
+    text: () => "Sur l'enveloppe :\nDOSSIER 0803 — SCELLÉ N°7\nÀ N'OUVRIR QUE LE 8 MARS\nToute ouverture anticipée sera consignée au dossier.\n\nÀ l'intérieur : la dernière page du carnet, écrite de ta main.",
   },
 };
 const INSIDE = ["fiche", "carte", "photo", "badge", "carnet", "loupe", "enveloppe"];

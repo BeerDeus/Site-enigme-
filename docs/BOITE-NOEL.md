@@ -8,7 +8,7 @@ Le 25 décembre, dans l'app, la bande n°1 raconte qu'on a retrouvé aux archive
 
 Paradoxe assumé : le carton dit « Ne pas ouvrir avant le 8 mars », mais un **ordre de mission** coincé sous la ficelle lui accorde une **dérogation** : elle peut ouvrir le carton et examiner les pièces… sauf l'enveloppe scellée. C'est exactement ce que dit la bande n°1 (« le règlement ne dit rien des pièces qui en dépassent »).
 
-L'enveloppe scellée contient pour l'instant un **leurre** (au cas où elle tricherait). Le **7 mars au soir**, tu y glisses la vraie « dernière page » : celle que tu auras arrachée au carnet (pièce n°9). Le 8 mars, la bande n°11 lui dit : « Tu peux ouvrir l'enveloppe, maintenant. »
+L'enveloppe scellée contient **dès le 25 décembre la vraie « dernière page »** : celle que tu auras écrite puis arrachée de ton carnet (pièce n°9). Elle la garde trois mois sans le savoir. Le 8 mars, la bande n°11 lui dit : « Tu peux ouvrir l'enveloppe, maintenant. »
 
 > Nous sommes à quelques jours de Noël : commande **tout de suite** ce qui se livre (tampon personnalisé, cire à cacheter). Le reste se trouve en magasin.
 
@@ -27,7 +27,7 @@ L'enveloppe scellée contient pour l'instant un **leurre** (au cas où elle tric
 | n°4 | **Badge d'agent** + cordon | dans un porte-badge |
 | n°5 | **Carnet de l'Agent + crayon** | pour noter les indices (utile pour le morse, les codes…) |
 | n°6 | **Loupe** (facultatif) | accessoire d'ambiance |
-| n°7 | **Enveloppe scellée « À n'ouvrir que le 8 mars »** | tout au fond, cachet de cire, contenant le leurre |
+| n°7 | **Enveloppe scellée « À n'ouvrir que le 8 mars »** | tout au fond, cachet de cire, contenant la dernière page |
 
 Chaque objet porte une **étiquette kraft à œillet** attachée par un bout de ficelle : « SCELLÉ N°… — DOSSIER 0803 ». Ajoute quelques coups de tampon rouge ici et là (voir § 4).
 
@@ -199,7 +199,7 @@ qui saura très bien à qui il appartient.
 
 ### 2.7 L'enveloppe scellée (scellé n°7)
 
-*Une enveloppe kraft (format C5 ou C6), fermée par un **cachet de cire** (ou un autocollant « cachet de cire »). Achète-en **deux identiques** et garde assez de cire : tu devras la refaire le 7 mars.*
+*Une enveloppe kraft (format C5 ou C6), fermée par un **cachet de cire** (ou un autocollant « cachet de cire »). Prends-la assez grande pour la page pliée en deux.*
 
 Sur l'enveloppe, au feutre noir ou au tampon :
 
@@ -211,24 +211,7 @@ DOSSIER 0803 — SCELLÉ N°7
 Toute ouverture anticipée sera consignée au dossier.
 ```
 
-**Ce qu'elle contient le 25 décembre : le leurre.** Une simple carte, pour qu'elle ne soit pas vide au toucher… et pour la prendre la main dans le sac si elle triche :
-
-```
-Agent,
-
-Vous avez ouvert l'enveloppe avant le 8 mars.
-C'est noté dans votre dossier.
-
-La pièce que vous cherchez n'est pas encore ici :
-elle n'a pas fini d'être écrite.
-
-Refermez cette enveloppe et faites comme si de rien n'était.
-Le Commissaire, lui, fera semblant de ne rien savoir.
-
-— Le Commissaire
-```
-
-**Ce qu'elle contiendra le 8 mars : la dernière page.** Le 7 mars au soir, remplace le leurre par la page arrachée du carnet (celle dont la souche, photographiée pour la pièce n°9, porte encore « Le 8 mars, je… »), sur laquelle tu auras recopié à la main le texte de la « dernière page » (voir `AUDIOS.md`, fin du document, ou l'admin). Si tu veux, ajoute dans l'enveloppe un élément du vrai cadeau (un billet, une clé, une photo…). Referme avec un nouveau cachet de cire, ou glisse le tout dans la deuxième enveloppe identique.
+**Ce qu'elle contient : la dernière page.** La page arrachée de ton carnet (celle dont la souche, photographiée pour la pièce n°9, porte encore « Le 8 mars, je »), sur laquelle tu as écrit le texte de la « dernière page » (voir l'admin : Dossier 0803 → Dernière page). Elle y est dès le 25 décembre : le texte doit donc être définitif avant Noël, et celui de l'app doit rester identique. Si tu veux, ajoute un élément du vrai cadeau (un billet, une clé, une photo…). Ferme avec un cachet de cire.
 
 ---
 
@@ -282,14 +265,16 @@ Le Commissaire, lui, fera semblant de ne rien savoir.
 
 **Dès maintenant**
 - [ ] Commander le tampon personnalisé (ou acheter un kit alphabet) et la cire à cacheter.
-- [ ] Acheter la boîte, le papier kraft, la ficelle, les enveloppes (dont deux identiques), les étiquettes, le porte-badge.
+- [ ] Acheter la boîte, le papier kraft, la ficelle, les enveloppes, les étiquettes, le porte-badge.
 - [ ] Choisir la photo de la pièce n°1 et l'importer dans l'app (Admin → Dossier perso → Dossier 0803).
 
 **Quelques jours avant Noël**
 - [ ] Imprimer et vieillir l'étiquette, l'ordre de mission, la fiche d'inventaire, les étiquettes de scellés.
 - [ ] Faire le tirage flou de la pièce n°1 ; écrire la légende au dos.
 - [ ] Générer et tester le QR code ; imprimer et monter le badge.
-- [ ] Recopier à la main le mot du Commissaire ; écrire la carte « leurre » et sceller l'enveloppe n°7.
+- [ ] Recopier à la main le mot du Commissaire.
+- [ ] Dans ton carnet : écrire la page de la pièce n°6, puis la dernière page ; arracher la dernière page (souche « Le 8 mars, je » lisible) ; photographier la page n°6 et la souche (pièces n°6 et n°9, voir `PIECES.md`).
+- [ ] Glisser la dernière page dans l'enveloppe n°7 et la sceller à la cire. Cacher ton carnet.
 
 **Le 24 au soir**
 - [ ] Remplir le carton dans l'ordre (l'enveloppe scellée tout au fond, la fiche d'inventaire sur le dessus).
@@ -299,13 +284,6 @@ Le Commissaire, lui, fera semblant de ne rien savoir.
 
 **Le 25 au matin**
 - [ ] Le carton sous le sapin. Laisse-la découvrir l'ordre de mission, ouvrir, cocher l'inventaire, scanner son badge. La bande n°1 et l'affaire n°1 l'attendent dans l'app.
-
-**Février**
-- [ ] Écrire « Le 8 mars, je… » près de la reliure d'une page du carnet, arracher la page en laissant ces mots sur la souche, photographier le carnet (pièce n°9, voir `PIECES.md`) et garder la page arrachée précieusement.
-
-**Le 7 mars au soir**
-- [ ] Recopier à la main la « dernière page » sur la page arrachée.
-- [ ] Ouvrir discrètement l'enveloppe n°7 (ou utiliser sa jumelle), remplacer le leurre par la dernière page (et un éventuel élément du cadeau), refaire le cachet de cire.
 
 **Le 8 mars**
 - [ ] Ouverture du coffre dans l'app, bande n°11 : « Tu peux ouvrir l'enveloppe, maintenant. »

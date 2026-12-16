@@ -8,7 +8,7 @@
 
 ---
 
-## Ton carnet (à faire en une fois, dès que possible)
+## Ton carnet (avant Noël, en une fois)
 
 - [ ] **Page de la pièce n°6** : écris 5 à 8 lignes sur elle, à la 3e personne, **sans signature**, de ton écriture normale.
 - [ ] Prends cette page en photo, à plat et bien éclairée, puis importe-la en pièce n°6 (avant le 3 février).
@@ -16,9 +16,9 @@
 - [ ] Entraîne-toi d'abord à arracher une page vierge.
 - [ ] **Arrache la dernière page** en laissant une bande de 2 à 3 cm côté reliure, avec « Le 8 mars, je » lisible dessus.
 - [ ] Prends en photo le carnet ouvert sur cette bande (sans la page arrachée) et importe-la en pièce n°9.
-- [ ] Cache le carnet et la page arrachée.
+- [ ] Glisse la page arrachée dans l'enveloppe n°7, scelle-la à la cire, puis cache ton carnet.
 
-> Le texte écrit à la main et celui de l'app doivent rester identiques : si tu en changes un, change l'autre.
+> Le texte écrit à la main et celui de l'app doivent rester identiques : une fois l'enveloppe scellée, ne change plus celui de l'app.
 
 ## Avant Noël
 
@@ -26,7 +26,6 @@
 - [ ] Préparer la boîte : achats, impressions, vieillissement du papier, étiquettes de scellés (`BOITE-NOEL.md` § 6).
 - [ ] Recopier à la main le mot du Commissaire (scellé n°2).
 - [ ] Imprimer le badge et tester son QR code.
-- [ ] Enveloppe n°7 : mettre la carte leurre dedans, puis la fermer avec un cachet de cire.
 - [ ] Enregistrer et importer la bande n°1.
 - [ ] Le 24 au soir : remplir la boîte (l'enveloppe n°7 tout au fond), nouer la ficelle, cacheter à la cire, glisser l'ordre de mission sous la ficelle.
 
@@ -44,5 +43,4 @@
 ## Mars
 
 - [ ] Bandes n°10 et 11.
-- [ ] **Le 7 mars au soir** : remplacer le leurre de l'enveloppe n°7 par la page arrachée, puis refaire le cachet de cire.
 - [ ] **Le 8 mars** : après la bande n°11, elle ouvre l'enveloppe. Donne-lui ensuite ton carnet pour qu'elle remette la page contre la bande déchirée.

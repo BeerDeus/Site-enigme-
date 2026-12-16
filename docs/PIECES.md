@@ -179,7 +179,7 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 - **Sort du dossier le :** dimanche 28 février 2027 (affaire pivot du chapitre)  
 - **Emplacement :** pièce n°9
 
-**Quoi fournir.** Dans un carnet (le même que pour la pièce n°6, idéalement), écris « Le 8 mars, je… » tout près de la reliure (dans la marge intérieure, à la verticale si besoin), puis arrache la page en laissant une bande déchirée de 2 à 3 cm côté reliure : ces mots doivent rester lisibles sur la souche. Photographie le carnet ouvert sur la souche, à plat, bonne lumière. Garde la page arrachée : c'est la « dernière page », que tu compléteras et lui remettras le 8 mars (voir BOITE-NOEL.md, enveloppe scellée).
+**Quoi fournir.** Dans un carnet (le même que pour la pièce n°6, idéalement), écris « Le 8 mars, je… » tout près de la reliure (dans la marge intérieure, à la verticale si besoin), puis arrache la page en laissant une bande déchirée de 2 à 3 cm côté reliure : ces mots doivent rester lisibles sur la souche. Photographie le carnet ouvert sur la souche, à plat, bonne lumière. La page arrachée, c'est la « dernière page » : écris-y le texte, puis glisse-la dans l'enveloppe scellée n°7 de la boîte de Noël, qu'elle n'ouvrira que le 8 mars (voir BOITE-NOEL.md).
 
 **Ce qu'elle lira dans l'app.**
 
@@ -215,6 +215,6 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 - [ ] Pièce n°5 avant le 23 janvier
 - [ ] Pièce n°6 écrite à la main et importée avant le 3 février
 - [ ] Pièces n°7 et n°8 avant le 14 février
-- [ ] Pièce n°9 : page arrachée **conservée** (elle deviendra la « dernière page » du 8 mars)
+- [ ] Pièce n°9 : page arrachée écrite et glissée dans l'enveloppe n°7 **avant Noël** (c'est la « dernière page » du 8 mars)
 - [ ] Pièce n°10 prise en février et importée avant le 1er mars
 - [ ] Le même carnet sert aux pièces n°6 et n°9 (cohérence de l'écriture et du papier)
