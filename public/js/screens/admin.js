@@ -124,7 +124,7 @@ export function renderAdmin(root) {
     menu.onclick = () => actions(c, x);
     table.append(h("tr", { class: c.day === now ? "today-row" : "" },
       h("td", {}, c.n), h("td", {}, frDateShort(c.day)),
-      h("td", {}, g.name, g.perso?.(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : null, tunedTag),
+      h("td", {}, g.name, g.perso ? (g.perso(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : h("span", { class: "tag ok", style: { marginLeft: "4px" } }, "perso ✓")) : null, tunedTag),
       h("td", { title: LEVEL_NAMES[c.level] }, `${c.level} · ${euros(c.reward)}`),
       h("td", {}, state), h("td", {}, menu)));
   });
