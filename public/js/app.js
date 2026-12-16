@@ -147,7 +147,19 @@ async function boot() {
 }
 
 if ("serviceWorker" in navigator && !DEMO) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    // Vérifie s'il y a une nouvelle version à chaque retour dans l'app
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && reg.update().catch(() => {}));
+  }).catch(() => {});
+  // Nouvelle version activée : on recharge (jamais en pleine épreuve, sinon au prochain retour à l'accueil)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  const reloadNow = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    if (!ctx.playing) return reloadNow();
+    window.addEventListener("hashchange", () => !ctx.playing && reloadNow());
+  });
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloaded || ctx.playing) return;
