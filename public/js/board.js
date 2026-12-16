@@ -234,7 +234,7 @@ export function buildBoard({ width, state = ctx.state, now = today(), hide = [],
   svg.setAttribute("viewBox", `0 0 ${W} ${L.height}`);
 
   board.append(svg, head);
-  const headPin = { x: W / 2, y: 16 };
+  const headPin = { x: W / 2, y: 8 + L.headH - 4 }; // bas du dossier : le fil ne barre pas le texte
 
   // Étiquettes de chapitres
   for (const s of L.sections) {
