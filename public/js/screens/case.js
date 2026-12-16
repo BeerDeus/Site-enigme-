@@ -145,6 +145,82 @@ async function play(root, c, { resume, sandbox }) {
 
   let finished = false, cleanup = null, activeTimer = null;
 
+  // ---------- Horloge de jeu (s'arrête pendant les pauses) ----------
+  let paused = false, pauseStart = 0, pausedTotal = 0, pauseWall = 0, pauseOv = null;
+  const pauseCbs = [], resumeCbs = [], timers = new Set();
+  const gnow = () => (paused ? pauseStart : performance.now()) - pausedTotal;
+  const bgKey = `bg:${c.day}:${attempt}`;
+  function gTimeout(fn, ms) {
+    const t = { due: gnow() + ms, id: 0 };
+    t.arm = () => { clearTimeout(t.id); t.id = setTimeout(() => { if (paused || finished) return; timers.delete(t); fn(); }, Math.max(0, t.due - gnow())); };
+    t.cancel = () => { clearTimeout(t.id); timers.delete(t); };
+    timers.add(t); t.arm();
+    return t;
+  }
+  function gInterval(fn, ms) {
+    let cur = null, stopped = false;
+    const loop = () => { cur = gTimeout(() => { if (stopped) return; loop(); fn(); }, ms); };
+    loop();
+    return { cancel: () => { stopped = true; cur?.cancel(); } };
+  }
+  function pause() {
+    if (paused || finished) return;
+    paused = true; pauseStart = performance.now(); pauseWall = Date.now();
+    timers.forEach((t) => clearTimeout(t.id));
+    if (!sandbox) { localStorage.setItem(bgKey, String(pauseWall)); localStorage.setItem(stateKey + ":paused", String(pauseWall)); }
+    board.classList.add("paused");
+    pauseCbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+  }
+  function resume() {
+    if (!paused || finished) return;
+    const wall = Date.now() - pauseWall;
+    pausedTotal += performance.now() - pauseStart;
+    paused = false;
+    const dk = stateKey + ":deadline";
+    if (!sandbox && localStorage.getItem(dk)) localStorage.setItem(dk, +localStorage.getItem(dk) + wall);
+    localStorage.removeItem(bgKey); localStorage.removeItem(stateKey + ":paused");
+    board.classList.remove("paused");
+    timers.forEach((t) => t.arm());
+    resumeCbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+  }
+  function showPause() {
+    if (pauseOv || finished) return;
+    const go = h("button", { class: "btn block pulse" }, icon("suivant"), "Reprendre l'épreuve");
+    const count = h("div", { class: "pause-count" });
+    pauseOv = h("div", { class: "pause-ov" },
+      h("div", { class: "paper center pause-card" },
+        h("div", { class: "stamp" }, "En pause"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.5 } }, "L'application a été quittée : le chrono est figé et le plateau masqué. Rien n'est perdu."),
+        go, count));
+    board.parentNode.insertBefore(pauseOv, board);
+    pauseOv.style.top = Math.max(0, board.offsetTop) + "px";
+    go.onclick = () => {
+      go.remove(); sfx.click();
+      let n = 3;
+      const tick = () => {
+        if (finished) return;
+        if (n === 0) { pauseOv?.remove(); pauseOv = null; resume(); return; }
+        count.textContent = n; count.animate([{ transform: "scale(1.8)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 300 });
+        sfx.tick(); n--; setTimeout(tick, 800);
+      };
+      tick();
+    };
+  }
+  const onVis = () => {
+    if (finished) return;
+    if (document.visibilityState === "hidden") pause();
+    else if (paused) showPause();
+  };
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("pagehide", pause);
+  // Reprise d'un jeu reprenable dont l'app a été tuée en arrière-plan : le temps passé dehors ne compte pas
+  {
+    const pk = stateKey + ":paused", dk = stateKey + ":deadline";
+    const pa = +localStorage.getItem(pk);
+    if (!sandbox && pa && localStorage.getItem(dk)) localStorage.setItem(dk, +localStorage.getItem(dk) + Math.max(0, Date.now() - pa));
+    localStorage.removeItem(pk);
+  }
+
   const g = {
     level: c.level,
     opts: c.opts || {},
@@ -152,6 +228,12 @@ async function play(root, c, { resume, sandbox }) {
     rng: makeRng(seed),
     test: sandbox,
     state: store,
+    get paused() { return paused; },
+    onPause: (f) => pauseCbs.push(f),
+    onResume: (f) => resumeCbs.push(f),
+    now: gnow,
+    timeout: gTimeout,
+    interval: gInterval,
     info: (t) => (infoPill.textContent = t),
     msg: (t, cls = "") => { msg.textContent = t; msg.className = "g-msg " + cls; },
     time: (ms, total) => {
@@ -171,35 +253,44 @@ async function play(root, c, { resume, sandbox }) {
         if (saved) offset = Math.max(0, total - (saved - Date.now()));
         else localStorage.setItem(k, Date.now() + total);
       }
-      const start = performance.now() - offset;
+      const start = gnow() - offset;
+      const left = () => Math.max(0, total + extra - (gnow() - start));
       const loop = () => {
         if (stopped) return;
-        const left = Math.max(0, total + extra - (performance.now() - start));
-        g.time(left, total);
-        const sec = Math.ceil(left / 1000);
-        if (left > 0 && sec <= 5 && sec !== lastSec) { lastSec = sec; sfx.tick(); }
-        if (left <= 0) { stopped = true; onEnd?.(); return; }
+        const l = left();
+        g.time(l, total);
+        const sec = Math.ceil(l / 1000);
+        if (!paused && l > 0 && sec <= 5 && sec !== lastSec) { lastSec = sec; sfx.tick(); }
+        if (l <= 0 && !paused) { stopped = true; onEnd?.(); return; }
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
       const api = {
         stop: () => { stopped = true; cancelAnimationFrame(raf); },
-        elapsed: () => performance.now() - start - extra,
+        elapsed: () => gnow() - start - extra,
+        left,
+        total: () => total + extra,
         add: (ms) => { extra += ms; if (ms < 0) timePill.animate([{ transform: "scale(1.3)", color: "#ff6b5e" }, { transform: "none" }], { duration: 400 }); },
       };
       activeTimer = api;
       return api;
     },
-    done: (win, score) => finish(win, score),
+    done: (win, score, meta) => finish(win, score, meta),
   };
 
   abandon.onclick = async () => { if (await confirmBox("L'essai sera compté comme raté.", { title: "Abandonner l'affaire ?", ok: "Abandonner", cancel: "Continuer", danger: true })) finish(false, "abandon"); };
   ctx.abort = () => finish(false, "abandon");
 
-  async function finish(win, score) {
+  async function finish(win, score, meta = {}) {
     if (finished) return;
     finished = true;
+    if (meta && activeTimer && meta.leftMs == null) { meta.leftMs = Math.round(activeTimer.left()); meta.totalMs = activeTimer.total(); }
     activeTimer?.stop();
+    timers.forEach((t) => clearTimeout(t.id)); timers.clear();
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("pagehide", pause);
+    pauseOv?.remove();
+    localStorage.removeItem(bgKey); localStorage.removeItem(stateKey + ":paused");
     try { cleanup?.(); } catch {}
     ctx.abort = null;
     const now = today();
@@ -211,7 +302,7 @@ async function play(root, c, { resume, sandbox }) {
       try { await backend.endAttempt(c.day, { success: win, gain, late, score }); }
       catch (e) { console.error(e); toast("Erreur d'enregistrement : vérifiez la connexion puis rouvrez l'affaire."); }
     }
-    showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry: () => play(root, c, { resume: false, sandbox }) });
+    showResult({ c, win, score, meta, gain, attempt, sandbox, oldPot, late, retry: () => play(root, c, { resume: false, sandbox }) });
   }
 
   try {
@@ -222,7 +313,7 @@ async function play(root, c, { resume, sandbox }) {
   }
 }
 
-export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry, preview = false }) {
+export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, oldPot, late, retry, preview = false }) {
   const isFinal = c.game === "finale" && win;
   const close = () => { ov.remove(); if (preview) return; ctx.playing = false; ctx.rerender?.(); };
   const back = preview
@@ -289,6 +380,9 @@ export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late
       else lines.push("Plus de prime possible… mais l'affaire reste à résoudre pour l'honneur.");
     }
     lines.forEach((l) => card.append(h("p", {}, l)));
+    let tip = null;
+    try { tip = GAMES[c.game].tips?.(meta || {}, c.level, c.opts || {}); } catch (e) { console.error(e); }
+    if (tip) card.append(h("div", { class: "tip-note" }, h("div", { class: "tip-k" }, "Note du Commissaire"), h("div", { class: "hand" }, tip)));
     const again = h("button", { class: "btn block" }, icon("rafraichir"), "Réessayer");
     again.onclick = () => { ov.remove(); retry(); };
     card.append(h("div", { class: "actions" }, again, back));
