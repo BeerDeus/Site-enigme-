@@ -9,6 +9,7 @@ import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, isModo } from "../l
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
 import { topbar, installHint, modoBar } from "./common.js";
 import { tilt, flipClock, sparkles } from "../decor.js";
+import { treasureSVG, spill } from "../treasure.js";
 
 function clockText(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -231,14 +232,21 @@ export function ceremonyCard(S, st) {
   const play = () => {
     paper.innerHTML = "";
     const safe = h("div", { class: "safe" },
-      h("div", { class: "safe-body" }, h("div", { class: "safe-inside" }, h("div", { class: "safe-glow" }), h("div", { class: "safe-coins" }))),
+      h("div", { class: "safe-body" }, h("div", { class: "safe-inside" }, h("div", { class: "safe-treasure", html: treasureSVG() }), h("div", { class: "safe-glow" }), h("div", { class: "safe-shade" }),
+        ...[[22, 58], [64, 30], [80, 74], [40, 86], [70, 52]].map(([x, y], i) => h("i", { class: "glint", style: { left: x + "%", top: y + "%", animationDelay: (2.2 + i * 0.37) + "s" } })))),
       h("div", { class: "safe-door" }, h("div", { class: "safe-wheel" }, icon("roue")), h("div", { class: "safe-plate" }, "N° 0803")));
     const total = h("div", { class: "pot-amount", style: { justifyContent: "center" } }, h("span", {}, "0"), h("span", { class: "cur" }, "€"));
     const lines = h("div", { class: "ceremony-lines" });
     const msg = h("div", { class: "ceremony-msg" });
-    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), safe, total, lines, msg);
+    const stage = h("div", { class: "safe-stage" }, safe);
+    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), stage, total, lines, msg);
     const row = (k, v, d) => { const el = h("div", { class: "cl", style: { animationDelay: d + "s" } }, h("span", {}, k), h("b", {}, v)); lines.append(el); };
     setTimeout(() => { safe.classList.add("open"); sfx.stamp(); }, 900);
+    setTimeout(() => {
+      if (!stage.isConnected) return;
+      const sr = stage.getBoundingClientRect(), ir = safe.querySelector(".safe-inside").getBoundingClientRect();
+      spill(stage, { mouth: { x: ir.left - sr.left, y: ir.top - sr.top, w: ir.width, h: ir.height }, floorY: ir.bottom - sr.top + 22, coins: Math.min(90, Math.max(40, Math.round(S.pot / 4))), bars: 3 });
+    }, 1900);
     setTimeout(() => { sfx.win(); confetti(160); countUp(total.firstChild, 0, S.pot, 3200, (v) => fmtPot(v)); }, 2100);
     setTimeout(() => {
       row("Mise de départ", euros(BASE_POT), 0);

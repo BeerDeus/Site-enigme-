@@ -16,6 +16,7 @@ const rightAt = (y) => VW - leftAt(y);
 
 // ---------- Sprites de pièces (pré-rendus) ----------
 const SQ = [1, 0.86, 0.72, 0.58, 0.44, 0.3, 0.16, 0.05];
+export function coinSprites(rad, scale) { return sprites(rad, scale, "au"); }
 function sprites(rad, scale, kind) {
   const P = kind === "cu"
     ? { hi: "#ffd9b8", mid: "#d98a4e", lo: "#9b5320", edge: "#6e3612", ring: "rgba(90,40,10,.55)" }
