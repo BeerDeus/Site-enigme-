@@ -262,6 +262,12 @@ export function ceremonyCard(S, st) {
       paper.append(again);
     }, 5600);
   };
-  setTimeout(play, 300);
+  // L'ouverture ne démarre que quand le coffre est à l'écran (on y fait défiler la page)
+  let started = false;
+  const io = new IntersectionObserver((es) => {
+    if (started || !es.some((e) => e.isIntersecting)) return;
+    started = true; io.disconnect(); setTimeout(play, 250);
+  }, { threshold: 0.35 });
+  setTimeout(() => { if (!box.isConnected) return; io.observe(box); if (!box.closest(".preview-ov")) box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
   return box;
 }
