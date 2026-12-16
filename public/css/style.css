@@ -731,16 +731,16 @@ textarea.field { font-family: var(--f-type); line-height: 1.5; }
 /* Gyrophare : au premier plan, par-dessus le contenu (comme une voiture qui passe dehors) */
 .siren { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
 .siren i { position: absolute; top: -10vh; bottom: -10vh; width: 95vw; opacity: 0; will-change: opacity, transform; }
-.siren .r { left: -40vw; background: radial-gradient(closest-side, rgba(255, 40, 30, .42), rgba(255, 40, 30, .12) 60%, transparent); }
-.siren .b { right: -40vw; background: radial-gradient(closest-side, rgba(50, 100, 255, .42), rgba(50, 100, 255, .12) 60%, transparent); }
-.siren.on .r { animation: sirenR 4.2s ease-in-out; }
-.siren.on .b { animation: sirenB 4.2s ease-in-out; }
-@keyframes sirenR { 0% { opacity: 0; transform: translateX(-20vw) } 10%, 30%, 50%, 70% { opacity: 1 } 20%, 40%, 60%, 80% { opacity: .15 } 100% { opacity: 0; transform: translateX(45vw) } }
-@keyframes sirenB { 0% { opacity: 0; transform: translateX(-45vw) } 10%, 30%, 50%, 70% { opacity: .15 } 20%, 40%, 60%, 80% { opacity: 1 } 100% { opacity: 0; transform: translateX(20vw) } }
+.siren .r { left: -40vw; background: radial-gradient(closest-side, rgba(255, 40, 30, .24), rgba(255, 40, 30, .07) 60%, transparent); }
+.siren .b { right: -40vw; background: radial-gradient(closest-side, rgba(50, 100, 255, .26), rgba(50, 100, 255, .08) 60%, transparent); }
+.siren.on .r { animation: sirenR 5s ease-in-out; }
+.siren.on .b { animation: sirenB 5s ease-in-out; }
+@keyframes sirenR { 0% { opacity: 0; transform: translateX(-20vw) } 10%, 30%, 50%, 70% { opacity: .85 } 20%, 40%, 60%, 80% { opacity: .2 } 100% { opacity: 0; transform: translateX(45vw) } }
+@keyframes sirenB { 0% { opacity: 0; transform: translateX(-45vw) } 10%, 30%, 50%, 70% { opacity: .2 } 20%, 40%, 60%, 80% { opacity: .85 } 100% { opacity: 0; transform: translateX(20vw) } }
 body.in-case .siren, body.in-case .fg { display: none; }
 /* Premier plan hors affaire */
 .fg { position: fixed; inset: 0; z-index: 44; pointer-events: none; overflow: hidden; }
-.fg .fan { position: absolute; left: 50%; top: -62vw; width: 124vw; height: 124vw; margin-left: -62vw; opacity: .055; will-change: transform; animation: spin 9s linear infinite; }
+.fg .fan { position: absolute; left: 50%; top: -62vw; width: 124vw; height: 124vw; margin-left: -62vw; opacity: .03; will-change: transform; animation: spin 14s linear infinite; }
 .fg .motes i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 236, 190, .7); box-shadow: 0 0 6px rgba(255, 220, 150, .6); will-change: transform, opacity; animation: mote ease-in-out infinite; }
 @keyframes mote { 0%, 100% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .8; } 50% { transform: translate(24px, -40px); opacity: .5; } 80% { opacity: .8; } 99% { transform: translate(-10px, -90px); } }
 .fg .moth { position: absolute; left: 0; top: 0; width: 26px; height: 18px; opacity: 0; will-change: transform; }
