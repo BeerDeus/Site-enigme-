@@ -7,15 +7,7 @@ export function sirenFlash() {
   sirenEl.classList.remove("on"); void sirenEl.offsetWidth; sirenEl.classList.add("on");
 }
 
-export function desk() {
-  const d = h("div", { class: "decor", "aria-hidden": "true" });
-  d.innerHTML = `
-  <svg class="string" viewBox="0 0 400 900" preserveAspectRatio="none">
-    <path d="M-10 120 Q 120 190 230 150 T 420 240" stroke="#b3261e" stroke-width="1.6" fill="none" opacity=".55"/>
-    <path d="M-10 620 Q 140 560 260 640 T 420 600" stroke="#b3261e" stroke-width="1.4" fill="none" opacity=".4"/>
-  </svg>
-  <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#6b4a22" stroke-width="5" stroke-dasharray="180 12 40 8"/><circle cx="50" cy="50" r="33" fill="none" stroke="#6b4a22" stroke-width="1.5" opacity=".6"/></svg>
-  <svg class="mug" viewBox="0 0 120 150">
+const MUG = `<svg class="mug" viewBox="0 0 120 150">
     <g class="steam" fill="none" stroke="rgba(255,240,220,.6)" stroke-width="3" stroke-linecap="round">
       <path d="M50 50 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M64 52 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M78 50 q-8 -12 0 -24 q8 -12 0 -24"/>
     </g>
@@ -28,7 +20,19 @@ export function desk() {
     <ellipse cx="56" cy="62" rx="10" ry="1.6" fill="rgba(255,255,255,.25)"/>
     <text x="64" y="108" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="16" fill="#b3261e" letter-spacing="1">POLICE</text>
     <defs><linearGradient id="mugShade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".35" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
+  </svg>`;
+// Tasse POLICE posée sur le bureau (réutilisée au premier plan de l'accueil)
+export function mugEl(cls = "") { const w = document.createElement("div"); w.className = "mug-wrap " + cls; w.innerHTML = MUG.replace(/mugShade/g, "mugShade2"); return w; }
+
+export function desk() {
+  const d = h("div", { class: "decor", "aria-hidden": "true" });
+  d.innerHTML = `
+  <svg class="string" viewBox="0 0 400 900" preserveAspectRatio="none">
+    <path d="M-10 120 Q 120 190 230 150 T 420 240" stroke="#b3261e" stroke-width="1.6" fill="none" opacity=".55"/>
+    <path d="M-10 620 Q 140 560 260 640 T 420 600" stroke="#b3261e" stroke-width="1.4" fill="none" opacity=".4"/>
   </svg>
+  <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#6b4a22" stroke-width="5" stroke-dasharray="180 12 40 8"/><circle cx="50" cy="50" r="33" fill="none" stroke="#6b4a22" stroke-width="1.5" opacity=".6"/></svg>
+  ${MUG}
   <svg class="polaroid" viewBox="0 0 110 130">
     <rect width="110" height="130" fill="#f6f0e2"/>
     <rect x="8" y="8" width="94" height="90" fill="#3a2c22"/>

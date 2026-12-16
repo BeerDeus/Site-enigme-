@@ -8,7 +8,7 @@ import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, isModo } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
 import { topbar, installHint, modoBar } from "./common.js";
-import { tilt, flipClock, sparkles } from "../decor.js";
+import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
 
 function clockText(ms) {
@@ -54,6 +54,9 @@ export function renderHome(root) {
       h("div", { class: "pot-sub" }, `${st.solved} affaire${st.solved > 1 ? "s" : ""} résolue${st.solved > 1 ? "s" : ""}`),
       h("div", { class: "small muted", style: { marginTop: "4px" } }, `1 pièce = 1 € · Ouverture des scellés : ${frDate(OPENING_DAY)}`)));
   root.append(vault);
+  const mug = mugEl("vault-mug");
+  vault.append(mug);
+  requestAnimationFrame(() => { if (jar.el.isConnected) mug.style.top = jar.el.offsetTop + jar.el.offsetHeight - mug.offsetHeight + 6 + "px"; });
 
   // ---------- Objectif « dossier parfait » ----------
   if (now >= START_DAY) {
