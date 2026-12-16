@@ -23,19 +23,19 @@ export default {
       rules: [
         `Survivez ${c.time / 1000} secondes : glissez le doigt pour vous déplacer.`,
         `Vous avez ${c.lives} vie${c.lives > 1 ? "s" : ""}.`,
-        c.beams ? "Évitez aussi la lumière des projecteurs." : "Évitez les cartons qui tombent.",
+        c.beams ? "Ne restez pas dans la lumière des projecteurs : traversez-la vite, ou attendez sur les côtés." : "Évitez les cartons qui tombent.",
       ],
     };
   },
   howto: [
     { icon: "pas", text: "Glissez le doigt sur l'écran de jeu : votre agent suit à gauche ou à droite." },
-    { icon: "projecteur", text: "Esquivez les cartons qui tombent et la lumière des projecteurs." },
+    { icon: "projecteur", text: "Esquivez les cartons. La lumière ne vous repère que si vous y restez : traversez-la vite." },
     { icon: "sablier", text: "Tenez jusqu'à la fin du chrono : les renforts arrivent !" },
   ],
   tips(m, level) {
     if (!m?.progress) return null;
     const [s, total] = m.progress;
-    if (m.beamHits > m.boxHits) return "Les projecteurs t'ont repérée : laisse passer leur balayage et glisse-toi derrière eux.";
+    if (m.beamHits > m.boxHits) return "Les projecteurs t'ont repérée : les bords de la pièce sont à l'abri, et on peut traverser la lumière d'un coup sec.";
     if (total - s <= 5) return `Tenu ${s} s sur ${total} : les renforts étaient au coin de la rue !`;
     return vary([
       `Tenu ${s} s sur ${total} : reste plutôt en bas de l'écran et bouge par petites touches, sans à-coups.`,
@@ -57,7 +57,9 @@ export default {
     ctx.scale(dpr, dpr);
 
     const player = { x: W / 2, y: H - 46, r: 15, inv: 0 };
-    let targetX = W / 2, lives = c.lives, objs = [], alive = true, ended = false, last = g.now(), spawnAcc = 0, elapsed = 0, boxHits = 0, beamHits = 0;
+    let targetX = W / 2, lives = c.lives, objs = [], alive = true, ended = false, last = g.now(), spawnAcc = 0, elapsed = 0, boxHits = 0, beamHits = 0, exposure = 0;
+    const SWEEP = W / 2 - 72; // les bords restent dans l'ombre (zones sûres)
+    const SPOT = 0.35; // secondes dans la lumière avant d'être repérée
     const beams = Array.from({ length: c.beams }, (_, i) => ({ x: (i + 1) * W / (c.beams + 1), phase: g.rng() * 6, sp: 0.6 + g.rng() * 0.5 }));
 
     const toLocal = (e) => {
@@ -96,10 +98,11 @@ export default {
       for (let y = 30; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
       // projecteurs
       beams.forEach((b) => {
-        const bx = W / 2 + Math.sin(now / 1000 * b.sp + b.phase) * (W / 2 - 30);
+        const bx = W / 2 + Math.sin(now / 1000 * b.sp + b.phase) * SWEEP;
         b.cx = bx;
         const grd = ctx.createRadialGradient(bx, H - 50, 5, bx, H - 50, 52);
-        grd.addColorStop(0, "rgba(255,240,190,.55)"); grd.addColorStop(1, "rgba(255,240,190,0)");
+        const hot = Math.abs(bx - player.x) < 30 && exposure > 0;
+        grd.addColorStop(0, hot ? "rgba(255,150,120,.7)" : "rgba(255,240,190,.55)"); grd.addColorStop(1, "rgba(255,240,190,0)");
         ctx.fillStyle = "rgba(255,240,190,.07)";
         ctx.beginPath(); ctx.moveTo(W / 2, -10); ctx.lineTo(bx - 40, H - 50); ctx.lineTo(bx + 40, H - 50); ctx.fill();
         ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(bx, H - 50, 46, 22, 0, 0, Math.PI * 2); ctx.fill();
@@ -120,6 +123,14 @@ export default {
         ctx.fillStyle = "#b3261e"; ctx.beginPath(); ctx.moveTo(-13, 20); ctx.lineTo(-9, -4); ctx.lineTo(9, -4); ctx.lineTo(13, 20); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#f0c9a0"; ctx.beginPath(); ctx.arc(0, -11, 7, 0, 7); ctx.fill();
         ctx.fillStyle = "#1d1612"; ctx.fillRect(-11, -18, 22, 3); ctx.beginPath(); ctx.ellipse(0, -19, 7, 5, 0, Math.PI, 0); ctx.fill();
+        ctx.restore();
+      }
+      // jauge « repérée » : se remplit tant qu'elle reste dans la lumière
+      if (exposure > 0.02) {
+        const k = Math.min(1, exposure / SPOT);
+        ctx.save(); ctx.translate(player.x, player.y - 36);
+        ctx.fillStyle = `rgba(255,${Math.round(200 - 150 * k)},60,${0.5 + 0.5 * k})`;
+        ctx.font = `bold ${14 + 8 * k}px 'Bebas Neue', sans-serif`; ctx.textAlign = "center"; ctx.fillText("!", 0, 0);
         ctx.restore();
       }
     }
@@ -144,7 +155,9 @@ export default {
         for (const o of objs) {
           if (Math.abs(o.x - player.x) < o.w / 2 + player.r * 0.75 && Math.abs(o.y - player.y) < o.h / 2 + player.r) { hit(false); o.y = H + 100; }
         }
-        beams.forEach((b) => { if (b.cx != null && Math.abs(b.cx - player.x) < 30) hit(true); });
+        const lit = elapsed > 2 && beams.some((b) => b.cx != null && Math.abs(b.cx - player.x) < 30); // 2 s pour se mettre en place
+        exposure = lit ? exposure + dt : Math.max(0, exposure - dt * 2);
+        if (exposure >= SPOT) { exposure = 0; hit(true); }
       }
       draw(now);
       requestAnimationFrame(loop);
