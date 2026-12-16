@@ -53,13 +53,13 @@ export const clearPieceCache = (slot) => photoCache.delete(slot);
 const PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><radialGradient id="g" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#d8c09a"/><stop offset="1" stop-color="#7d6243"/></radialGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="150" cy="150" r="58" fill="#4a3826" opacity=".75"/><path d="M40 400c8-110 60-160 110-160s102 50 110 160z" fill="#4a3826" opacity=".75"/><text x="150" y="380" font-family="Courier New" font-size="22" text-anchor="middle" fill="#2b1d12" opacity=".6">?</text></svg>`)}`;
 
 // ---------- Mise en page ----------
-function layout(W, state, now) {
+function layout(W, state, now, headMeasured = 0) {
   const chapters = CHAPTERS.filter((ch) => ch.from <= now);
   const nextCh = CHAPTERS.find((ch) => ch.from > now) || null;
   const pw = Math.round(W * 0.44), ph = Math.round(pw * 1.36);
   const cw = Math.round(W * 0.305), chh = Math.round(cw * 0.82);
   const gx = (W - 3 * cw) / 4, gy = 22;
-  const headH = Math.round(W * 0.62);
+  const headH = Math.max(Math.round(W * 0.62), headMeasured);
   const items = [];
   let y = headH + 30;
   const sections = [];
@@ -208,7 +208,24 @@ async function detail(c, state, slot = null) {
 // ---------- Construction ----------
 export function buildBoard({ width, state = ctx.state, now = today(), hide = [], onNav } = {}) {
   const W = Math.max(300, Math.round(width));
-  const L = layout(W, state, now);
+  // Couverture du dossier + les 3 questions
+  const head = h("div", { class: "cb-head", style: {} },
+    pinEl("brass"),
+    h("div", { class: "cb-head-stamp" }, "CONFIDENTIEL"),
+    h("div", { class: "cb-head-t" }, DOSSIER.title || "Dossier 0803"),
+    h("div", { class: "cb-head-s" }, DOSSIER.label || "Ne pas ouvrir avant le 8 mars"),
+    DOSSIER.prologue ? h("div", { class: "cb-head-p" }, DOSSIER.prologue) : null,
+    h("ul", { class: "cb-myst" }, mysteries(state, now).map((m) => h("li", { class: m.ok ? "ok" : "" }, h("span", { class: "q" }, m.q), h("span", { class: "a" }, m.ok ? m.a : "— ?")))));
+  // Hauteur réelle du texte (sinon le prologue et les questions sont coupés sur les petits écrans)
+  const probe = h("div", { style: { position: "absolute", left: "-9999px", top: "0", visibility: "hidden", width: Math.round(W * 0.88) + "px" } }, head);
+  head.style.position = "relative"; head.style.left = head.style.right = "auto";
+  document.body.append(probe);
+  const measured = Math.ceil(head.getBoundingClientRect().height) + 14;
+  probe.remove();
+  head.style.position = head.style.left = head.style.right = "";
+  const L = layout(W, state, now, measured);
+  head.style.minHeight = L.headH + "px";
+
   const board = h("div", { class: "cb-board", style: { height: L.height + "px", width: W + "px" } });
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
@@ -216,14 +233,6 @@ export function buildBoard({ width, state = ctx.state, now = today(), hide = [],
   svg.setAttribute("width", W); svg.setAttribute("height", L.height);
   svg.setAttribute("viewBox", `0 0 ${W} ${L.height}`);
 
-  // Couverture du dossier + les 3 questions
-  const head = h("div", { class: "cb-head", style: { height: L.headH + "px" } },
-    pinEl("brass"),
-    h("div", { class: "cb-head-stamp" }, "CONFIDENTIEL"),
-    h("div", { class: "cb-head-t" }, DOSSIER.title || "Dossier 0803"),
-    h("div", { class: "cb-head-s" }, DOSSIER.label || "Ne pas ouvrir avant le 8 mars"),
-    DOSSIER.prologue ? h("div", { class: "cb-head-p" }, DOSSIER.prologue) : null,
-    h("ul", { class: "cb-myst" }, mysteries(state, now).map((m) => h("li", { class: m.ok ? "ok" : "" }, h("span", { class: "q" }, m.q), h("span", { class: "a" }, m.ok ? m.a : "— ?")))));
   board.append(svg, head);
   const headPin = { x: W / 2, y: 16 };
 
