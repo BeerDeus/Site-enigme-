@@ -329,7 +329,19 @@ export function caseIntro(c, game, x, full) {
         </div>
       </div>
       <div class="ci-skip">toucher pour passer</div>`;
-    ov.querySelector(".ci-l2").textContent = caseTitle(c);
+    // Titre tapé lettre à lettre, sur plusieurs lignes si besoin (le reste est réservé en invisible : pas de saut de mise en page)
+    const l2 = ov.querySelector(".ci-l2"), title = caseTitle(c);
+    const typed = document.createElement("span"), ghost = document.createElement("span");
+    ghost.className = "ghost"; ghost.textContent = title; l2.append(typed, ghost);
+    const typeStart = 350 * T, typeDur = Math.min(900, 30 * title.length) * T;
+    const typeT0 = performance.now();
+    const typeStep = (now) => {
+      if (!l2.isConnected) return;
+      const n = Math.max(0, Math.min(title.length, Math.round(((now - typeT0 - typeStart) / typeDur) * title.length)));
+      typed.textContent = title.slice(0, n); ghost.textContent = title.slice(n);
+      if (n < title.length) requestAnimationFrame(typeStep);
+    };
+    requestAnimationFrame(typeStep);
     document.body.append(ov);
     const timers = [];
     const at = (ms, f) => timers.push(setTimeout(f, ms * T));

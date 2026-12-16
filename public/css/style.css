@@ -655,7 +655,8 @@ textarea.field { font-family: var(--f-type); line-height: 1.5; }
 .ci-tab { position: absolute; top: -22px; left: 12%; height: 24px; padding: 3px 14px 0; font-family: var(--f-type); font-size: 12px; color: var(--ink-soft); border-radius: 8px 8px 0 0; background-image: var(--noise), linear-gradient(170deg, #e0c28c, #d6b47a); box-shadow: 0 -2px 5px rgba(0,0,0,.25); }
 .ci-label { position: absolute; left: 9%; right: 26%; top: 12%; background: #f4ecd8; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); transform: rotate(-1deg); }
 .ci-l1 { font-family: var(--f-type); font-size: 9px; letter-spacing: .08em; color: var(--ink-soft); }
-.ci-l2 { font-family: var(--f-type); font-size: 17px; line-height: 1.2; margin: 6px 0 4px; color: var(--ink); overflow: hidden; white-space: nowrap; animation: ciType calc(.5s * var(--t)) calc(.35s * var(--t)) steps(18) both; }
+.ci-l2 { font-family: var(--f-type); font-size: 17px; line-height: 1.2; margin: 6px 0 4px; color: var(--ink); min-height: 1.2em; overflow-wrap: anywhere; }
+.ci-l2 .ghost { visibility: hidden; }
 .ci-l3 { font-family: var(--f-hand); color: var(--ink-blue); font-size: 17px; }
 .ci-ring { position: absolute; left: 10%; bottom: 10%; width: 80px; height: 80px; border-radius: 50%; border: 5px solid rgba(107,74,34,.28); border-right-color: transparent; transform: rotate(30deg); }
 .ci-stamp { position: absolute; left: 10%; bottom: 30%; font-family: var(--f-stamp); font-size: 32px; letter-spacing: .12em; color: var(--red); border: 4px double var(--red); padding: 4px 12px 0; border-radius: 6px; transform: rotate(-12deg); opacity: .85; animation: ciStamp calc(.35s * var(--t)) calc(.6s * var(--t)) cubic-bezier(.3, 1.6, .5, 1) both; }
