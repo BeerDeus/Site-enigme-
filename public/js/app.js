@@ -72,9 +72,9 @@ async function onAuth(user) {
   ctx.role = role;
   try { const { data, photos, tuning } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; applyTuning(ctx.tuning); }
   catch (e) { console.warn("contenu perso", e); }
-  if (role !== "admin" && !DEMO) sessionStorage.removeItem("simDay");
+  if (role === "player" && !DEMO) sessionStorage.removeItem("simDay");
   // Admin : le jeu tourne sur son parcours test ; sa partie à elle reste visible dans le tableau de bord
-  backend.setScope(role === "admin" ? "testprogress" : "progress");
+  backend.setScope(role === "admin" ? "testprogress" : role === "modo" ? "modoprogress" : "progress");
   const sigOf = (s) => JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
   let sigs = ["", ""];
   const watch = (i, coll) => backend.watchState((s) => {

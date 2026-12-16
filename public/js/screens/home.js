@@ -5,9 +5,9 @@ import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
 import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
-import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin } from "../logic.js";
+import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, isModo } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
-import { topbar, installHint } from "./common.js";
+import { topbar, installHint, modoBar } from "./common.js";
 import { tilt, flipClock, sparkles } from "../decor.js";
 
 function clockText(ms) {
@@ -39,6 +39,7 @@ export function renderHome(root) {
 
   root.append(topbar());
   if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : parcours test, cagnotte séparée de la sienne."));
+  if (isModo()) root.append(modoBar());
 
   // ---------- Coffre ----------
   const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxPot, S.pot) + 12 });
@@ -110,13 +111,7 @@ export function renderHome(root) {
   if (now >= OPENING_DAY) root.append(ceremonyCard(S, st));
   else if (tc) root.append(caseCard(tc));
   else if (now > FINAL_DAY) {
-    root.append(h("div", { class: "folder", "data-tab": "COFFRE SOUS SCELLÉS" },
-      h("div", { class: "paper center" },
-        h("div", { class: "stamp slam" }, "Sous scellés"),
-        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6, marginTop: "14px" } }, "L'enquête est bouclée. Le coffre a été placé sous scellés judiciaires et transmis au juge d'instruction : 7 jours de délai légal avant toute ouverture."),
-        h("p", { class: "hand", style: { fontSize: "22px", margin: "4px 0 10px" } }, "Audience d'ouverture des scellés : le 8 mars. Curieuse coïncidence…"),
-        h("p", { class: "small muted" }, "Les affaires en souffrance peuvent encore être versées au dossier jusqu'à l'audience."),
-        flipCountdown("Ouverture des scellés dans", () => (diffDays(now, OPENING_DAY) - 1) * 86400000 + msUntilParisMidnight(), timers, true))));
+    root.append(sealedCard(now, timers));
   }
 
   // Compte à rebours prochaine affaire
@@ -219,7 +214,17 @@ function lazyFold(title, sub, build) {
 }
 
 // ---------- 8 mars : ouverture du coffre ----------
-function ceremonyCard(S, st) {
+export function sealedCard(now, timers) {
+  return h("div", { class: "folder", "data-tab": "COFFRE SOUS SCELLÉS" },
+      h("div", { class: "paper center" },
+        h("div", { class: "stamp slam" }, "Sous scellés"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6, marginTop: "14px" } }, "L'enquête est bouclée. Le coffre a été placé sous scellés judiciaires et transmis au juge d'instruction : 7 jours de délai légal avant toute ouverture."),
+        h("p", { class: "hand", style: { fontSize: "22px", margin: "4px 0 10px" } }, "Audience d'ouverture des scellés : le 8 mars. Curieuse coïncidence…"),
+        h("p", { class: "small muted" }, "Les affaires en souffrance peuvent encore être versées au dossier jusqu'à l'audience."),
+        flipCountdown("Ouverture des scellés dans", () => (diffDays(now, OPENING_DAY) - 1) * 86400000 + msUntilParisMidnight(), timers, true)));
+}
+
+export function ceremonyCard(S, st) {
   const box = h("div", { class: "folder ceremony", "data-tab": "AUDIENCE D'OUVERTURE DES SCELLÉS" });
   const paper = h("div", { class: "paper center" });
   box.append(paper);

@@ -1,11 +1,15 @@
 import { h, today, realToday, frDateShort, euros } from "../util.js";
 import { icon } from "../icons.js";
-import { toast, modal, confirmBox } from "../fx.js";
+import { toast, modal, confirmBox, confetti } from "../fx.js";
+import { sfx, sound } from "../sfx.js";
+import { sirenFlash } from "../decor.js";
+import { caseIntro, showResult } from "./case.js";
+import { sealedCard, ceremonyCard } from "./home.js";
 import { tuneMeta } from "../games/tune.js";
 import { applyTuning } from "../schedule.js";
 import { BASE_POT, LEVEL_NAMES } from "../config.js";
 import { GAMES } from "../games/index.js";
-import { ctx, caseInfo, stats, SCHEDULE } from "../logic.js";
+import { ctx, caseInfo, stats, SCHEDULE, todayCase } from "../logic.js";
 import { backend } from "../backend.js";
 const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
@@ -72,12 +76,23 @@ export function renderAdmin(root) {
   root.append(h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Bonus / malus manuels"), h("div", { class: "row" }, amt, lbl, add), adjList));
 
   // ---------- Accès rapides ----------
-  const animBtn = h("button", { class: "btn small gold" }, icon("piece", "", true), "Voir l'animation du coffre");
-  animBtn.onclick = () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; };
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Raccourcis"),
-    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"), animBtn),
-    h("p", { class: "small muted" }, "Astuce : en testant une affaire et en la réussissant, tu vois aussi l'animation de gain (simulation, rien n'est enregistré).")));
+    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"))));
+
+  // ---------- Galerie d'animations (aperçus, rien n'est enregistré) ----------
+  root.append(animGallery());
+
+  // ---------- Compte modo ----------
+  const resetModo = h("button", { class: "btn small dark" }, icon("rafraichir"), "Remettre son parcours à zéro");
+  resetModo.onclick = async () => {
+    if (!(await confirmBox("Toutes les affaires jouées par le compte modo redeviennent non résolues.", { title: "Parcours modo à zéro ?", ok: "Remettre à zéro", danger: true }))) return;
+    try { await admin.resetModo(); toast("Parcours modo remis à zéro"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
+  };
+  root.append(h("div", { class: "paper mt" },
+    h("h3", { class: "h-type" }, "Compte modo"),
+    h("p", { class: "small muted" }, "Il voit l'app exactement comme elle, joue sur son propre parcours (cagnotte séparée) et peut changer la date affichée depuis l'accueil. Aucun droit admin."),
+    resetModo));
 
   // ---------- Contenu perso à compléter ----------
   const todos = SCHEDULE.filter((c) => GAMES[c.game].perso?.(c.opts)?.todo);
@@ -242,4 +257,45 @@ async function tuneCase(c) {
   }
   toast(Object.keys(res).length ? "Réglages enregistrés" : "Réglages par défaut rétablis");
   ctx.rerender?.();
+}
+
+// ======================================================
+//  Galerie d'animations
+// ======================================================
+function previewOverlay(build) {
+  const timers = [];
+  const close = h("button", { class: "btn small dark preview-close" }, icon("croix"), "Fermer");
+  const inner = h("div", { class: "preview-inner" });
+  const ov = h("div", { class: "overlay preview-ov" }, inner);
+  inner.append(build(timers), close);
+  close.onclick = () => { timers.forEach(clearInterval); ov.remove(); };
+  document.body.append(ov);
+}
+
+function animGallery() {
+  const S = ctx.realState || ctx.state;
+  const sample = () => todayCase(today()) || SCHEDULE.find((c) => c.day >= today()) || SCHEDULE[0];
+  const finale = SCHEDULE[SCHEDULE.length - 1];
+  const items = [
+    ["Ouverture d'un dossier", "dossier", "Le dossier glisse, se fait tamponner, la ficelle se déroule et il s'ouvre.", () => { const c = sample(); caseIntro(c, GAMES[c.game], { ...caseInfo(c, ctx.state), won: false, locked: false }, true); }],
+    ["Dossier déjà résolu", "tampon", "Version courte avec le tampon vert « Résolu ».", () => { const c = sample(); caseIntro(c, GAMES[c.game], { won: true }, true); }],
+    ["Affaire résolue", "trophee", "Tampon, prime qui compte, pièces qui tombent dans le bocal.", () => showResult({ c: sample(), win: true, score: "aperçu", gain: 6, attempt: 1, oldPot: ctx.state.pot, preview: true })],
+    ["Échec", "sablier", "Tampon rouge et carte qui tremble.", () => showResult({ c: sample(), win: false, score: "aperçu", gain: 0, attempt: 2, oldPot: ctx.state.pot, preview: true })],
+    ["Finale réussie", "cadenas", "Le coffre part sous scellés chez le juge (1er mars).", () => showResult({ c: finale, win: true, score: "aperçu", gain: 15, attempt: 1, oldPot: ctx.state.pot, preview: true })],
+    ["Pièces dans le coffre", "piece", "L'animation de l'accueil quand elle revient avec des gains.", () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
+    ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars, compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
+    ["Cérémonie du 8 mars", "coffre", "Ouverture du coffre, total, détail et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
+    ["Gyrophare", "eclair", "Le flash rouge/bleu qui passe de temps en temps.", () => sirenFlash()],
+    ["Confettis", "etoile", "La pluie de confettis des grandes victoires.", () => { sfx.win(); confetti(160); }],
+  ];
+  const grid = h("div", { class: "anim-grid" });
+  for (const [label, ic, info, run] of items) {
+    const b = h("button", { class: "anim-btn" }, icon(ic, "", true), h("b", {}, label), h("span", {}, info));
+    b.onclick = () => { sound.unlock(); run(); };
+    grid.append(b);
+  }
+  return h("div", { class: "paper mt" },
+    h("h3", { class: "h-type" }, "Animations"),
+    h("p", { class: "small muted" }, "Aperçus : rien n'est enregistré, ni chez toi ni chez elle."),
+    grid);
 }

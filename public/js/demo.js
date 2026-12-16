@@ -3,7 +3,7 @@ import { potOf } from "./config.js";
 import { SCHEDULE } from "./schedule.js";
 
 const KEY = "demo:data";
-const load = () => { try { return { progress: {}, adjustments: [], testprogress: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { progress: {}, adjustments: [], testprogress: {} }; } };
+const load = () => { try { return { progress: {}, adjustments: [], testprogress: {}, modoprogress: {}, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { progress: {}, adjustments: [], testprogress: {}, modoprogress: {} }; } };
 let data = load();
 let COLL = "progress";
 const subs = new Set();
@@ -16,7 +16,7 @@ const emit = () => {
   localStorage.setItem(KEY, JSON.stringify(data));
   subs.forEach(([cb, coll]) => cb(snap(coll)));
 };
-const role = new URLSearchParams(location.search).get("demo") === "admin" ? "admin" : "player";
+const role = ({ admin: "admin", modo: "modo" })[new URLSearchParams(location.search).get("demo")] || "player";
 let authCb = null;
 let logged = sessionStorage.getItem("demo:logged") === "1";
 
@@ -40,6 +40,7 @@ export const backend = {
     addAdjustment: async (amount, label) => { data.adjustments.push({ id: String(Date.now()), amount, label }); emit(); },
     resetTest: async (day) => { delete data.testprogress[day]; emit(); },
     resetAllTest: async () => { data.testprogress = {}; emit(); },
+    resetModo: async () => { data.modoprogress = {}; emit(); },
     removeAdjustment: async (id) => { data.adjustments = data.adjustments.filter((a) => a.id !== id); emit(); },
     exportAll: async () => data,
     saveTuning: async (d) => localStorage.setItem("demo:tuning", JSON.stringify(d)),

@@ -7,6 +7,7 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, addDo
 // Détection du rôle : on tente de lire un doc protégé par les règles
 export async function detectRole() {
   try { await getDoc(doc(db, "meta", "admin")); return "admin"; } catch {}
+  try { await getDoc(doc(db, "meta", "modo")); return "modo"; } catch {}
   try { await getDoc(doc(db, "meta", "player")); return "player"; } catch {}
   return null;
 }
@@ -74,6 +75,7 @@ export const admin = {
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),
   removeAdjustment: (id) => deleteDoc(doc(db, "adjustments", id)),
   resetTest: (day) => deleteDoc(doc(db, "testprogress", day)),
+  async resetModo() { const all = await getDocs(collection(db, "modoprogress")); await Promise.all(all.docs.map((d) => deleteDoc(d.ref))); },
   async resetAllTest() { const all = await getDocs(collection(db, "testprogress")); await Promise.all(all.docs.map((d) => deleteDoc(d.ref))); },
   saveTuning: (days) => setDoc(doc(db, "content", "tuning"), { days, updatedAt: serverTimestamp() }),
   saveContent: (data) => setDoc(doc(db, "content", "perso"), { ...data, updatedAt: serverTimestamp() }),

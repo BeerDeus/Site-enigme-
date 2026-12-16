@@ -6,6 +6,8 @@ import { today } from "./util.js";
 export const ctx = { role: null, user: null, state: null, playing: false };
 
 export const isAdmin = () => ctx.role === "admin";
+// Compte « modo » : interface joueuse, parcours à part, peut changer la date affichée
+export const isModo = () => ctx.role === "modo";
 
 export function caseInfo(c, state = ctx.state, now = today()) {
   const prog = state?.progress?.[c.day] || null;

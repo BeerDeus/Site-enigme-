@@ -221,11 +221,14 @@ async function play(root, c, { resume, sandbox }) {
   }
 }
 
-function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry }) {
+export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry, preview = false }) {
   const isFinal = c.game === "finale" && win;
-  const close = () => { ov.remove(); ctx.playing = false; ctx.rerender?.(); };
-  const back = h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
-  back.onclick = () => setTimeout(close);
+  const close = () => { ov.remove(); if (preview) return; ctx.playing = false; ctx.rerender?.(); };
+  const back = preview
+    ? h("button", { class: "btn dark block" }, icon("croix"), "Fermer l'aperçu")
+    : h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
+  back.onclick = preview ? close : () => setTimeout(close);
+  if (preview) retry = close;
   const card = h("div", { class: "paper result" });
   const ov = h("div", { class: "overlay" }, card);
   document.body.append(ov);
@@ -233,7 +236,7 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
   const stamp = h("div", { class: "stamp slam" + (win ? " green" : "") }, win ? "Affaire résolue" : "Échec");
   card.prepend(icon(win ? "trophee" : "sablier", "", true));
   card.firstChild.style.cssText = `width:56px;height:56px;color:${win ? "var(--gold-3)" : "var(--ink-soft)"};margin:0 auto 4px;display:flex`;
-  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (sandbox ? " · entraînement" : "")), stamp);
+  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (preview ? " · aperçu" : sandbox ? " · entraînement" : "")), stamp);
   setTimeout(() => sfx.stamp(), 120);
   if (score) card.append(h("p", { class: "muted small" }, score));
 
@@ -258,7 +261,7 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
         const counting = countUp(potEl, oldPot, oldPot + gain, 900 + gain * 200, fmtPot);
         await jar.drop(oldPot + gain, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
         await counting; jar.bump();
-        if (!simulate) localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
+        if (!simulate && !preview) localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
         confetti(isFinal ? 200 : 70);
       })();
       if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));
@@ -277,7 +280,8 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
     card.classList.add("shake");
     const next = attempt + 1;
     const lines = [];
-    if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
+    if (preview) lines.push("Aperçu : rien n'est enregistré.");
+    else if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
     else {
       lines.push(`Essai n°${attempt} consommé.`);
       if (next <= MAX_PAID_ATTEMPTS) lines.push(`Prochain essai : prime de ${euros(computeGain(c.level, next, c.day < today()))}.`);
@@ -293,7 +297,7 @@ function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry
 // ======================================================
 //  Ouverture du dossier (animation d'entrée, touchée = passer)
 // ======================================================
-function caseIntro(c, game, x, full) {
+export function caseIntro(c, game, x, full) {
   return new Promise((done) => {
     const T = full ? 1 : 0.45; // version courte si déjà vu dans la session
     const stampTxt = x.won ? "Résolu" : x.locked ? "Scellé" : "Confidentiel";

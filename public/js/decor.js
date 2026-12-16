@@ -1,6 +1,12 @@
 import { h } from "./util.js";
 
 // Décor du bureau : fil rouge, tasse fumante, polaroïd, crayon, trace de tasse — avec parallaxe
+let sirenEl = null;
+export function sirenFlash() {
+  if (!sirenEl) return;
+  sirenEl.classList.remove("on"); void sirenEl.offsetWidth; sirenEl.classList.add("on");
+}
+
 export function desk() {
   const d = h("div", { class: "decor", "aria-hidden": "true" });
   d.innerHTML = `
@@ -43,6 +49,7 @@ export function desk() {
   const blinds = h("div", { class: "blinds", "aria-hidden": "true" });
   const siren = h("div", { class: "siren", "aria-hidden": "true" }, h("i", { class: "r" }), h("i", { class: "b" }));
   document.body.append(blinds, siren);
+  sirenEl = siren;
   const sirenLoop = () => {
     setTimeout(() => {
       if (document.visibilityState === "visible" && !document.querySelector(".game-hud, .ci, .modal-bg")) {

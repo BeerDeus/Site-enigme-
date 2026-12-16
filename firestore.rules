@@ -13,10 +13,13 @@ service cloud.firestore {
     }
     function isAdmin()  { return email() in ["martin.stuis11@gmail.com"]; }
     function isPlayer() { return email() in ["email.de.ta.copine@gmail.com"]; }
-    function isMember() { return isAdmin() || isPlayer(); }
+    // Compte « modo » : voit l'app comme elle, joue sur son propre parcours, sans droits admin
+    function isModo()   { return email() in ["lolgijaloka@gmail.com"]; }
+    function isMember() { return isAdmin() || isPlayer() || isModo(); }
 
     // Détection du rôle côté client (docs qui n'ont pas besoin d'exister)
     match /meta/admin  { allow read: if isAdmin(); }
+    match /meta/modo   { allow read: if isModo(); }
     match /meta/player { allow read: if isMember(); }
 
     // Affaire débloquée à minuit, heure de Paris (UTC+1 jusqu'au 28/03/2027)
@@ -63,6 +66,11 @@ service cloud.firestore {
     // Parcours de test de l'admin (indépendant de la vraie cagnotte)
     match /testprogress/{day} {
       allow read, write: if isAdmin();
+    }
+
+    // Parcours du modo (date simulée libre, donc pas de contrôle de déblocage)
+    match /modoprogress/{day} {
+      allow read, write: if isModo() || isAdmin();
     }
 
     // Contenu perso (énigmes, quiz, photos…) saisi par l'admin
