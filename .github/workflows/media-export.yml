@@ -1,0 +1,49 @@
+name: Export chiffré des photos
+
+# Lancé à la main (ou par Claude) : les photos sont chiffrées avec la clé publique fournie,
+# seul le détenteur de la clé privée peut les lire. Les journaux publics ne contiennent que du chiffré.
+on:
+  workflow_dispatch:
+    inputs:
+      pubkey:
+        description: "Clé publique RSA (PEM encodé en base64, sur une ligne)"
+        required: true
+      what:
+        description: "pieces | photos | all"
+        default: "all"
+      only:
+        description: "N° de pièces (ex : 2,5) — vide = toutes"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exporter et chiffrer
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PUBKEY: ${{ inputs.pubkey }}
+          WHAT: ${{ inputs.what }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -e
+          umask 077
+          W="$RUNNER_TEMP/m"; mkdir -p "$W/img"
+          echo "$SA" > "$W/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$W/sa.json"
+          npm install --no-save --silent google-auth-library@9
+          node scripts/export-media.mjs "$W/img" "$WHAT" "$ONLY"
+          rm -f "$W/sa.json"
+          echo "$PUBKEY" | base64 -d > "$W/pub.pem"
+          tar -C "$W/img" -czf "$W/img.tgz" .
+          openssl rand -out "$W/k" 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "$W/img.tgz" -out "$W/img.enc" -pass file:"$W/k"
+          openssl pkeyutl -encrypt -pubin -inkey "$W/pub.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$W/k" -out "$W/k.enc"
+          rm -rf "$W/img" "$W/img.tgz" "$W/k"
+          echo "=====KEY====="; base64 -w 0 "$W/k.enc"; echo
+          echo "=====DATA====="; base64 -w 0 "$W/img.enc"; echo
+          echo "=====END====="
