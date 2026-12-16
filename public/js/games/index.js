@@ -26,6 +26,7 @@ export const GAMES = Object.fromEntries(
 // Titre de l'affaire (varie selon les occurrences du jeu)
 export function caseTitle(c) {
   const g = GAMES[c.game];
+  if (c.opts?.title && !g.perso) return c.opts.title;
   const b = g.brief(c.level, c.opts || {});
   if (b.title) return b.title;
   return g.titles[(c.level - 1) % g.titles.length];

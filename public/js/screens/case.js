@@ -6,8 +6,14 @@ import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
 import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
-import { ctx, caseInfo, byDay, isAdmin, stats } from "../logic.js";
+import { ctx, caseInfo, byDay, isAdmin, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
+import { lateLifted, boostsFor, hasHeard, markHeard, hasSeenGame, markSeenGame, pref, recordWin, syncMedals } from "../agent.js";
+import { chapterOf, openBoard, isPivot } from "../board.js";
+import { CHAPTERS } from "../content/story.js";
+import { tapeDeck, hasAudio } from "../tape.js";
+import { celebrate } from "../ceremony.js";
+import { redacted } from "./home.js";
 import { topbar } from "./common.js";
 import { levelMarks } from "./home.js";
 import { FINAL_MESSAGE } from "../content/perso.js";
@@ -30,15 +36,21 @@ export function renderCase(root, day) {
     return;
   }
 
-  // Essai interrompu d'un jeu non reprenable → compté comme échec
+  // Essai interrompu d'un jeu non reprenable : compté comme échec,
+  // sauf si l'app a été fermée par iOS pendant une pause (annulé, une fois par affaire)
   let pendingClose = Promise.resolve();
   if (x.open && !game.resumable && !x.won) {
-    pendingClose = backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" })
-      .then(() => toast("L'essai précédent a été interrompu : il compte comme un échec."))
+    const bgKey = `bg:${day}:${x.attempts}`;
+    const canVoid = !!localStorage.getItem(bgKey) && !((x.prog?.voids || 0) >= 1);
+    localStorage.removeItem(bgKey);
+    pendingClose = (canVoid
+      ? backend.voidAttempt(day, x.prog).then(() => toast("L'app a été fermée pendant l'épreuve : cet essai est annulé, il ne compte pas (une fois par affaire).", 5200))
+      : backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" }).then(() => toast("L'essai précédent a été interrompu : il compte comme un échec.")))
       .catch(console.error);
   }
 
   const brief = game.brief(c.level, c.opts || {});
+  if (c.opts?.story) brief.story = c.opts.story;
   const typed = h("div", { class: "typed" });
   const resume = x.open && game.resumable && !x.won && !(today() >= OPENING_DAY && !isAdmin());
   const closed = today() >= OPENING_DAY && !isAdmin(); // après l'ouverture du coffre : entraînement seulement
@@ -59,12 +71,61 @@ export function renderCase(root, day) {
     if (n > MAX_PAID_ATTEMPTS) notes.push("Plus de prime : l'honneur seulement.");
     else if (attemptMult(n) < 1) notes.push(`Essai n°${n} : prime à ${attemptMult(n) * 100} %.`);
     if (x.late) notes.push(`Affaire en retard : prime ×${LATE_MULT}.`);
+    else if (x.overdue && lateLifted(c.day)) notes.push("Malus de retard levé par le QG.");
     if (notes.length) primeLine.append(h("span", { class: "warn-note" }, notes.join(" ")));
   }
 
-  const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") },
-    icon(resume ? "suivant" : "loupe"),
-    x.won || closed ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête");
+  const startLabel = x.won || closed ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête";
+  const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") }, icon(resume ? "suivant" : "loupe"), startLabel);
+
+  // Fil rouge : chapitre du dossier 0803
+  const ch = chapterOf(c.day);
+  const thread = ch ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${ch.n} · ${ch.title}${ch.pivot === c.day ? " · pièce maîtresse" : ""}`) : null;
+
+  // Bande du Commissaire : à écouter avant de pouvoir commencer
+  const tapeCh = CHAPTERS.find((k) => k.audio?.day === c.day);
+  let tapeBox = null;
+  if (tapeCh && hasAudio(tapeCh.audio.id)) {
+    const id = tapeCh.audio.id;
+    if (!hasHeard(id)) {
+      startBtn.disabled = true;
+      startBtn.classList.remove("pulse");
+      startBtn.replaceChildren(icon("cadenas"), "Écoutez d'abord la bande");
+      tapeBox = h("div", { class: "brief-tape" },
+        h("div", { class: "brief-tape-k" }, "Pièce jointe au dossier"),
+        tapeDeck({ id, title: tapeCh.audio.title, label: "à écouter avant d'ouvrir l'enquête", required: true, onEnded: () => {
+          markHeard(id);
+          startBtn.disabled = false;
+          startBtn.classList.add("pulse");
+          startBtn.replaceChildren(icon(resume ? "suivant" : "loupe"), startLabel);
+          startBtn.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 400 });
+        } }));
+    } else {
+      const again = h("button", { class: "link-btn" }, icon("son"), "Réécouter la bande du Commissaire");
+      tapeBox = h("div", { class: "brief-tape done" }, again);
+      again.onclick = () => again.replaceWith(tapeDeck({ id, title: tapeCh.audio.title, heard: true }));
+    }
+  }
+
+  // Télégramme « indice » pour cette affaire
+  const hints = boostsFor(c.day, "indice").filter((b) => b.text);
+  const hintBox = hints.length ? h("div", { class: "brief-hint" }, h("div", { class: "tip-k" }, "Télégramme du QG"), hints.map((b) => h("div", { class: "hand" }, b.text))) : null;
+
+  // Première fois sur ce type d'épreuve : fiche technique + essai blanc gratuit
+  let howBox = null;
+  if (!hasSeenGame(c.game) && !x.won && !closed && !resume && game.howto?.length && c.game !== "finale") {
+    const practice = h("button", { class: "btn block dark mt" }, icon("cible"), "Essai blanc (gratuit, rien n'est compté)");
+    practice.onclick = async () => {
+      practice.disabled = true;
+      sfx.unlock();
+      await pendingClose.catch(() => {});
+      play(root, c, { resume: false, sandbox: true, practice: true }).finally(() => (practice.disabled = false));
+    };
+    howBox = h("div", { class: "howto" },
+      h("div", { class: "howto-k" }, h("span", {}, "Nouveau"), "Fiche technique : première affaire de ce type"),
+      h("ol", {}, game.howto.map((st, i) => h("li", {}, h("i", {}, String(i + 1)), icon(st.icon || "loupe", "", true), h("span", {}, st.text)))),
+      practice);
+  }
 
   const paper = h("div", { class: "paper lined margin briefing" },
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
@@ -72,21 +133,25 @@ export function renderCase(root, day) {
       h("span", { class: "small", style: { display: "flex", gap: "6px", alignItems: "center" } }, LEVEL_NAMES[c.level], levelMarks(c.level))),
     h("h2", {}, caseTitle(c)),
     h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon, "", true), game.name),
+    thread,
+    tapeBox,
     typed,
     h("ul", { class: "rules" }, brief.rules.map((r) => h("li", {}, r))),
+    hintBox,
+    howBox,
     primeLine,
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px" } },
       h("span", { class: "small muted" }, "Essais"), dots),
     !x.won ? h("div", { class: "small muted mt" }, game.resumable
       ? "Cette épreuve peut être reprise si vous quittez l'application."
-      : "Attention : une fois lancée, quitter l'épreuve compte comme un échec.") : null,
+      : "Si l'application est quittée pendant l'épreuve, elle se met en pause. Abandonner compte comme un échec.") : null,
     startBtn);
   if (x.won) paper.append(h("div", { class: "stamp green slam", style: { position: "absolute", right: "14px", top: "54px", fontSize: "34px" } }, "Résolu"));
 
   const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper);
   root.append(wrap, deskFoot());
   const introKey = "intro:" + c.day;
-  const full = !sessionStorage.getItem(introKey);
+  const full = !sessionStorage.getItem(introKey) && !pref("shortIntro");
   sessionStorage.setItem(introKey, "1");
   paper.classList.add("brief-wait");
   caseIntro(c, game, x, full).then(() => { paper.classList.remove("brief-wait"); paper.classList.add("brief-in"); });
@@ -96,6 +161,7 @@ export function renderCase(root, day) {
     startBtn.disabled = true;
     sfx.unlock();
     await pendingClose.catch(() => {});
+    if (!sandbox) markSeenGame(c.game);
     play(root, c, { resume, sandbox }).finally(() => (startBtn.disabled = false));
   };
   return () => cleanups.forEach((f) => f());
@@ -104,7 +170,7 @@ export function renderCase(root, day) {
 // ======================================================
 //  Partie
 // ======================================================
-async function play(root, c, { resume, sandbox }) {
+async function play(root, c, { resume, sandbox, practice = false }) {
   const game = GAMES[c.game];
   const x = caseInfo(c);
   let attempt;
@@ -294,15 +360,18 @@ async function play(root, c, { resume, sandbox }) {
     try { cleanup?.(); } catch {}
     ctx.abort = null;
     const now = today();
-    const late = c.day < now;
+    const late = c.day < now && !lateLifted(c.day);
     const gain = win ? computeGain(c.level, sandbox ? 1 : attempt, late) : 0;
     const oldPot = ctx.state.pot;
+    let record = null;
     if (!sandbox) {
       store.clear();
       try { await backend.endAttempt(c.day, { success: win, gain, late, score }); }
       catch (e) { console.error(e); toast("Erreur d'enregistrement : vérifiez la connexion puis rouvrez l'affaire."); }
+      if (win) { try { record = recordWin(c, meta || {}, { attempt, late }); } catch (e) { console.error(e); } }
     }
-    showResult({ c, win, score, meta, gain, attempt, sandbox, oldPot, late, retry: () => play(root, c, { resume: false, sandbox }) });
+    if (practice) markSeenGame(c.game);
+    showResult({ c, win, score, meta, gain, attempt, sandbox, practice, record, oldPot, late, retry: () => play(root, c, { resume: false, sandbox, practice }) });
   }
 
   try {
@@ -313,13 +382,30 @@ async function play(root, c, { resume, sandbox }) {
   }
 }
 
-export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, oldPot, late, retry, preview = false }) {
+export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, practice = false, record = null, oldPot, late, retry, preview = false }) {
   const isFinal = c.game === "finale" && win;
   const close = () => { ov.remove(); if (preview) return; ctx.playing = false; ctx.rerender?.(); };
   const back = preview
     ? h("button", { class: "btn dark block" }, icon("croix"), "Fermer l'aperçu")
-    : h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
-  back.onclick = preview ? close : () => setTimeout(close);
+    : practice
+      ? h("button", { class: "btn block pulse" }, icon("loupe"), "Ouvrir l'enquête pour de vrai")
+      : h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
+  back.onclick = preview || practice ? close : () => setTimeout(close);
+  // Victoire comptée : la pièce va s'épingler au tableau de l'enquête
+  const pinIt = win && !sandbox && !preview && chapterOf(c.day);
+  const pinBtn = pinIt ? h("button", { class: "btn block pulse" }, icon("empreinte"), isPivot(c.day) ? "Découvrir la pièce maîtresse" : "Épingler la pièce au tableau") : null;
+  if (pinBtn) {
+    back.classList.add("ghosty");
+    pinBtn.onclick = async () => {
+      pinBtn.disabled = true;
+      ov.classList.add("out");
+      await openBoard({ animate: [c.day] });
+      ov.remove();
+      ctx.playing = false;
+      if (location.hash !== "#/") location.hash = "#/"; else ctx.rerender?.();
+      setTimeout(celebrate, 700);
+    };
+  }
   if (preview) retry = close;
   const card = h("div", { class: "paper result" });
   const ov = h("div", { class: "overlay" }, card);
@@ -328,14 +414,16 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, o
   const stamp = h("div", { class: "stamp slam" + (win ? " green" : "") }, win ? "Affaire résolue" : "Échec");
   card.prepend(icon(win ? "trophee" : "sablier", "", true));
   card.firstChild.style.cssText = `width:56px;height:56px;color:${win ? "var(--gold-3)" : "var(--ink-soft)"};margin:0 auto 4px;display:flex`;
-  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (preview ? " · aperçu" : sandbox ? " · entraînement" : "")), stamp);
+  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (preview ? " · aperçu" : practice ? " · essai blanc" : sandbox ? " · entraînement" : "")), stamp);
   setTimeout(() => sfx.stamp(), 120);
   if (score) card.append(h("p", { class: "muted small" }, score));
 
   if (win) {
     setTimeout(() => sfx.win(), 450);
     const simulate = false;
-    if (sandbox && !simulate) {
+    if (practice) {
+      card.append(h("p", {}, "Bien joué ! C'était un essai blanc : rien n'est compté. Vous êtes prête pour le vrai."));
+    } else if (sandbox && !simulate) {
       card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
     } else {
       if (simulate) card.append(h("p", { class: "small muted" }, "Simulation admin : animation réelle, rien n'est enregistré."));
@@ -357,6 +445,7 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, o
         confetti(isFinal ? 200 : 70);
       })();
       if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));
+      if (record?.isRecord) card.append(h("div", { class: "record-tag" }, "★ Nouveau record personnel"));
     }
     if (isFinal) {
       card.append(h("div", { class: "paper mt", style: { background: "#fff8e6" } },
@@ -366,13 +455,17 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, o
         h("p", { class: "hand", style: { fontSize: "22px" } }, "Le juge a fixé l'audience d'ouverture au 8 mars… curieuse coïncidence."),
         h("p", { class: "small muted" }, "D'ici là, les affaires en souffrance peuvent encore être versées au dossier.")));
     }
-    card.append(h("div", { class: "actions" }, back));
+    // Teaser du lendemain
+    const tomorrow = !preview && !sandbox ? SCHEDULE.find((k) => k.day > today()) : null;
+    if (tomorrow && !isFinal) card.append(h("div", { class: "result-teaser" }, h("span", { class: "rt-k" }, `Demain · N°${tomorrow.n}`), redacted(caseTitle(tomorrow), tomorrow.day), levelMarks(tomorrow.level)));
+    card.append(h("div", { class: "actions" }, pinBtn, back));
   } else {
     setTimeout(() => sfx.lose(), 450);
     card.classList.add("shake");
     const next = attempt + 1;
     const lines = [];
     if (preview) lines.push("Aperçu : rien n'est enregistré.");
+    else if (practice) lines.push("Ce n'était qu'un essai blanc : rien n'est compté. Réessayez autant que vous voulez, ou lancez le vrai.");
     else if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
     else {
       lines.push(`Essai n°${attempt} consommé.`);
@@ -383,7 +476,7 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, o
     let tip = null;
     try { tip = GAMES[c.game].tips?.(meta || {}, c.level, c.opts || {}); } catch (e) { console.error(e); }
     if (tip) card.append(h("div", { class: "tip-note" }, h("div", { class: "tip-k" }, "Note du Commissaire"), h("div", { class: "hand" }, tip)));
-    const again = h("button", { class: "btn block" }, icon("rafraichir"), "Réessayer");
+    const again = h("button", { class: "btn block" + (practice ? " dark" : "") }, icon("rafraichir"), practice ? "Refaire un essai blanc" : "Réessayer");
     again.onclick = () => { ov.remove(); retry(); };
     card.append(h("div", { class: "actions" }, again, back));
   }

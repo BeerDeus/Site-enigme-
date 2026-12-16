@@ -32,7 +32,7 @@ function loader(text = "Ouverture des archives…") {
 let shownHash = location.hash, asking = false;
 function render() {
   shownHash = location.hash;
-  if (!ctx.state) return loader();
+  if (!ctx.state || !ctx.agent) return loader();
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
   document.body.classList.toggle("in-case", !!m);
@@ -71,7 +71,7 @@ async function onAuth(user) {
   const role = await backend.detectRole();
   if (!role) return screen(renderDenied, user);
   ctx.role = role;
-  try { const { data, photos, tuning } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; applyTuning(ctx.tuning); }
+  try { const { data, photos, tuning, media } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; ctx.media = media || {}; applyTuning(ctx.tuning); }
   catch (e) { console.warn("contenu perso", e); }
   if (role === "player" && !DEMO) sessionStorage.removeItem("simDay");
   // Admin : le jeu tourne sur son parcours test ; sa partie à elle reste visible dans le tableau de bord
@@ -84,11 +84,26 @@ async function onAuth(user) {
     const sig = sigOf(s);
     if (sig === sigs[i]) return;
     sigs[i] = sig;
-    if (!ctx.playing && ctx.state && ctx.realState) render();
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
   }, coll);
   const u0 = watch(0);
   const u1 = role === "admin" ? watch(1, "progress") : () => {};
-  unsub = () => { u0(); u1(); };
+  // Profil d'agent + télégrammes du QG
+  ctx.agent = null; ctx.boosts = [];
+  let bsig = "";
+  const u2 = backend.watchAgent((a) => {
+    const first = !ctx.agent;
+    ctx.agent = a || {};
+    if (first && !ctx.playing && ctx.state && ctx.realState) render();
+  });
+  const u3 = backend.watchBoosts((b) => {
+    ctx.boosts = b;
+    const sig = JSON.stringify(b.map((x) => [x.id, x.read]));
+    if (sig === bsig) return;
+    bsig = sig;
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
+  });
+  unsub = () => { u0(); u1(); u2(); u3(); };
 }
 
 async function boot() {
@@ -107,6 +122,8 @@ async function boot() {
         detectRole: store.detectRole, watchState: store.watchState, setScope: store.setScope,
         beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
         login: store.login, logout: store.logout,
+        watchAgent: store.watchAgent, saveAgent: store.saveAgent, watchBoosts: store.watchBoosts, readBoost: store.readBoost,
+        voidAttempt: store.voidAttempt, loadBlob: store.loadBlob,
       });
       store.onUser(onAuth);
     }

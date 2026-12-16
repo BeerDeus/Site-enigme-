@@ -1,5 +1,6 @@
 import { START_DAY, REWARDS } from "./config.js";
 import { addDays } from "./util.js";
+import { DAYS } from "./content/story.js";
 
 // Calendrier des affaires : une ligne = un jour, à partir du 25 décembre.
 // [jeu, niveau (1-4, 5 = finale), options]
@@ -18,8 +19,8 @@ const PLAN = [
   ["intrus", 1],
   ["labyrinthe", 1],
   ["sequence", 1],
-  ["anagramme", 1],
   ["crochetage", 1],
+  ["anagramme", 1],                    // 6 janv (Épiphanie)
   ["polygraphe", 1],
   ["temoin", 1],
   ["motmystere", 1],
@@ -78,14 +79,16 @@ const PLAN = [
   ["finale", 5],                       // 1er mars (le 8 mars : ouverture du coffre)
 ];
 
-export const SCHEDULE = PLAN.map(([game, level, opts = {}], i) => ({
-  n: i + 1,
-  day: addDays(START_DAY, i),
-  game,
-  level,
-  reward: REWARDS[level],
-  opts,
-}));
+// Fil rouge : opts thématiques du jour (titre, histoire, contenu imposé)
+export const SCHEDULE = PLAN.map(([game, level, opts = {}], i) => {
+  const day = addDays(START_DAY, i);
+  const d = DAYS[day] || {};
+  return {
+    n: i + 1, day, game, level, reward: REWARDS[level],
+    opts: { ...opts, ...(d.opts || {}), ...(d.title ? { title: d.title } : {}), ...(d.story ? { story: d.story } : {}) },
+    theme: d.theme || null,
+  };
+});
 
 export const byDay = Object.fromEntries(SCHEDULE.map((c) => [c.day, c]));
 export const MAX_TOTAL = SCHEDULE.reduce((t, c) => t + c.reward, 0);

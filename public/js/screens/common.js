@@ -5,16 +5,17 @@ import { sound } from "../sfx.js";
 import { backend } from "../backend.js";
 import { isAdmin, ctx } from "../logic.js";
 import { START_DAY, OPENING_DAY } from "../config.js";
+import { badgeButton } from "./carnet.js";
 
 export function topbar({ back = null, title = null } = {}) {
   const snd = h("button", { class: "icon-btn", title: "Son" }, icon(sound.on ? "son" : "muet"));
   snd.onclick = () => { const on = sound.toggle(); snd.replaceChildren(icon(on ? "son" : "muet")); };
   const left = back
     ? h("a", { class: "icon-btn", href: back, title: "Retour" }, icon("retour"))
-    : h("div", { class: "brand" }, icon("empreinte", "", true), "Opération 8 mars");
+    : h("div", { class: "brand-wrap" }, ctx.agent ? badgeButton() : null, h("div", { class: "brand" }, ctx.agent ? null : icon("empreinte", "", true), "Opération 8 mars"));
   const right = h("div", { style: { display: "flex", gap: "8px" } }, snd);
   if (isAdmin()) right.append(h("a", { class: "icon-btn", href: location.hash.startsWith("#/admin") ? "#/" : "#/admin", title: "Admin" }, icon(location.hash.startsWith("#/admin") ? "dossier" : "engrenage")));
-  if (!back) {
+  if (!back && !ctx.agent) {
     const out = h("button", { class: "icon-btn", title: "Déconnexion" }, icon("sortie"));
     out.onclick = async () => { if (await confirmBox("Tu pourras revenir à tout moment avec ton badge.", { title: "Quitter le QG ?", ok: "Se déconnecter", cancel: "Rester" })) backend.logout(); };
     right.append(out);

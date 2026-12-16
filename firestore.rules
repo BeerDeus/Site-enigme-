@@ -30,7 +30,8 @@ service cloud.firestore {
         && request.time < timestamp.date(2027, 3, 8) - duration.value(1, "h");
     }
     function shapeOk(d) {
-      return d.keys().hasOnly(["attempts", "open", "success", "gain", "late", "score", "updatedAt"])
+      return d.keys().hasOnly(["attempts", "open", "success", "gain", "late", "score", "updatedAt", "voids"])
+        && (!("voids" in d) || d.voids is int)
         && d.attempts is int && d.open is bool && d.success is bool
         && (d.gain is int || d.gain is float) && d.gain >= 0 && d.gain <= 15
         && d.late is bool && d.score is string && d.score.size() <= 200
@@ -52,14 +53,23 @@ service cloud.firestore {
         && shapeOk(request.resource.data)
         && (
           // nouvel essai
-          (request.resource.data.attempts == resource.data.attempts + 1
+          (request.resource.data.get("voids", 0) == resource.data.get("voids", 0)
+            && request.resource.data.attempts == resource.data.attempts + 1
             && request.resource.data.open == true
             && request.resource.data.success == false && request.resource.data.gain == 0)
           ||
           // clôture de l'essai en cours
-          (request.resource.data.attempts == resource.data.attempts
+          (request.resource.data.get("voids", 0) == resource.data.get("voids", 0)
+            && request.resource.data.attempts == resource.data.attempts
             && resource.data.open == true && request.resource.data.open == false
             && (request.resource.data.success == true || request.resource.data.gain == 0))
+          ||
+          // essai annulé : l'app a été fermée par iOS pendant l'épreuve (une seule fois par affaire)
+          (resource.data.open == true && request.resource.data.open == false
+            && request.resource.data.attempts == resource.data.attempts - 1
+            && request.resource.data.success == false && request.resource.data.gain == 0
+            && request.resource.data.voids == resource.data.get("voids", 0) + 1
+            && request.resource.data.voids <= 1)
         );
     }
 
@@ -77,6 +87,22 @@ service cloud.firestore {
     match /content/{id} {
       allow read: if isMember();
       allow write: if isAdmin();
+    }
+
+    // Profil d'agent (grade, médailles, bandes écoutées…) : un doc par parcours
+    match /agent/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin()
+        || (id == "player" && isPlayer())
+        || (id == "modo" && isModo());
+    }
+
+    // Télégrammes du QG (coups de pouce) : écrits par l'admin, marqués « lus » par le destinataire
+    match /boosts/{id} {
+      allow read: if isMember();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || ((isPlayer() || isModo()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]));
     }
 
     match /adjustments/{id} {

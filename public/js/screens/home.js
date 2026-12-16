@@ -10,6 +10,15 @@ import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/per
 import { topbar, installHint, modoBar } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
+import { chapterOf, openBoard, unpinned, closedCount } from "../board.js";
+import { CHAPTERS, DAYS } from "../content/story.js";
+import { hasAudio, tapeDeck } from "../tape.js";
+import { hasHeard, weeks, recapRead, addShake, lateLifted } from "../agent.js";
+import { openRecap } from "./carnet.js";
+import { celebrate } from "../ceremony.js";
+import { backend } from "../backend.js";
+import { toast } from "../fx.js";
+import { hashStr } from "../util.js";
 
 function clockText(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -69,8 +78,10 @@ export function renderHome(root) {
       bar));
   }
   tilt(vault, 4);
+  const slot = notifSlot(now);
+  if (slot) root.append(slot);
   // toucher le bocal le secoue
-  jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); });
+  jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); if (addShake() === 20) setTimeout(celebrate, 600); });
 
   const lastKey = "lastPot:" + (ctx.user?.uid || "x");
   const simFrom = isAdmin() ? parseFloat(sessionStorage.getItem("potAnimFrom")) : NaN;
@@ -140,19 +151,23 @@ export function renderHome(root) {
     root.append(list);
   }
 
-  // ---------- À venir : seulement les prochains dossiers ----------
+  // ---------- À venir : demain (caviardé) + dossiers scellés ----------
   const upcoming = SCHEDULE.filter((c) => c.day > now).slice(0, 4);
-  if (upcoming.length) {
+  if (upcoming.length && now >= addDaysSafe(START_DAY, -1)) {
     root.append(h("div", { class: "section-title" }, "À venir"));
+    root.append(teaserCard(upcoming[0]));
     const row = h("div", { class: "archive upcoming" });
-    upcoming.forEach((c) => row.append(archItem(c, now)));
+    upcoming.slice(1).forEach((c) => row.append(sealedItem(c)));
     const rest = SCHEDULE.filter((c) => c.day > now).length - upcoming.length;
     if (rest > 0) row.append(h("div", { class: "arch-more" }, `+ ${rest} scellés`));
-    root.append(row);
+    if (upcoming.length > 1) root.append(row);
   }
 
-  // ---------- Dossiers passés : repliés, rendus à l'ouverture ----------
-  const past = SCHEDULE.filter((c) => c.day < now);
+  // ---------- Tableau de l'enquête (entrée discrète) ----------
+  if (now >= START_DAY && CHAPTERS.some((ch) => ch.from <= now)) root.append(boardEntry(now));
+
+  // ---------- Dossiers passés : admin seulement (la joueuse a le calendrier du carnet) ----------
+  const past = isAdmin() ? SCHEDULE.filter((c) => c.day < now) : [];
   if (past.length) {
     const won = past.filter((c) => caseInfo(c).won).length;
     root.append(lazyFold(`Dossiers résolus / classés`, `${won} résolu${won > 1 ? "s" : ""} sur ${past.length}`, () => {
@@ -170,7 +185,89 @@ export function renderHome(root) {
   }
 
   root.append(installHint());
-  return () => timers.forEach(clearInterval);
+  // Promotions / médailles en attente, et pièces gagnées hors animation
+  const ct = setTimeout(celebrate, 1400);
+  return () => { timers.forEach(clearInterval); clearTimeout(ct); };
+}
+
+const addDaysSafe = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+// Titre caviardé : quelques lettres visibles (déterministe)
+export function redacted(text, seed, ratio = 0.38) {
+  const wrap = h("span", { class: "redact-title" });
+  [...text].forEach((ch, i) => {
+    const show = /[\s'’·,.:!?«»\-]/.test(ch) || (hashStr(seed + ":" + i) % 100) < ratio * 100;
+    wrap.append(show ? ch : h("i", {}, ch));
+  });
+  return wrap;
+}
+
+function teaserCard(c) {
+  const g = GAMES[c.game];
+  const card = h("div", { class: "teaser paper" },
+    h("div", { class: "teaser-k" }, `Demain · ${frDate(c.day, true)}`),
+    h("div", { class: "teaser-t" }, `N°${c.n} — `, redacted(caseTitle(c), c.day)),
+    h("div", { class: "teaser-m" }, h("span", { class: "teaser-cat" }, icon(g.icon), "catégorie : ", h("i", { class: "redact-word" }, g.cat)), levelMarks(c.level)),
+    h("div", { class: "stamp teaser-stamp" }, "Scellé"));
+  return card;
+}
+
+function sealedItem(c) {
+  return h("div", { class: "arch locked sealed-teaser" },
+    h("div", { class: "d" }, frDateShort(c.day)),
+    h("div", { class: "n" }, `N°${c.n}`),
+    icon("cadenas"),
+    h("div", { class: "redact-bars" }, h("i"), h("i")));
+}
+
+function boardEntry(now) {
+  const pinned = SCHEDULE.filter((c) => c.day <= now && ctx.state.progress[c.day]?.success).length;
+  const ch = chapterOf(now) || [...CHAPTERS].reverse().find((x) => x.from <= now);
+  const fresh = unpinned().length;
+  const b = h("button", { class: "board-entry" },
+    h("div", { class: "be-cork" }, h("i"), h("i"), h("i")),
+    h("div", { class: "be-txt" }, h("b", {}, "Tableau de l'enquête"), h("span", {}, `Dossier 0803 · ${pinned} pièce${pinned > 1 ? "s" : ""} épinglée${pinned > 1 ? "s" : ""}${ch ? ` · chap. ${ch.n}` : ""}`)),
+    fresh ? h("span", { class: "tag todo" }, `+${fresh}`) : icon("suivant"));
+  b.onclick = () => openBoard({ animate: unpinned() }).then(() => { ctx.rerender?.(); setTimeout(celebrate, 300); });
+  return b;
+}
+
+// Un seul emplacement de notification sur l'accueil (télégramme > rapport hebdo)
+function notifSlot(now) {
+  const tel = (ctx.boosts || []).find((b) => !b.read);
+  if (tel) return telegram(tel);
+  const w = weeks(now).filter((x) => x.available && !recapRead(x.id)).pop();
+  if (w) {
+    const n = weeks(now).filter((x) => x.available).indexOf(w) + 1;
+    const b = h("button", { class: "notif recap" }, icon("registre", "", true),
+      h("div", {}, h("b", {}, `Rapport hebdomadaire n°${n}`), h("span", {}, `Semaine du ${frDate(w.from)} au ${frDate(w.to)} · tamponné par le Commissaire`)),
+      h("span", { class: "notif-go" }, "Lire"));
+    b.onclick = () => openRecap(w, n);
+    return b;
+  }
+  return null;
+}
+
+const BOOST_LINE = {
+  essai: (c) => `Un essai vous est rendu sur l'affaire n°${c.n}.`,
+  indice: (c) => `Indice pour l'affaire n°${c.n} :`,
+  retard: (c) => `Le malus de retard est levé sur l'affaire n°${c.n}.`,
+};
+function telegram(b) {
+  const c = b.day ? SCHEDULE.find((x) => x.day === b.day) : null;
+  const ok = h("button", { class: "btn small ink" }, "Bien reçu");
+  const go = c ? h("a", { class: "btn small dark", href: `#/affaire/${c.day}` }, "Ouvrir l'affaire") : null;
+  const strip = (t) => h("div", { class: "tg-strip" }, t);
+  const card = h("div", { class: "telegram" },
+    h("div", { class: "tg-head" }, h("span", {}, "TÉLÉGRAMME"), h("span", {}, "QG · BRIGADE SPÉCIALE")),
+    c && BOOST_LINE[b.type] ? strip(BOOST_LINE[b.type](c).toUpperCase()) : null,
+    b.text ? strip(String(b.text).toUpperCase().replace(/\.\s*/g, " STOP ")) : null,
+    h("div", { class: "tg-sign" }, "— " + SENDER_NAME),
+    h("div", { class: "row", style: { justifyContent: "flex-end", marginTop: "8px" } }, go, ok));
+  ok.onclick = async () => { sfx.stamp(); card.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(40px) rotate(4deg)" }], { duration: 350, fill: "forwards" }); try { await backend.readBoost(b.id); } catch (e) { console.error(e); } };
+  if (go) go.onclick = () => backend.readBoost(b.id).catch(() => {});
+  setTimeout(() => sfx.type(), 300);
+  return card;
 }
 
 function caseCard(c) {
@@ -180,6 +277,8 @@ function caseCard(c) {
     h("div", { class: "meta" }, h("span", {}, frDate(c.day, true)), h("span", { class: "label" }, g.cat)),
     h("div", { class: "title" }, caseTitle(c)),
     h("div", { class: "kind" }, icon(g.icon, "", true), g.name),
+    chapterOf(c.day) ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${chapterOf(c.day).n} · ${chapterOf(c.day).title}`) : null,
+    tapePending(c) ? h("div", { class: "case-tape" }, icon("son", "", true), "Une bande du Commissaire vous attend") : null,
     h("div", { class: "stats" },
       h("div", { class: "stat" }, h("div", { class: "k" }, "Prime"), h("div", { class: "v gold" }, x.won ? euros(x.prog.gain) : x.nextGain ? "+" + euros(x.nextGain) : "0 €")),
       h("div", { class: "stat" }, h("div", { class: "k" }, "Difficulté"), h("div", { class: "v", style: { fontSize: "16px", paddingTop: "4px" } }, levelMarks(c.level))),
@@ -191,6 +290,11 @@ function caseCard(c) {
   } else if (!x.attempts) card.append(h("div", { class: "stamp result-stamp new-stamp" }, "Nouveau"));
   tilt(card, 4);
   return card;
+}
+
+function tapePending(c) {
+  const ch = CHAPTERS.find((x) => x.audio?.day === c.day);
+  return ch && hasAudio(ch.audio.id) && !hasHeard(ch.audio.id);
 }
 
 function archItem(c, now) {
