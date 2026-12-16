@@ -5,7 +5,7 @@ import { sound } from "../sfx.js";
 import { backend } from "../backend.js";
 import { isAdmin, ctx } from "../logic.js";
 import { START_DAY, OPENING_DAY } from "../config.js";
-import { badgeButton } from "./carnet.js";
+import { badgeButton, menuButton } from "./carnet.js";
 
 export function topbar({ back = null, title = null } = {}) {
   const snd = h("button", { class: "icon-btn", title: "Son" }, icon(sound.on ? "son" : "muet"));
@@ -14,6 +14,7 @@ export function topbar({ back = null, title = null } = {}) {
     ? h("a", { class: "icon-btn", href: back, title: "Retour" }, icon("retour"))
     : h("div", { class: "brand-wrap" }, ctx.agent ? badgeButton() : null, h("div", { class: "brand" }, ctx.agent ? null : icon("empreinte", "", true), "Opération 8 mars"));
   const right = h("div", { style: { display: "flex", gap: "8px" } }, snd);
+  if (ctx.agent && !back) right.append(menuButton(isAdmin() ? "registre" : "engrenage"));
   if (isAdmin()) right.append(h("a", { class: "icon-btn", href: location.hash.startsWith("#/admin") ? "#/" : "#/admin", title: "Admin" }, icon(location.hash.startsWith("#/admin") ? "dossier" : "engrenage")));
   if (!back && !ctx.agent) {
     const out = h("button", { class: "icon-btn", title: "Déconnexion" }, icon("sortie"));

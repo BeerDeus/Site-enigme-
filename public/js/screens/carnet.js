@@ -37,6 +37,15 @@ export function badgeButton() {
   return b;
 }
 
+// Bouton « menu » (roue crantée) de la barre du haut : ouvre le même carnet que l'insigne
+export function menuButton(ic = "engrenage") {
+  const b = h("button", { class: "icon-btn menu-btn", title: "Menu", "aria-label": "Menu" }, icon(ic));
+  const unread = weeks().filter((w) => w.available && !recapRead(w.id)).length + Object.values(ctx.agent?.medals || {}).filter((m) => !m.seen).length;
+  if (unread) b.append(h("i", { class: "badge-dot" }));
+  b.onclick = () => openCarnet();
+  return b;
+}
+
 export function openCarnet(tab = "tableau") {
   document.querySelector(".carnet-ov")?.remove();
   sfx.paper();

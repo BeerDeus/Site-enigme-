@@ -51,6 +51,7 @@ function render() {
 ctx.rerender = () => { if (!ctx.playing) render(); };
 
 window.addEventListener("hashchange", async () => {
+  if (!ctx.playing) window.scrollTo(0, 0); // nouvel écran : toujours en haut de page
   if (ctx.playing) {
     if (ctx.abort) {
       const target = location.hash;
