@@ -15,6 +15,7 @@ const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
 import { editPersoCase } from "./editor.js";
 import { activityPanel } from "./activity.js";
+import { checkupPanel } from "./checkup.js";
 
 export function renderAdmin(root) {
   const S = ctx.realState;
@@ -38,6 +39,9 @@ export function renderAdmin(root) {
   // ---------- Activité (en direct) ----------
   const act = activityPanel();
   root.append(act.el);
+
+  // ---------- Vérification du contenu ----------
+  root.append(checkupPanel());
 
   // ---------- Parcours test ----------
   const resetTest = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
