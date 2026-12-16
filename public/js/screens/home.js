@@ -221,7 +221,7 @@ function sealedItem(c) {
 }
 
 function boardEntry(now) {
-  const pinned = SCHEDULE.filter((c) => c.day <= now && ctx.state.progress[c.day]?.success).length;
+  const pinned = SCHEDULE.filter((c) => c.day <= now && ctx.state.progress[c.day]?.success).length - unpinned().length;
   const ch = chapterOf(now) || [...CHAPTERS].reverse().find((x) => x.from <= now);
   const fresh = unpinned().length;
   const b = h("button", { class: "board-entry" },
@@ -238,7 +238,7 @@ function notifSlot(now) {
   if (tel) return telegram(tel);
   const w = weeks(now).filter((x) => x.available && !recapRead(x.id)).pop();
   if (w) {
-    const n = weeks(now).filter((x) => x.available).indexOf(w) + 1;
+    const n = weeks(now).findIndex((x) => x.id === w.id) + 1;
     const b = h("button", { class: "notif recap" }, icon("registre", "", true),
       h("div", {}, h("b", {}, `Rapport hebdomadaire n°${n}`), h("span", {}, `Semaine du ${frDate(w.from)} au ${frDate(w.to)} · tamponné par le Commissaire`)),
       h("span", { class: "notif-go" }, "Lire"));

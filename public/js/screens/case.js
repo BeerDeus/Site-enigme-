@@ -237,7 +237,7 @@ async function play(root, c, { resume, sandbox, practice = false }) {
     board.classList.add("paused");
     pauseCbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
   }
-  function resume() {
+  function unpause() {
     if (!paused || finished) return;
     const wall = Date.now() - pauseWall;
     pausedTotal += performance.now() - pauseStart;
@@ -265,7 +265,7 @@ async function play(root, c, { resume, sandbox, practice = false }) {
       let n = 3;
       const tick = () => {
         if (finished) return;
-        if (n === 0) { pauseOv?.remove(); pauseOv = null; resume(); return; }
+        if (n === 0) { pauseOv?.remove(); pauseOv = null; unpause(); return; }
         count.textContent = n; count.animate([{ transform: "scale(1.8)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 300 });
         sfx.tick(); n--; setTimeout(tick, 800);
       };
@@ -370,7 +370,6 @@ async function play(root, c, { resume, sandbox, practice = false }) {
       catch (e) { console.error(e); toast("Erreur d'enregistrement : vérifiez la connexion puis rouvrez l'affaire."); }
       if (win) { try { record = recordWin(c, meta || {}, { attempt, late }); } catch (e) { console.error(e); } }
     }
-    if (practice) markSeenGame(c.game);
     showResult({ c, win, score, meta, gain, attempt, sandbox, practice, record, oldPot, late, retry: () => play(root, c, { resume: false, sandbox, practice }) });
   }
 
