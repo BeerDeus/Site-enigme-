@@ -380,7 +380,7 @@ export function ceremonyCard(S, st) {
       const fa = FINALE.audio;
       if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));
       const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
-      if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
+      if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), /—\s*Commissaire/i.test(lp.text) ? null : h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
       const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");
       board.onclick = () => openBoard();
       const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
