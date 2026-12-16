@@ -3,7 +3,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { typewrite } from "../fx.js";
 import { ENIGMES } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = { 1: { hint: 90000, props: 3 }, 2: { hint: 150000, props: 3 }, 3: { hint: 240000, props: 3 }, 4: { hint: 360000, props: 3 } };
 
@@ -43,6 +43,19 @@ export default {
         e?.hint ? `Un indice se débloque après ${tuned(CFG, level, opts).hint / 1000} secondes.` : null,
       ].filter(Boolean),
     };
+  },
+  howto: [
+    { icon: "enveloppe", text: "Lisez attentivement la lettre anonyme : elle parle de vous deux." },
+    { icon: "plume", text: "Tapez votre réponse et validez. Majuscules et accents ne comptent pas." },
+    { icon: "lampe", text: "Pas de chrono, mais peu de propositions : prenez le temps de réfléchir." },
+  ],
+  tips(m, level, opts) {
+    return vary([
+      "Relis la lettre mot à mot : un détail qui semble anodin est souvent la clé.",
+      "Pense aux lieux, aux dates, aux petites manies… c'est souvent là que se cache la réponse.",
+      m?.hint ? "Relis l'indice à voix haute, puis la lettre : ils se répondent." : m?.hasHint ? "Laisse mûrir l'énigme : un indice se débloque avec le temps." : "Lis la lettre à voix haute : les jeux de mots s'entendent mieux qu'ils ne se lisent.",
+      "Une réponse courte suffit souvent : un mot, un nom, un lieu.",
+    ], m?.errors, level, String(opts?.set || "").length);
   },
   mount(board, g) {
     const e = ENIGMES[g.opts.set];
@@ -92,18 +105,19 @@ export default {
       g.info(`${c.props - st.wrong.length} proposition${c.props - st.wrong.length > 1 ? "s" : ""}`);
     };
     showTried();
+    const meta = () => ({ errors: st.wrong.length, maxProps: c.props, progress: [st.wrong.length, c.props], hasHint: !!e.hint, hint: !!e.hint && Date.now() - st.start >= (c.hint || 60000) });
     const submit = () => {
       const val = input.value.trim();
-      if (ended || !val) return;
+      if (ended || g.paused || !val) return;
       if (checkAnswer(val, e.answers)) {
         ended = true; sfx.win();
-        g.done(true, st.wrong.length ? `trouvé en ${st.wrong.length + 1} propositions` : "bonne réponse");
+        g.done(true, st.wrong.length ? `trouvé en ${st.wrong.length + 1} propositions` : "bonne réponse", meta());
         return;
       }
       sfx.bad();
       st.wrong.push(val); st.draft = ""; input.value = ""; g.state.save(st); showTried();
       letter.classList.remove("shake"); void letter.offsetWidth; letter.classList.add("shake");
-      if (st.wrong.length >= c.props) { ended = true; g.done(false, `propositions : ${st.wrong.join(", ")}`.slice(0, 170)); }
+      if (st.wrong.length >= c.props) { ended = true; g.done(false, `propositions : ${st.wrong.join(", ")}`.slice(0, 170), meta()); }
       else g.msg(`Ce n'est pas ça… encore ${c.props - st.wrong.length} proposition${c.props - st.wrong.length > 1 ? "s" : ""}.`, "bad");
     };
     ok.onclick = submit;

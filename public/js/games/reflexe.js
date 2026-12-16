@@ -1,7 +1,7 @@
-import { h, sleep } from "../util.js";
+import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { rounds: 5, max: 400, decoys: 1 },
@@ -29,10 +29,28 @@ export default {
       ].filter(Boolean),
     };
   },
+  howto: [
+    { icon: "cible", text: "Touchez la zone pour lancer un duel, puis attendez sans bouger." },
+    { icon: "eclair", text: "Dès qu'elle devient ROUGE, touchez-la le plus vite possible." },
+    { icon: "croix", text: "Les autres couleurs sont des pièges : toucher avant le rouge coûte cher." },
+  ],
+  tips(m, level) {
+    if (!m?.avgMs) return null;
+    if (m.early) return m.errors > 1
+      ? `${m.errors} tirs avant le signal ont plombé ta moyenne : seul le ROUGE compte, laisse passer le reste.`
+      : vary(["Tu as dégainé avant le signal… patience : le rouge finit toujours par venir.", "Un faux départ t'a coûté 1000 ms : attends le ROUGE, rien que le rouge."], m.avgMs, level);
+    const gap = m.avgMs - m.needMs;
+    if (gap <= 40) return `${m.avgMs} ms de moyenne, il en fallait ${m.needMs} : tu y es presque, agent.`;
+    return vary([
+      `${m.avgMs} ms de moyenne pour ${m.needMs} demandées : garde le doigt juste au-dessus de l'écran, prêt à tirer.`,
+      `Ton meilleur tir : ${m.bestMs} ms. Vise cette vitesse à chaque duel : regarde le centre, pas tes doigts.`,
+    ], m.avgMs, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const times = [];
-    let state = "idle", t0 = 0, alive = true;
+    let state = "idle", t0 = 0, alive = true, rid = 0;
+    const wait = (ms) => new Promise((r) => g.timeout(r, ms));
     const DECOYS = [["#2c4f7c", "#fff", "TIREZ ?"], ["#c06a12", "#fff", "TIREZ !"], ["#6b2a5a", "#fff", "FEU ?"], ["#2f6b3a", "#fff", "TIREZ"]];
     const zone = h("div", {
       class: "g-card",
@@ -53,29 +71,37 @@ export default {
     info();
 
     async function round() {
+      const id = ++rid;
+      const live = (s) => alive && id === rid && state === s;
       state = "wait";
       setLook("", "ATTENDEZ…", "Le suspect hésite…");
-      const wait = 1200 + g.rng() * 2800;
+      const delay = 1200 + g.rng() * 2800;
       // leurres : de faux signaux de couleur (0 à c.decoys par duel)
       const n = c.decoys ? g.rng.int(c.decoys > 1 ? 1 : 0, c.decoys) : 0;
       const parts = n + 1;
       for (let i = 0; i < n; i++) {
-        await sleep((wait / parts) * (0.6 + g.rng() * 0.8));
-        if (!alive || state !== "wait") return;
+        await wait((delay / parts) * (0.6 + g.rng() * 0.8));
+        if (!live("wait")) return;
         state = "decoy";
         const [bg, col, txt] = g.rng.pick(DECOYS.slice(0, Math.min(DECOYS.length, 1 + c.decoys)));
         setLook(bg, txt, "", col);
-        await sleep(380 + g.rng() * 220);
-        if (!alive || state !== "decoy") return;
+        await wait(380 + g.rng() * 220);
+        if (!live("decoy")) return;
         state = "wait";
         setLook("", "ATTENDEZ…", "…");
       }
-      await sleep((wait / parts) * (0.6 + g.rng() * 0.8));
-      if (!alive || state !== "wait") return;
+      await wait((delay / parts) * (0.6 + g.rng() * 0.8));
+      if (!live("wait")) return;
       state = "go";
       setLook("var(--red)", "TIREZ !", "", "#fff");
-      t0 = performance.now();
+      t0 = g.now();
     }
+    // Interruption (appel, notification…) : le duel en cours est annulé et sera rejoué
+    g.onPause(() => {
+      if (!["wait", "decoy", "go"].includes(state)) return;
+      rid++; state = "between";
+      setLook("", "INTERROMPU", "Touchez pour rejouer ce duel");
+    });
 
     function record(ms, txt) {
       times.push(ms);
@@ -86,15 +112,19 @@ export default {
       if (times.length >= c.rounds) {
         state = "end";
         const win = avg <= c.max;
-        setTimeout(() => g.done(win, `moyenne ${avg} ms`), 700);
+        const real = times.filter((t) => t < 1000), errors = times.length - real.length;
+        g.timeout(() => g.done(win, `moyenne ${avg} ms`, {
+          avgMs: avg, bestMs: real.length ? Math.min(...real) : null, needMs: c.max, early: errors > 0, errors, progress: [times.length, c.rounds],
+        }), 700);
       } else state = "between";
     }
 
     zone.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      if (g.paused) return;
       if (state === "idle" || state === "between") { sfx.click(); round(); return; }
       if (state === "go") {
-        const ms = Math.round(performance.now() - t0);
+        const ms = Math.round(g.now() - t0);
         sfx.bang();
         zone.classList.remove("shake"); void zone.offsetWidth; zone.classList.add("shake");
         record(ms, ms + " ms");

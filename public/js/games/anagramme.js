@@ -1,9 +1,9 @@
-import { h } from "../util.js";
+import { h, normalize } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { words: 4, lens: [6], time: 120000 },
@@ -30,11 +30,30 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "lettres", text: "Les lettres d'un mot ont été mélangées : touchez-les dans le bon ordre." },
+    { icon: "retour", text: "Touchez une lettre déjà placée pour la remettre dans le tas." },
+    { icon: "suivant", text: "Bloquée ? « Passer » donne un autre mot, mais coûte 15 secondes." },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    const [n, goal] = m.progress;
+    if (m.skips >= 2) return `${m.skips} « Passer » = ${m.skips * 15} s envolées : insiste un peu avant de changer de mot.`;
+    if (goal - n <= 1) return `${n} mots sur ${goal} : le message du corbeau était presque lisible !`;
+    return vary([
+      "Cherche d'abord une fin de mot courante (-TION, -EUR, -ETTE, -ER) et pars de la fin.",
+      "Place d'abord les lettres rares (K, Z, X, J…) : les voyelles se caseront autour.",
+      "Repère les duos qui vont ensemble (CH, QU, OU, AN) : le mot se reconstruit par morceaux.",
+    ], n, m.errors, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const pool = c.lens.flatMap((n) => wordsOfLength(n, MOTS_PERSO));
-    const words = [...new Set(g.rng.shuffle(pool))];
-    let wi = 0, done = 0, word = "", letters = [], placed = [], ended = false;
+    // opts.words : mots imposés (thème), joués en premier et dans l'ordre, puis le tirage habituel
+    const forced = (g.opts.words || []).map((w) => normalize(w).replace(/[^a-z]/g, "").toUpperCase()).filter((w) => new Set(w).size > 1);
+    const words = [...new Set([...forced, ...g.rng.shuffle(pool)])];
+    let wi = 0, done = 0, word = "", letters = [], placed = [], ended = false, skips = 0, errors = 0;
+    const meta = () => ({ progress: [done, c.words], errors, skips });
 
     const slots = h("div", { style: { display: "flex", justifyContent: "center", gap: "5px", flexWrap: "wrap", minHeight: "62px", margin: "10px 0 16px" } });
     const bank = h("div", { style: { display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap", minHeight: "60px" } });
@@ -65,7 +84,7 @@ export default {
       letters.forEach((l) => {
         if (placed.includes(l)) return;
         const b = h("button", { style: { ...tileStyle(l.i % 3 !== 0), transform: `rotate(${((l.i * 53) % 13) - 6}deg)`, fontFamily: l.i % 2 ? "var(--f-stamp)" : "var(--f-type)" } }, l.ch);
-        b.onclick = () => { if (ended) return; sfx.type(); placed.push(l); render(); check(); };
+        b.onclick = () => { if (ended || g.paused) return; sfx.type(); placed.push(l); render(); check(); };
         bank.append(b);
       });
     }
@@ -75,15 +94,15 @@ export default {
       if (guess === word) {
         sfx.good(); done++;
         slots.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 300 });
-        if (done >= c.words) { ended = true; t.stop(); return setTimeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(0)} s`), 500); }
-        setTimeout(load, 450);
+        if (done >= c.words) { ended = true; t.stop(); return g.timeout(() => g.done(true, `${(t.elapsed() / 1000).toFixed(0)} s`, meta()), 500); }
+        g.timeout(load, 450);
       } else {
-        sfx.bad();
+        sfx.bad(); errors++;
         slots.classList.remove("shake"); void slots.offsetWidth; slots.classList.add("shake");
       }
     }
-    skip.onclick = () => { if (ended) return; t.add(-15000); g.msg(`C'était « ${word} »`, "bad"); load(); };
-    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${done}/${c.words} mots`); } });
+    skip.onclick = () => { if (ended || g.paused) return; skips++; t.add(-15000); g.msg(`C'était « ${word} »`, "bad"); load(); };
+    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${done}/${c.words} mots`, meta()); } });
     load();
     return () => t.stop();
   },

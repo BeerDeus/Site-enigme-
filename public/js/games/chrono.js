@@ -2,7 +2,7 @@ import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { CHRONO } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = { 1: { checks: 3, detail: true }, 2: { checks: 3, detail: false }, 3: { checks: 2, detail: false }, 4: { checks: 1, detail: false } };
 
@@ -26,6 +26,20 @@ export default {
         c.detail ? "Après chaque vérification, les fiches bien placées sont marquées." : "Après chaque vérification, seul le nombre de fiches bien placées est indiqué.",
       ],
     };
+  },
+  howto: [
+    { icon: "pellicule", text: "Chaque fiche raconte un moment de votre histoire, dans le désordre." },
+    { icon: "pas", text: "Faites glisser les fiches (ou les flèches) : la plus ancienne tout en haut." },
+    { icon: "tampon", text: "Validez quand l'ordre vous semble bon : les vérifications sont comptées." },
+  ],
+  tips(m, level) {
+    if (!m?.total) return null;
+    if (m.total - m.correct <= 2) return "Presque ! Il suffisait d'échanger deux fiches : celles dont tu étais le moins sûre.";
+    return vary([
+      "Place d'abord le tout premier et le tout dernier souvenir, puis remplis le milieu.",
+      "Cherche des repères : saisons, lieux, déménagements, premières fois… ils trahissent l'ordre.",
+      "Entre deux vérifications, ne bouge qu'une ou deux fiches : tu sauras lesquelles changent le score.",
+    ], m.correct, m.checks, level);
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
@@ -63,6 +77,7 @@ export default {
       marks = []; sfx.paper(); persist(); render();
     }
     function persist() { g.state.save({ order, checks, marks }); }
+    const meta = () => { const correct = order.filter((v, i) => v === i).length; return { checks, maxChecks: c.checks, correct, total: order.length, errors: checks - (correct === order.length ? 1 : 0), progress: [correct, order.length] }; };
 
     // Glisser-déposer tactile
     function dragify(item, pos) {
@@ -91,18 +106,18 @@ export default {
     }
 
     submit.onclick = () => {
-      if (ended) return;
+      if (ended || g.paused) return;
       checks++;
       const correct = order.map((v, i) => v === i);
       const n = correct.filter(Boolean).length;
-      if (n === order.length) { ended = true; persist(); sfx.win(); render(); return setTimeout(() => g.done(true, `${checks} vérification(s)`), 600); }
+      if (n === order.length) { ended = true; persist(); sfx.win(); render(); return g.timeout(() => g.done(true, `${checks} vérification(s)`, meta()), 600); }
       sfx.bad();
       marks = c.detail ? correct : [];
       persist(); render();
       g.msg(`${n} fiche${n > 1 ? "s" : ""} sur ${order.length} bien placée${n > 1 ? "s" : ""}.`, "bad");
-      if (checks >= c.checks) { ended = true; setTimeout(() => g.done(false, `${n}/${order.length}`), 900); }
+      if (checks >= c.checks) { ended = true; g.timeout(() => g.done(false, `${n}/${order.length}`, meta()), 900); }
     };
     render();
-    if (checks >= c.checks) { ended = true; setTimeout(() => g.done(false, "vérifications épuisées"), 300); }
+    if (checks >= c.checks) { ended = true; g.timeout(() => g.done(false, "vérifications épuisées", meta()), 300); }
   },
 };

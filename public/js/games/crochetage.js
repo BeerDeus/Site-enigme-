@@ -1,6 +1,6 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { pins: 6, arc: 38, speed: 180, picks: 3 },
@@ -34,9 +34,29 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "horloge", text: "L'aiguille rouge tourne autour du cadran : suivez-la des yeux." },
+    { icon: "crochet", text: "Touchez l'écran quand elle traverse la zone dorée : une goupille se lève." },
+    { icon: "croix", text: "Touchez à côté et un crochet casse. Plus de crochets, essai perdu." },
+  ],
+  tips(m, level) {
+    if (!m?.progress) return null;
+    const [n, total] = m.progress;
+    if (m.early > m.late) return vary([
+      "Tu as souvent touché trop tôt : attends que la pointe de l'aiguille soit DANS l'or, pas à son bord.",
+      `${m.early} touche${m.early > 1 ? "s" : ""} avant la zone : laisse l'aiguille entrer dans l'or, il y a plus de temps qu'il n'y paraît.`,
+    ], n, level);
+    if (m.late > m.early) return vary([
+      "Tu as souvent touché trop tard : l'aiguille accélère, déclenche dès qu'elle touche le bord doré.",
+      `${m.late} touche${m.late > 1 ? "s" : ""} après la zone : anticipe un peu, surtout quand l'aiguille change de sens.`,
+    ], n, level);
+    return total - n <= 2
+      ? `${n} goupilles sur ${total} : la serrure cédait presque ! Respire entre deux touches.`
+      : "Ne te presse pas : laisse l'aiguille faire un tour pour sentir sa vitesse avant de toucher.";
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    let pin = 0, picks = c.picks, angle = 0, dir = 1, speed = c.speed, arc = c.arc, target = 0, alive = true, last = performance.now(), ended = false;
+    let pin = 0, picks = c.picks, angle = 0, dir = 1, speed = c.speed, arc = c.arc, target = 0, alive = true, last = g.now(), ended = false, early = 0, late = 0;
 
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 200 200");
@@ -85,10 +105,10 @@ export default {
     const upd = () => g.info(`Goupilles ${pin}/${c.pins} · crochets ${"I".repeat(picks)}`);
     newTarget(); upd();
 
-    const loop = (t) => {
+    const loop = () => {
       if (!alive) return;
-      const dt = (t - last) / 1000; last = t;
-      angle = (angle + dir * speed * dt + 360) % 360;
+      const t = g.now(), dt = Math.min(0.05, (t - last) / 1000); last = t; // horloge de jeu : figée pendant la pause
+      if (!g.paused) angle = (angle + dir * speed * dt + 360) % 360;
       needle.setAttribute("transform", `rotate(${angle} 100 100)`);
       requestAnimationFrame(loop);
     };
@@ -96,7 +116,7 @@ export default {
 
     svg.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      if (ended) return;
+      if (ended || g.paused) return;
       const d = Math.abs(((angle - target + 540) % 360) - 180);
       if (d <= arc / 2 + 3) {
         sfx.unlock();
@@ -105,17 +125,20 @@ export default {
         pin++;
         msg.textContent = "Clic ! Goupille levée.";
         msg.className = "g-msg good";
-        if (pin >= c.pins) { ended = true; upd(); return setTimeout(() => g.done(true, `${c.picks - picks} crochet(s) cassé(s)`), 500); }
+        if (pin >= c.pins) { ended = true; upd(); return g.timeout(() => g.done(true, `${c.picks - picks} crochet(s) cassé(s)`, { progress: [pin, c.pins], errors: c.picks - picks, early, late }), 500); }
         dir = g.rng() < 0.5 ? -dir : dir;
         speed *= 1.09; arc = Math.max(14, arc * 0.92);
         newTarget();
       } else {
         sfx.bad();
         picks--;
+        // l'aiguille n'avait pas encore atteint la zone (trop tôt) ou l'avait dépassée (trop tard)
+        const off = ((target - angle + 540) % 360) - 180;
+        if (Math.abs(off) < 60) off * dir > 0 ? early++ : late++;
         svg.classList.remove("shake"); void svg.offsetWidth; svg.classList.add("shake");
         msg.textContent = picks > 0 ? "Crac… crochet cassé !" : "Plus de crochets.";
         msg.className = "g-msg bad";
-        if (picks <= 0) { ended = true; upd(); return setTimeout(() => g.done(false, `${pin}/${c.pins} goupilles`), 500); }
+        if (picks <= 0) { ended = true; upd(); return g.timeout(() => g.done(false, `${pin}/${c.pins} goupilles`, { progress: [pin, c.pins], errors: c.picks, early, late }), 500); }
       }
       upd();
     });
