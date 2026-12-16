@@ -18,8 +18,9 @@ async function saveDossier(patch) {
   await admin.saveContent(d);
 }
 
-// Photo en portrait 3:4, JPEG compressé
-async function portraitJpeg(file, w = 900, q = 0.8) {
+// Photo en portrait 3:4, JPEG compressé.
+// whole = true : image entière, sans recadrage (captures d'écran), bandes remplies avec la couleur des bords
+async function portraitJpeg(file, w = 900, q = 0.8, whole = false) {
   const url = URL.createObjectURL(file);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
   const H = Math.round(w * 4 / 3);
@@ -27,7 +28,18 @@ async function portraitJpeg(file, w = 900, q = 0.8) {
   let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
   if (sr > tr) { sw = sh * tr; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / tr; sy = (img.naturalHeight - sh) / 2; }
   const cv = document.createElement("canvas"); cv.width = w; cv.height = H;
-  cv.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, w, H);
+  const g = cv.getContext("2d");
+  if (whole) {
+    const k = Math.min(w / img.naturalWidth, H / img.naturalHeight);
+    const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+    g.drawImage(img, (w - dw) / 2, (H - dh) / 2, dw, dh);
+    // couleur moyenne des 4 coins de l'image posée
+    const px = [[(w - dw) / 2 + 2, (H - dh) / 2 + 2], [(w + dw) / 2 - 3, (H - dh) / 2 + 2], [(w - dw) / 2 + 2, (H + dh) / 2 - 3], [(w + dw) / 2 - 3, (H + dh) / 2 - 3]]
+      .map(([x, y]) => g.getImageData(Math.round(x), Math.round(y), 1, 1).data);
+    const avg = [0, 1, 2].map((i) => Math.round(px.reduce((t, d) => t + d[i], 0) / 4));
+    g.fillStyle = `rgb(${avg.join(",")})`; g.fillRect(0, 0, w, H);
+    g.drawImage(img, (w - dw) / 2, (H - dh) / 2, dw, dh);
+  } else g.drawImage(img, sx, sy, sw, sh, 0, 0, w, H);
   URL.revokeObjectURL(url);
   return cv.toDataURL("image/jpeg", q);
 }
@@ -65,6 +77,7 @@ function pieceEditor(piece, ch) {
   const prev = h("img", { class: "dos-photo", alt: "" });
   if (has) piecePhoto(slot).then((s) => s && (prev.src = s));
   const inp = h("input", { type: "file", accept: "image/*", hidden: true });
+  const whole = h("input", { type: "checkbox", style: { width: "20px", height: "20px", flex: "0 0 auto" } });
   const pick = h("button", { class: "btn small ink" }, icon("appareil"), has ? "Remplacer la photo" : "Choisir la photo");
   const del = has ? h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Supprimer") : null;
   pick.onclick = () => inp.click();
@@ -72,7 +85,7 @@ function pieceEditor(piece, ch) {
     const f = inp.files[0]; if (!f) return;
     try {
       pick.disabled = true; pick.textContent = "Envoi…";
-      const data = await portraitJpeg(f);
+      const data = await portraitJpeg(f, 900, 0.8, whole.checked);
       await admin.saveMedia("piece", slot, data, { w: 900 });
       ctx.media.pieces ||= {}; ctx.media.pieces[slot] = { at: Date.now() };
       clearPieceCache(slot);
@@ -120,7 +133,8 @@ function pieceEditor(piece, ch) {
     h("div", { class: "dos-k" }, `${piece.label || "Pièce n°" + slot}${ch ? ` · révélée le ${frDate(ch.pivot)}` : ""}`),
     piece.admin ? h("p", { class: "small dos-hint" }, piece.admin) : null,
     h("div", { class: "row", style: { alignItems: "flex-start" } }, h("div", { class: "dos-photo-wrap" }, has ? prev : h("div", { class: "dos-empty" }, "pas de photo")),
-      h("div", { style: { flex: 1, display: "grid", gap: "6px" } }, pick, del, inp)),
+      h("div", { style: { flex: 1, display: "grid", gap: "6px" } }, pick, del, inp,
+        h("label", { class: "small", style: { display: "flex", gap: "6px", alignItems: "flex-start" } }, whole, h("span", {}, "Image entière, sans recadrage (capture d'écran, document) — à cocher avant de choisir la photo")))),
     rev.el, cap.el, preview);
 }
 
