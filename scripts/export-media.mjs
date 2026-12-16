@@ -36,4 +36,8 @@ if (what !== "pieces") {
     if (f && save(`puzzle-${i + 1}`, f.data?.stringValue)) n++;
   }
 }
+// Contenu texte (énigmes, quiz, légendes…) et index des médias, pour relecture
+const raw = async (path) => { try { const { data } = await client.request({ url: `${DOCS}/${path}` }); return data; } catch { return null; } };
+writeFileSync(`${out}/perso.json`, JSON.stringify(await raw("content/perso")));
+writeFileSync(`${out}/media.json`, JSON.stringify(await raw("content/media")));
 console.log(`${n} image(s) exportée(s)`);
