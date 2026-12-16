@@ -1,3 +1,4 @@
+import { mugEl } from "../decor.js";
 import { h, today, frDate, euros, makeRng, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
@@ -83,7 +84,7 @@ export function renderCase(root, day) {
   if (x.won) paper.append(h("div", { class: "stamp green slam", style: { position: "absolute", right: "14px", top: "54px", fontSize: "34px" } }, "Résolu"));
 
   const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper);
-  root.append(wrap);
+  root.append(wrap, deskFoot());
   const introKey = "intro:" + c.day;
   const full = !sessionStorage.getItem(introKey);
   sessionStorage.setItem(introKey, "1");
@@ -139,7 +140,7 @@ async function play(root, c, { resume, sandbox }) {
   const timebar = h("div", { class: "timebar invisible" }, bar);
   const board = h("div", { class: "board" });
   const msg = h("div", { class: "g-msg" });
-  root.append(head, hud, timebar, board, msg);
+  root.append(head, hud, timebar, board, msg, deskFoot());
   window.scrollTo({ top: 0 });
 
   let finished = false, cleanup = null, activeTimer = null;
@@ -360,4 +361,9 @@ export function caseIntro(c, game, x, full) {
     at(2350, end);
     ov.addEventListener("pointerdown", end);
   });
+}
+
+// Bas de l'écran : la tasse POLICE posée sur le bureau
+function deskFoot() {
+  return h("div", { class: "desk-foot", "aria-hidden": "true" }, mugEl("foot-mug"));
 }

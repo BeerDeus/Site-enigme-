@@ -780,3 +780,8 @@ body.in-case .siren, body.in-case .fg { display: none; }
 .vault-mug .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
 .vault-mug .steam path:nth-child(2) { animation-delay: 1.3s; } .vault-mug .steam path:nth-child(3) { animation-delay: 2.6s; }
 .vault-mug .steam { stroke: rgba(110, 90, 70, .4); }
+.desk-foot { display: flex; align-items: flex-end; margin: 22px 0 -10px; padding-left: 6px; pointer-events: none; }
+.foot-mug { width: 70px; transform: rotate(-5deg); }
+.foot-mug svg { display: block; width: 100%; height: auto; overflow: visible; }
+.foot-mug .steam path { animation: steam 4s ease-in-out infinite; opacity: 0; }
+.foot-mug .steam path:nth-child(2) { animation-delay: 1.3s; } .foot-mug .steam path:nth-child(3) { animation-delay: 2.6s; }
