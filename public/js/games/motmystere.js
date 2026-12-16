@@ -50,7 +50,7 @@ export default {
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    const word = (g.opts.word || g.rng.pick(wordsOfLength(c.len, MOTS_PERSO))).toUpperCase();
+    const word = (g.opts.word || g.rng.pick(wordsOfLength(c.len, g.opts.practice ? [] : MOTS_PERSO))).toUpperCase();
     const L = word.length, tries = g.opts.tries || c.tries;
     const saved = g.state.load() || { rows: [] };
     const rows = saved.rows;

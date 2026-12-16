@@ -65,7 +65,7 @@ export default {
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    const word = cleanWord(g.opts.word) || g.rng.pick(wordsOfLength(c.len, MOTS_PERSO));
+    const word = cleanWord(g.opts.word) || g.rng.pick(wordsOfLength(c.len, g.opts.practice ? [] : MOTS_PERSO));
     let ended = false;
 
     const answerRow = h("div", { class: "row mt" });

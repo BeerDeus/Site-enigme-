@@ -12,6 +12,7 @@ import { lateLifted, boostsFor, hasHeard, markHeard, hasSeenGame, markSeenGame, 
 import { chapterOf, openBoard, isPivot } from "../board.js";
 import { CHAPTERS } from "../content/story.js";
 import { tapeDeck, hasAudio } from "../tape.js";
+import { practiceOpts } from "../games/practice.js";
 import { celebrate } from "../ceremony.js";
 import { redacted } from "./home.js";
 import { topbar } from "./common.js";
@@ -114,7 +115,7 @@ export function renderCase(root, day) {
   // Première fois sur ce type d'épreuve : fiche technique + essai blanc gratuit
   let howBox = null;
   if (!hasSeenGame(c.game) && !x.won && !closed && !resume && game.howto?.length && c.game !== "finale") {
-    const practice = h("button", { class: "btn block dark mt" }, icon("cible"), "Essai blanc (gratuit, rien n'est compté)");
+    const practice = h("button", { class: "btn block dark mt" }, icon("cible"), "Essai blanc (exercice différent, rien n'est compté)");
     practice.onclick = async () => {
       practice.disabled = true;
       sfx.unlock();
@@ -289,7 +290,7 @@ async function play(root, c, { resume, sandbox, practice = false }) {
 
   const g = {
     level: c.level,
-    opts: c.opts || {},
+    opts: practice ? practiceOpts(c) : c.opts || {},
     day: c.day,
     rng: makeRng(seed),
     test: sandbox,

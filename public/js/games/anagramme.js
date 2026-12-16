@@ -48,7 +48,7 @@ export default {
   },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    const pool = c.lens.flatMap((n) => wordsOfLength(n, MOTS_PERSO));
+    const pool = c.lens.flatMap((n) => wordsOfLength(n, g.opts.practice ? [] : MOTS_PERSO));
     // opts.words : mots imposés (thème), joués en premier et dans l'ordre, puis le tirage habituel
     const forced = (g.opts.words || []).map((w) => normalize(w).replace(/[^a-z]/g, "").toUpperCase()).filter((w) => new Set(w).size > 1);
     const words = [...new Set([...forced, ...g.rng.shuffle(pool)])];

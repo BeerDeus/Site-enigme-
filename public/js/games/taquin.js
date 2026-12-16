@@ -77,7 +77,7 @@ export default {
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const N = c.n, total = N * N;
-    const photos = PHOTOS.filter(Boolean);
+    const photos = g.opts.practice ? [] : PHOTOS.filter(Boolean); // essai blanc : illustration générée
     const set = g.opts.set ?? 0;
     const src = photos.length ? photos[set % photos.length] : null;
 
