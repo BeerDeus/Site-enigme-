@@ -67,9 +67,9 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
     const ex = EXAMPLES.ENIGMES[k];
     D.enigmes[k] ||= {};
     const e = D.enigmes[k];
-    const ans = h("input", { class: "field", placeholder: "réponse 1 ; réponse 2 ; …", style: { fontSize: "16px", marginTop: "6px" } });
-    ans.value = (e.answers || []).join(" ; ");
-    ans.addEventListener("input", () => { e.answers = ans.value.split(";").map((x) => x.trim()).filter(Boolean); persist(); });
+    const ans = h("input", { class: "field", placeholder: "réponse 1 ; réponse 2 ; … (ou virgules)", style: { fontSize: "16px", marginTop: "6px" } });
+    ans.value = (e.answers || []).flatMap((a) => String(a).split(/[;,]/)).map((a) => a.trim()).filter(Boolean).join(" ; ");
+    ans.addEventListener("input", () => { e.answers = ans.value.split(/[;,]/).map((x) => x.trim()).filter(Boolean); persist(); });
     const titleEl = field(e, "title", ex.title), textEl = field(e, "text", ex.text, { area: true, rows: 4 }), hintEl = field(e, "hint", ex.hint);
     const set = (el, v) => { el.value = v; el.dispatchEvent(new Event("input")); };
     const ideas = ideaPanel({
@@ -109,7 +109,7 @@ function makeKit(D, persist, photos, photoChanged, onPhoto = () => {}) {
       ideas,
       lab("Titre"), titleEl,
       lab("L'énigme", "le texte qu'elle lira"), textEl,
-      lab("Réponses acceptées", "séparées par ;  (majuscules/accents ignorés, 1 faute tolérée si ≥ 6 lettres)"), ans,
+      lab("Réponses acceptées", "séparées par ; ou ,  (majuscules/accents ignorés, 1 faute tolérée si ≥ 6 lettres)"), ans,
       lab("Indice", "débloqué après un délai"), hintEl);
   }
 
@@ -285,6 +285,42 @@ export async function editPersoCase(c) {
   } catch (e) { console.error(e); toast("Erreur d'enregistrement : " + (e.code || e.message)); return false; }
 }
 
+// ---------- Import de textes (code JSON fourni par Claude) : tout passe par le brouillon, à relire avant « Enregistrer » ----------
+function mergeImport(D, src) {
+  const changes = [];
+  for (const k of ["playerName", "senderName", "welcome"]) if (typeof src[k] === "string" && src[k].trim()) { D[k] = src[k]; changes.push({ playerName: "Surnom", senderName: "Signature", welcome: "Message d'accueil" }[k]); }
+  if (src.final && typeof src.final === "object") { D.final = { ...(D.final || {}), ...src.final }; changes.push("Message du 8 mars"); }
+  for (const [k, v] of Object.entries(src.enigmes || {})) { D.enigmes[k] = { ...(D.enigmes[k] || {}), ...v }; changes.push(`Énigme · ${label("enigme", k) || k}`); }
+  for (const [k, v] of Object.entries(src.quiz || {})) { D.quiz[k] = v; changes.push(`Interrogatoire · ${label("quiz", k) || k}`); }
+  for (const [k, v] of Object.entries(src.chrono || {})) { D.chrono[k] = v; changes.push(`Reconstitution · ${label("chrono", k) || k}`); }
+  if (Array.isArray(src.mots)) { D.mots = src.mots; changes.push("Mots secrets"); }
+  if (src.dossier && typeof src.dossier === "object") {
+    D.dossier ||= {};
+    for (const [k, v] of Object.entries(src.dossier)) { D.dossier[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...(D.dossier[k] || {}), ...v } : v; changes.push(`Dossier 0803 · ${k}`); }
+  }
+  return changes;
+}
+
+function importBox(D, done) {
+  const ta = h("textarea", { class: "field", rows: 5, placeholder: '{ "enigmes": { … }, "quiz": { … } }', style: { fontSize: "14px", fontFamily: "monospace", marginTop: "6px" } });
+  const go = h("button", { class: "btn small ink mt" }, "Importer dans le brouillon");
+  go.onclick = async () => {
+    let src;
+    try { src = JSON.parse(ta.value.trim().replace(/^```(json)?|```$/g, "")); } catch { return toast("Code illisible : copie-le en entier"); }
+    const copy = structuredClone(D);
+    const changes = mergeImport(copy, src);
+    if (!changes.length) return toast("Rien à importer");
+    const ok = await modal({ title: "Importer ?", body: h("div", {}, h("p", { class: "small" }, "Ces éléments seront remplacés dans le brouillon (rien n'est enregistré tant que tu n'as pas cliqué sur « Enregistrer le dossier ») :"), h("ul", { class: "small" }, ...changes.map((c) => h("li", {}, c)))), actions: [{ label: "Annuler", value: false, kind: "ghost" }, { label: "Importer", value: true, kind: "ink" }] });
+    if (!ok) return;
+    mergeImport(D, src);
+    sfx.stamp(); toast("Importé : relis puis enregistre");
+    done();
+  };
+  return h("details", { class: "paper", style: { marginBottom: "12px" } },
+    h("summary", { style: { cursor: "pointer", fontFamily: "var(--f-type)" } }, "Importer des textes (code fourni par Claude)"),
+    h("p", { class: "small muted" }, "Colle le code reçu dans la conversation. Il remplit le brouillon : relis chaque partie, puis « Enregistrer le dossier »."), ta, go);
+}
+
 export function renderEditor(root) {
   const saved = ctx.persoRaw || {};
   let draft = null;
@@ -298,6 +334,7 @@ export function renderEditor(root) {
 
   root.append(topbar({ back: "#/admin", title: "Dossier perso" }));
   root.append(h("a", { class: "btn block ink", href: "#/admin/dossier", style: { marginBottom: "12px" } }, icon("empreinte", "", true), "Dossier 0803 · photos des pièces, bandes audio, coups de pouce"));
+  root.append(importBox(D, () => { localStorage.setItem(DRAFT, JSON.stringify(D)); ctx.rerender?.(); }));
   const prog = h("div", { class: "g-msg", style: { color: "var(--kraft)" } });
   root.append(h("div", { class: "paper" },
     h("div", { class: "hand" }, "Remplis le dossier de ta suspecte préférée"),

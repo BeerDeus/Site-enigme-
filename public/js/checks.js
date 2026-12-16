@@ -27,7 +27,7 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
     const when = `${fr(c.day)} · n°${c.n}`;
     if (c.game === "enigme") {
       const e = perso.enigmes?.[set];
-      const answers = (e?.answers || []).map(clean).filter(Boolean);
+      const answers = (e?.answers || []).flatMap((a) => String(a).split(/[;,]/)).map(clean).filter(Boolean);
       if (!clean(e?.text) || !answers.length) add(G1, "ko", `Énigme du ${when}`, !clean(e?.text) ? "Question non remplie" : "Aucune réponse acceptée", "#/admin/perso");
       else {
         const notes = [];
