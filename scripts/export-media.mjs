@@ -21,7 +21,7 @@ const save = (name, dataUrl) => {
 mkdirSync(out, { recursive: true });
 let n = 0;
 if (what !== "photos") {
-  for (let slot = 1; slot <= 10; slot++) {
+  for (let slot = 0; slot <= 10; slot++) {
     if (want.length && !want.includes(String(slot))) continue;
     const meta = await get(`content/piece_${slot}`);
     if (!meta) continue;

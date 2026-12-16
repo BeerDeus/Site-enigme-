@@ -205,6 +205,7 @@ function finaleBlock() {
   save.onclick = () => saveDossier({ lastPage: { title: t.value.trim(), text: x.value.trim() } }).then(() => toast("Dernière page enregistrée"));
   return h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "8 mars · ouverture du coffre"),
+    FINALE.piece ? pieceEditor(FINALE.piece, { pivot: FINALE.day }) : null,
     audioEditor(FINALE.audio),
     h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, "Dernière page du dossier (lue après l'ouverture du coffre)"),
       h("p", { class: "small dos-hint" }, "Vide = texte par défaut du dossier (avec des [emplacements] à éviter !). Remplace les crochets par ton vrai texte."), t, x, save));

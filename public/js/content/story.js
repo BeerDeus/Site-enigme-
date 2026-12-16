@@ -644,6 +644,16 @@ export const DAYS = {
 // ------------------------------------------------------------------
 export const FINALE = {
   day: "2027-03-08",
+  // Pièce n°0 : la plus ancienne de toutes, sortie le jour de l'ouverture des scellés
+  piece: {
+    slot: 0,
+    label: "Pièce n°0 — Le commencement",
+    reveal:
+      "Sous le double-fond du carton, une dernière photographie. Plus ancienne que toutes les autres : la toute première pièce du dossier.",
+    caption: "8 mars. C'est ici que tout a commencé.",
+    admin:
+      "Une photo d'ELLE enfant (ou bébé), la plus ancienne possible : elle sort pendant l'audience du 8 mars, juste après l'ouverture du coffre, comme la pièce qui précède toutes les autres. Une photo de photo papier convient très bien (le côté « archive » colle au récit) : évite juste les reflets.",
+  },
   audio: {
     id: "bande11",
     title: "Bande n°11 — L'ouverture des scellés",

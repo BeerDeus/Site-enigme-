@@ -10,7 +10,7 @@ import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/per
 import { topbar, installHint, modoBar } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
-import { chapterOf, openBoard, unpinned, closedCount } from "../board.js";
+import { chapterOf, openBoard, unpinned, closedCount, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
 import { CHAPTERS, DAYS, FINALE } from "../content/story.js";
 import { hasAudio, tapeDeck } from "../tape.js";
 import { hasHeard, markHeard, weeks, recapRead, addShake, lateLifted } from "../agent.js";
@@ -364,6 +364,18 @@ export function ceremonyCard(S, st) {
     setTimeout(() => {
       msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
       msg.classList.add("in");
+      // Dossier 0803 : la pièce n°0 (la plus ancienne), sortie du double-fond
+      const p0 = FINALE.piece;
+      if (p0 && ctx.media?.pieces?.[p0.slot]) {
+        const img = h("img", { alt: "" });
+        piecePhoto(p0.slot).then((s) => s && (img.src = s));
+        paper.append(h("div", { class: "piece0 mt" },
+          h("div", { class: "brief-tape-k" }, "Dossier 0803 · pièce n°0"),
+          h("div", { class: "piece0-row" },
+            h("div", { class: "piece0-pol" }, img, h("div", { class: "cb-caption" }, pieceCaption(p0))),
+            h("p", { class: "hand piece0-rev" }, pieceReveal(p0)))));
+        sfx.paper?.();
+      }
       // Dossier 0803 : la dernière bande, puis la dernière page
       const fa = FINALE.audio;
       if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));

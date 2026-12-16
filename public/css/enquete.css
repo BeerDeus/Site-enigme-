@@ -509,3 +509,13 @@ a.act-alert span { text-decoration: underline; text-decoration-style: dotted; }
 .dos-polaroid img, .dos-polaroid .dos-empty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
 .dos-polaroid .cb-caption { font-size: 14px; }
 .dos-prev-rev { flex: 1; margin: 0; font-size: 18px; line-height: 1.25; background: #fbf7ee; padding: 8px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.3); transform: rotate(1deg); }
+
+/* Pièce n°0 (cérémonie du 8 mars) */
+.piece0 { text-align: left; }
+.piece0-row { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+.piece0-pol { width: 46%; max-width: 220px; flex: 0 0 auto; background: #fbf7ee; padding: 8px 8px 0; box-shadow: 0 6px 16px rgba(0,0,0,.45); transform: rotate(-3deg); animation: piece0-in 1.6s cubic-bezier(.2,.7,.2,1) both; }
+.piece0-pol img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; filter: sepia(.15); }
+.piece0-rev { flex: 1; margin: 0; font-size: 19px; line-height: 1.25; animation: piece0-txt 1s 1.2s ease both; }
+@keyframes piece0-in { from { opacity: 0; transform: translateY(40px) rotate(4deg) scale(.9); } to { opacity: 1; transform: rotate(-3deg); } }
+@keyframes piece0-txt { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .piece0-pol, .piece0-rev { animation: none; } }
