@@ -2,12 +2,16 @@ name: Export chiffré des photos
 
 # Lancé à la main (ou par Claude) : les photos sont chiffrées avec la clé publique fournie,
 # seul le détenteur de la clé privée peut les lire. Les journaux publics ne contiennent que du chiffré.
+# Déclenchement : push d'une nouvelle clé publique dans .github/media-key.pub (ou lancement manuel)
 on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/media-key.pub", ".github/media-request.txt"]
   workflow_dispatch:
     inputs:
       pubkey:
         description: "Clé publique RSA (PEM encodé en base64, sur une ligne)"
-        required: true
+        required: false
       what:
         description: "pieces | photos | all"
         default: "all"
@@ -27,8 +31,8 @@ jobs:
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PUBKEY: ${{ inputs.pubkey }}
-          WHAT: ${{ inputs.what }}
-          ONLY: ${{ inputs.only }}
+          WHAT: ${{ inputs.what || 'all' }}
+          ONLY: ${{ inputs.only || '' }}
         run: |
           set -e
           umask 077
@@ -38,7 +42,7 @@ jobs:
           npm install --no-save --silent google-auth-library@9
           node scripts/export-media.mjs "$W/img" "$WHAT" "$ONLY"
           rm -f "$W/sa.json"
-          echo "$PUBKEY" | base64 -d > "$W/pub.pem"
+          if [ -n "$PUBKEY" ]; then echo "$PUBKEY" | base64 -d > "$W/pub.pem"; else cp .github/media-key.pub "$W/pub.pem"; fi
           tar -C "$W/img" -czf "$W/img.tgz" .
           openssl rand -out "$W/k" 32
           openssl enc -aes-256-cbc -pbkdf2 -salt -in "$W/img.tgz" -out "$W/img.enc" -pass file:"$W/k"
