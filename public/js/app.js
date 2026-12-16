@@ -9,8 +9,11 @@ import { renderHome } from "./screens/home.js";
 import { renderCase } from "./screens/case.js";
 import { renderAdmin } from "./screens/admin.js";
 import { renderEditor } from "./screens/editor.js";
+import { renderDossierAdmin } from "./screens/dossier-admin.js";
 import { applyPerso } from "./content/perso.js";
 import { applyTuning } from "./schedule.js";
+import { applyTheme } from "./themes.js";
+import { today } from "./util.js";
 
 const root = $("#app");
 const DEMO = new URLSearchParams(location.search).has("demo") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -33,11 +36,13 @@ let shownHash = location.hash, asking = false;
 function render() {
   shownHash = location.hash;
   if (!ctx.state || !ctx.agent) return loader();
+  applyTheme(today());
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
   document.body.classList.toggle("in-case", !!m);
   if (m) return screen(renderCase, m[1]);
   if (hash.startsWith("#/admin/perso") && ctx.role === "admin") return screen(renderEditor);
+  if (hash.startsWith("#/admin/dossier") && ctx.role === "admin") return screen(renderDossierAdmin);
   if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
   screen(renderHome);
   window.scrollTo({ top: 0 });

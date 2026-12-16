@@ -11,9 +11,9 @@ import { topbar, installHint, modoBar } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
 import { chapterOf, openBoard, unpinned, closedCount } from "../board.js";
-import { CHAPTERS, DAYS } from "../content/story.js";
+import { CHAPTERS, DAYS, FINALE } from "../content/story.js";
 import { hasAudio, tapeDeck } from "../tape.js";
-import { hasHeard, weeks, recapRead, addShake, lateLifted } from "../agent.js";
+import { hasHeard, markHeard, weeks, recapRead, addShake, lateLifted } from "../agent.js";
 import { openRecap } from "./carnet.js";
 import { celebrate } from "../ceremony.js";
 import { backend } from "../backend.js";
@@ -364,9 +364,16 @@ export function ceremonyCard(S, st) {
     setTimeout(() => {
       msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
       msg.classList.add("in");
+      // Dossier 0803 : la dernière bande, puis la dernière page
+      const fa = FINALE.audio;
+      if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));
+      const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
+      if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
+      const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");
+      board.onclick = () => openBoard();
       const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
       again.onclick = play;
-      paper.append(again);
+      paper.append(board, again);
     }, 5600);
   };
   // L'ouverture ne démarre que quand le coffre est à l'écran (on y fait défiler la page)

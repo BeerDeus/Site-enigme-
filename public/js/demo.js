@@ -20,7 +20,7 @@ const emit = () => {
   localStorage.setItem(KEY, JSON.stringify(data));
   subs.forEach(([cb, coll]) => cb(snap(coll)));
   agentSubs.forEach(([cb, id]) => cb(structuredClone(data.agent[id] || {})));
-  boostSubs.forEach(([cb, id]) => cb(data.boosts.filter((b) => b.to === id).map((b) => ({ ...b }))));
+  boostSubs.forEach(([cb, id]) => cb(id === "__all" ? data.boosts.slice() : data.boosts.filter((b) => b.to === id).map((b) => ({ ...b }))));
 };
 const media = () => JSON.parse(localStorage.getItem("demo:media") || "{}");
 const role = ({ admin: "admin", modo: "modo" })[new URLSearchParams(location.search).get("demo")] || "player";
@@ -62,6 +62,7 @@ export const backend = {
     },
     async saveMediaInfo(kind, id, info) { const m = media(); const f = kind === "audio" ? "audios" : "pieces"; m[f] ||= {}; m[f][id] = { ...(m[f][id] || {}), ...info }; localStorage.setItem("demo:media", JSON.stringify(m)); },
     async addBoost(b) { data.boosts.push({ ...b, id: String(Date.now()), read: false, createdAt: { seconds: Date.now() / 1000 } }); emit(); },
+    watchBoostsAll(cb) { const e = [(bs) => cb(data.boosts.slice()), "__all"]; boostSubs.add(e); setTimeout(() => cb(data.boosts.slice())); return () => boostSubs.delete(e); },
     async removeBoost(id) { data.boosts = data.boosts.filter((b) => b.id !== id); emit(); },
     watchAgentOf(id, cb) { const e = [cb, id]; agentSubs.add(e); setTimeout(() => cb(structuredClone(data.agent[id] || {}))); return () => agentSubs.delete(e); },
     async resetAgent(id) { delete data.agent[id]; emit(); },

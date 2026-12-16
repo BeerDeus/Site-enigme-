@@ -78,7 +78,8 @@ export function renderAdmin(root) {
   // ---------- Accès rapides ----------
   root.append(h("div", { class: "paper mt" },
     h("h3", { class: "h-type" }, "Raccourcis"),
-    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"))));
+    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"),
+      h("a", { class: "btn small", href: "#/admin/dossier" }, icon("empreinte", "", true), "Dossier 0803 · photos, bandes, coups de pouce"))));
 
   // ---------- Galerie d'animations (aperçus, rien n'est enregistré) ----------
   root.append(animGallery());

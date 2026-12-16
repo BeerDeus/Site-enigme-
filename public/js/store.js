@@ -148,6 +148,7 @@ export const admin = {
   saveMediaInfo: (kind, id, info) => setDoc(doc(db, "content", "media"), { [kind === "audio" ? "audios" : "pieces"]: { [id]: info } }, { merge: true }),
   addBoost: (b) => addDoc(collection(db, "boosts"), { ...b, read: false, createdAt: serverTimestamp() }),
   removeBoost: (id) => deleteDoc(doc(db, "boosts", id)),
+  watchBoostsAll: (cb) => onSnapshot(collection(db, "boosts"), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.seconds ?? 9e9) - (b.createdAt?.seconds ?? 9e9))), (e) => { console.error(e); cb([]); }),
   watchAgentOf: (id, cb) => onSnapshot(doc(db, "agent", id), (s) => cb(s.exists() ? s.data() : {})),
   resetAgent: (id) => deleteDoc(doc(db, "agent", id)),
   savePhoto: (i, dataUrl) => (dataUrl ? setDoc(doc(db, "content", "photo" + i), { data: dataUrl }) : deleteDoc(doc(db, "content", "photo" + i))),
