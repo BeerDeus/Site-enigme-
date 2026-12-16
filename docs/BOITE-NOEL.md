@@ -224,7 +224,7 @@ Toute ouverture anticipée sera consignée au dossier.
 | Ficelle de jute ou ficelle de cuisine | Supermarché, loisirs créatifs | La ficelle rouge et blanche fait très « dossier » |
 | Cire à cacheter + cachet (ou autocollants « cachet de cire » déjà faits) | Loisirs créatifs, papeterie, en ligne | Un cachet avec une initiale ou un motif neutre (pas son initiale à lui !) |
 | Étiquettes kraft à œillet | Papeterie, loisirs créatifs | Une par scellé |
-| Enveloppes kraft (C5/C6), dont deux identiques pour le scellé n°7 | Papeterie, La Poste | |
+| Enveloppes kraft (C5/C6), dont une assez grande pour la dernière page (scellé n°7) | Papeterie, La Poste | |
 | Tampon encreur **rouge** | Papeterie | |
 | Tampon(s) : personnalisé ou kit alphabet | Personnalisé : sites de tampons en ligne (2 à 5 jours) ; kit alphabet : loisirs créatifs | Sinon, imprime les tampons en rouge (§ 4) |
 | Porte-badge + cordon | Fournitures de bureau | |
@@ -248,7 +248,7 @@ Toute ouverture anticipée sera consignée au dossier.
 6. Aplatis sous une pile de livres, ou au fer à repasser doux (sans vapeur) avec une feuille de papier par-dessus.
 7. Les bords : déchire-les légèrement à la main ou passe-les au papier de verre. Évite de les brûler (ou alors dehors, au-dessus de l'évier, et très peu).
 
-À vieillir : l'étiquette du carton, l'ordre de mission, la fiche d'inventaire, les étiquettes kraft. **À ne pas vieillir** : la photo, le badge, le mot manuscrit (il est « d'aujourd'hui »), et l'enveloppe scellée (puisque tu devras peut-être la remplacer par sa jumelle).
+À vieillir : l'étiquette du carton, l'ordre de mission, la fiche d'inventaire, les étiquettes kraft. **À ne pas vieillir** : la photo, le badge, le mot manuscrit (il est « d'aujourd'hui »), et l'enveloppe scellée.
 
 ---
 
