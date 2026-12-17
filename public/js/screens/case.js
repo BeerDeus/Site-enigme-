@@ -6,8 +6,15 @@ import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
 import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY, meritOf } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
-import { ctx, caseInfo, byDay, isAdmin, stats } from "../logic.js";
+import { ctx, caseInfo, byDay, isAdmin, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
+import { lateLifted, boostsFor, hasHeard, markHeard, hasSeenGame, markSeenGame, pref, recordWin, syncMedals } from "../agent.js";
+import { chapterOf, openBoard, isPivot } from "../board.js";
+import { CHAPTERS } from "../content/story.js";
+import { tapeDeck, hasAudio } from "../tape.js";
+import { practiceOpts } from "../games/practice.js";
+import { celebrate } from "../ceremony.js";
+import { redacted } from "./home.js";
 import { topbar } from "./common.js";
 import { levelMarks } from "./home.js";
 import { FINAL_MESSAGE } from "../content/perso.js";
@@ -30,15 +37,21 @@ export function renderCase(root, day) {
     return;
   }
 
-  // Essai interrompu d'un jeu non reprenable → compté comme échec
+  // Essai interrompu d'un jeu non reprenable : compté comme échec,
+  // sauf si l'app a été fermée par iOS pendant une pause (annulé, une fois par affaire)
   let pendingClose = Promise.resolve();
   if (x.open && !game.resumable && !x.won) {
-    pendingClose = backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" })
-      .then(() => toast("L'essai précédent a été interrompu : il compte comme un échec."))
+    const bgKey = `bg:${day}:${x.attempts}`;
+    const canVoid = !!localStorage.getItem(bgKey) && !((x.prog?.voids || 0) >= 1);
+    localStorage.removeItem(bgKey);
+    pendingClose = (canVoid
+      ? backend.voidAttempt(day, x.prog).then(() => toast("L'app a été fermée pendant l'épreuve : cet essai est annulé, il ne compte pas (une fois par affaire).", 5200))
+      : backend.endAttempt(day, { success: false, gain: 0, late: x.late, score: "essai interrompu" }).then(() => toast("L'essai précédent a été interrompu : il compte comme un échec.")))
       .catch(console.error);
   }
 
   const brief = game.brief(c.level, c.opts || {});
+  if (c.opts?.story) brief.story = c.opts.story;
   const typed = h("div", { class: "typed" });
   const resume = x.open && game.resumable && !x.won && !(today() >= OPENING_DAY && !isAdmin());
   const closed = today() >= OPENING_DAY && !isAdmin(); // après l'ouverture du coffre : entraînement seulement
@@ -59,12 +72,61 @@ export function renderCase(root, day) {
     if (n > MAX_PAID_ATTEMPTS) notes.push("Plus de prime : l'honneur seulement.");
     else if (attemptMult(n) < 1) notes.push(`Essai n°${n} : prime à ${attemptMult(n) * 100} %.`);
     if (x.late) notes.push(`Affaire en retard : prime ×${LATE_MULT}.`);
+    else if (x.overdue && lateLifted(c.day)) notes.push("Malus de retard levé par le QG.");
     if (notes.length) primeLine.append(h("span", { class: "warn-note" }, notes.join(" ")));
   }
 
-  const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") },
-    icon(resume ? "suivant" : "loupe"),
-    x.won || closed ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête");
+  const startLabel = x.won || closed ? "Rejouer (pour le plaisir)" : resume ? "Reprendre l'essai en cours" : isAdmin() ? "Commencer (parcours test)" : "Commencer l'enquête";
+  const startBtn = h("button", { class: "btn block mt" + (sandbox ? " dark" : " pulse") }, icon(resume ? "suivant" : "loupe"), startLabel);
+
+  // Fil rouge : chapitre du dossier 0803
+  const ch = chapterOf(c.day);
+  const thread = ch ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${ch.n} · ${ch.title}${ch.pivot === c.day ? " · pièce maîtresse" : ""}`) : null;
+
+  // Bande du Commissaire : à écouter avant de pouvoir commencer
+  const tapeCh = CHAPTERS.find((k) => k.audio?.day === c.day);
+  let tapeBox = null;
+  if (tapeCh && hasAudio(tapeCh.audio.id)) {
+    const id = tapeCh.audio.id;
+    if (!hasHeard(id)) {
+      startBtn.disabled = true;
+      startBtn.classList.remove("pulse");
+      startBtn.replaceChildren(icon("cadenas"), "Écoutez d'abord la bande");
+      tapeBox = h("div", { class: "brief-tape" },
+        h("div", { class: "brief-tape-k" }, "Pièce jointe au dossier"),
+        tapeDeck({ id, title: tapeCh.audio.title, label: "à écouter avant d'ouvrir l'enquête", required: true, onEnded: () => {
+          markHeard(id);
+          startBtn.disabled = false;
+          startBtn.classList.add("pulse");
+          startBtn.replaceChildren(icon(resume ? "suivant" : "loupe"), startLabel);
+          startBtn.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 400 });
+        } }));
+    } else {
+      const again = h("button", { class: "link-btn" }, icon("son"), "Réécouter la bande du Commissaire");
+      tapeBox = h("div", { class: "brief-tape done" }, again);
+      again.onclick = () => again.replaceWith(tapeDeck({ id, title: tapeCh.audio.title, heard: true }));
+    }
+  }
+
+  // Télégramme « indice » pour cette affaire
+  const hints = boostsFor(c.day, "indice").filter((b) => b.text);
+  const hintBox = hints.length ? h("div", { class: "brief-hint" }, h("div", { class: "tip-k" }, "Télégramme du QG"), hints.map((b) => h("div", { class: "hand" }, b.text))) : null;
+
+  // Première fois sur ce type d'épreuve : fiche technique + essai blanc gratuit
+  let howBox = null;
+  if (!hasSeenGame(c.game) && !x.won && !closed && !resume && game.howto?.length && c.game !== "finale") {
+    const practice = h("button", { class: "btn block dark mt" }, icon("cible"), "Essai blanc (exercice différent, rien n'est compté)");
+    practice.onclick = async () => {
+      practice.disabled = true;
+      sfx.unlock();
+      await pendingClose.catch(() => {});
+      play(root, c, { resume: false, sandbox: true, practice: true }).finally(() => (practice.disabled = false));
+    };
+    howBox = h("div", { class: "howto" },
+      h("div", { class: "howto-k" }, h("span", {}, "Nouveau"), "Fiche technique : première affaire de ce type"),
+      h("ol", {}, game.howto.map((st, i) => h("li", {}, h("i", {}, String(i + 1)), icon(st.icon || "loupe", "", true), h("span", {}, st.text)))),
+      practice);
+  }
 
   const paper = h("div", { class: "paper lined margin briefing" },
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" } },
@@ -72,21 +134,25 @@ export function renderCase(root, day) {
       h("span", { class: "small", style: { display: "flex", gap: "6px", alignItems: "center" } }, LEVEL_NAMES[c.level], levelMarks(c.level))),
     h("h2", {}, caseTitle(c)),
     h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon, "", true), game.name),
+    thread,
+    tapeBox,
     typed,
     h("ul", { class: "rules" }, brief.rules.map((r) => h("li", {}, r))),
+    hintBox,
+    howBox,
     primeLine,
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px" } },
       h("span", { class: "small muted" }, "Essais"), dots),
     !x.won ? h("div", { class: "small muted mt" }, game.resumable
       ? "Cette épreuve peut être reprise si vous quittez l'application."
-      : "Attention : une fois lancée, quitter l'épreuve compte comme un échec.") : null,
+      : "Si l'application est quittée pendant l'épreuve, elle se met en pause. Abandonner compte comme un échec.") : null,
     startBtn);
   if (x.won) paper.append(h("div", { class: "stamp green slam", style: { position: "absolute", right: "14px", top: "54px", fontSize: "34px" } }, "Résolu"));
 
   const wrap = h("div", { class: "folder-open", style: { position: "relative", marginTop: "28px" } }, paper);
   root.append(wrap, deskFoot());
   const introKey = "intro:" + c.day;
-  const full = !sessionStorage.getItem(introKey);
+  const full = !sessionStorage.getItem(introKey) && !pref("shortIntro");
   sessionStorage.setItem(introKey, "1");
   paper.classList.add("brief-wait");
   caseIntro(c, game, x, full).then(() => { paper.classList.remove("brief-wait"); paper.classList.add("brief-in"); });
@@ -96,6 +162,7 @@ export function renderCase(root, day) {
     startBtn.disabled = true;
     sfx.unlock();
     await pendingClose.catch(() => {});
+    if (!sandbox) markSeenGame(c.game);
     play(root, c, { resume, sandbox }).finally(() => (startBtn.disabled = false));
   };
   return () => cleanups.forEach((f) => f());
@@ -104,7 +171,7 @@ export function renderCase(root, day) {
 // ======================================================
 //  Partie
 // ======================================================
-async function play(root, c, { resume, sandbox }) {
+async function play(root, c, { resume, sandbox, practice = false }) {
   const game = GAMES[c.game];
   const x = caseInfo(c);
   let attempt;
@@ -145,13 +212,95 @@ async function play(root, c, { resume, sandbox }) {
 
   let finished = false, cleanup = null, activeTimer = null;
 
+  // ---------- Horloge de jeu (s'arrête pendant les pauses) ----------
+  let paused = false, pauseStart = 0, pausedTotal = 0, pauseWall = 0, pauseOv = null;
+  const pauseCbs = [], resumeCbs = [], timers = new Set();
+  const gnow = () => (paused ? pauseStart : performance.now()) - pausedTotal;
+  const bgKey = `bg:${c.day}:${attempt}`;
+  function gTimeout(fn, ms) {
+    const t = { due: gnow() + ms, id: 0 };
+    t.arm = () => { clearTimeout(t.id); t.id = setTimeout(() => { if (paused || finished) return; timers.delete(t); fn(); }, Math.max(0, t.due - gnow())); };
+    t.cancel = () => { clearTimeout(t.id); timers.delete(t); };
+    timers.add(t); t.arm();
+    return t;
+  }
+  function gInterval(fn, ms) {
+    let cur = null, stopped = false;
+    const loop = () => { cur = gTimeout(() => { if (stopped) return; loop(); fn(); }, ms); };
+    loop();
+    return { cancel: () => { stopped = true; cur?.cancel(); } };
+  }
+  function pause() {
+    if (paused || finished) return;
+    paused = true; pauseStart = performance.now(); pauseWall = Date.now();
+    timers.forEach((t) => clearTimeout(t.id));
+    if (!sandbox) { localStorage.setItem(bgKey, String(pauseWall)); localStorage.setItem(stateKey + ":paused", String(pauseWall)); }
+    board.classList.add("paused");
+    pauseCbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+  }
+  function unpause() {
+    if (!paused || finished) return;
+    const wall = Date.now() - pauseWall;
+    pausedTotal += performance.now() - pauseStart;
+    paused = false;
+    const dk = stateKey + ":deadline";
+    if (!sandbox && localStorage.getItem(dk)) localStorage.setItem(dk, +localStorage.getItem(dk) + wall);
+    localStorage.removeItem(bgKey); localStorage.removeItem(stateKey + ":paused");
+    board.classList.remove("paused");
+    timers.forEach((t) => t.arm());
+    resumeCbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+  }
+  function showPause() {
+    if (pauseOv || finished) return;
+    const go = h("button", { class: "btn block pulse" }, icon("suivant"), "Reprendre l'épreuve");
+    const count = h("div", { class: "pause-count" });
+    pauseOv = h("div", { class: "pause-ov" },
+      h("div", { class: "paper center pause-card" },
+        h("div", { class: "stamp" }, "En pause"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.5 } }, "L'application a été quittée : le chrono est figé et le plateau masqué. Rien n'est perdu."),
+        go, count));
+    board.parentNode.insertBefore(pauseOv, board);
+    pauseOv.style.top = Math.max(0, board.offsetTop) + "px";
+    go.onclick = () => {
+      go.remove(); sfx.click();
+      let n = 3;
+      const tick = () => {
+        if (finished) return;
+        if (n === 0) { pauseOv?.remove(); pauseOv = null; unpause(); return; }
+        count.textContent = n; count.animate([{ transform: "scale(1.8)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 300 });
+        sfx.tick(); n--; setTimeout(tick, 800);
+      };
+      tick();
+    };
+  }
+  const onVis = () => {
+    if (finished) return;
+    if (document.visibilityState === "hidden") pause();
+    else if (paused) showPause();
+  };
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("pagehide", pause);
+  // Reprise d'un jeu reprenable dont l'app a été tuée en arrière-plan : le temps passé dehors ne compte pas
+  {
+    const pk = stateKey + ":paused", dk = stateKey + ":deadline";
+    const pa = +localStorage.getItem(pk);
+    if (!sandbox && pa && localStorage.getItem(dk)) localStorage.setItem(dk, +localStorage.getItem(dk) + Math.max(0, Date.now() - pa));
+    localStorage.removeItem(pk);
+  }
+
   const g = {
     level: c.level,
-    opts: c.opts || {},
+    opts: practice ? practiceOpts(c) : c.opts || {},
     day: c.day,
     rng: makeRng(seed),
     test: sandbox,
     state: store,
+    get paused() { return paused; },
+    onPause: (f) => pauseCbs.push(f),
+    onResume: (f) => resumeCbs.push(f),
+    now: gnow,
+    timeout: gTimeout,
+    interval: gInterval,
     info: (t) => (infoPill.textContent = t),
     msg: (t, cls = "") => { msg.textContent = t; msg.className = "g-msg " + cls; },
     time: (ms, total) => {
@@ -171,47 +320,58 @@ async function play(root, c, { resume, sandbox }) {
         if (saved) offset = Math.max(0, total - (saved - Date.now()));
         else localStorage.setItem(k, Date.now() + total);
       }
-      const start = performance.now() - offset;
+      const start = gnow() - offset;
+      const left = () => Math.max(0, total + extra - (gnow() - start));
       const loop = () => {
         if (stopped) return;
-        const left = Math.max(0, total + extra - (performance.now() - start));
-        g.time(left, total);
-        const sec = Math.ceil(left / 1000);
-        if (left > 0 && sec <= 5 && sec !== lastSec) { lastSec = sec; sfx.tick(); }
-        if (left <= 0) { stopped = true; onEnd?.(); return; }
+        const l = left();
+        g.time(l, total);
+        const sec = Math.ceil(l / 1000);
+        if (!paused && l > 0 && sec <= 5 && sec !== lastSec) { lastSec = sec; sfx.tick(); }
+        if (l <= 0 && !paused) { stopped = true; onEnd?.(); return; }
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
       const api = {
         stop: () => { stopped = true; cancelAnimationFrame(raf); },
-        elapsed: () => performance.now() - start - extra,
+        elapsed: () => gnow() - start - extra,
+        left,
+        total: () => total + extra,
         add: (ms) => { extra += ms; if (ms < 0) timePill.animate([{ transform: "scale(1.3)", color: "#ff6b5e" }, { transform: "none" }], { duration: 400 }); },
       };
       activeTimer = api;
       return api;
     },
-    done: (win, score) => finish(win, score),
+    done: (win, score, meta) => finish(win, score, meta),
   };
 
   abandon.onclick = async () => { if (await confirmBox("L'essai sera compté comme raté.", { title: "Abandonner l'affaire ?", ok: "Abandonner", cancel: "Continuer", danger: true })) finish(false, "abandon"); };
   ctx.abort = () => finish(false, "abandon");
 
-  async function finish(win, score) {
+  async function finish(win, score, meta = {}) {
     if (finished) return;
     finished = true;
+    if (meta && activeTimer && meta.leftMs == null) { meta.leftMs = Math.round(activeTimer.left()); meta.totalMs = activeTimer.total(); }
     activeTimer?.stop();
+    timers.forEach((t) => clearTimeout(t.id)); timers.clear();
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("pagehide", pause);
+    pauseOv?.remove();
+    localStorage.removeItem(bgKey); localStorage.removeItem(stateKey + ":paused");
     try { cleanup?.(); } catch {}
     ctx.abort = null;
     const now = today();
-    const late = c.day < now;
+    const late = c.day < now && !lateLifted(c.day);
     const gain = win ? computeGain(c.level, sandbox ? 1 : attempt, late) : 0;
     const oldPot = ctx.state.pot;
+    let record = null;
     if (!sandbox) {
       store.clear();
       try { await backend.endAttempt(c.day, { success: win, gain, late, score }); }
       catch (e) { console.error(e); toast("Erreur d'enregistrement : vérifiez la connexion puis rouvrez l'affaire."); }
+      if (win) { try { record = recordWin(c, meta || {}, { attempt, late }); } catch (e) { console.error(e); } }
     }
-    showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry: () => play(root, c, { resume: false, sandbox }) });
+    showResult({ c, win, score, meta, gain, attempt, sandbox, practice, record, oldPot, late, retry: () => play(root, c, { resume: false, sandbox, practice }) });
   }
 
   try {
@@ -222,13 +382,30 @@ async function play(root, c, { resume, sandbox }) {
   }
 }
 
-export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late, retry, preview = false }) {
+export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, practice = false, record = null, oldPot, late, retry, preview = false }) {
   const isFinal = c.game === "finale" && win;
   const close = () => { ov.remove(); if (preview) return; ctx.playing = false; ctx.rerender?.(); };
   const back = preview
     ? h("button", { class: "btn dark block" }, icon("croix"), "Fermer l'aperçu")
-    : h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
-  back.onclick = preview ? close : () => setTimeout(close);
+    : practice
+      ? h("button", { class: "btn block pulse" }, icon("loupe"), "Ouvrir l'enquête pour de vrai")
+      : h("a", { class: "btn dark block", href: "#/" }, icon("dossier"), "Retour au bureau");
+  back.onclick = preview || practice ? close : () => setTimeout(close);
+  // Victoire comptée : la pièce va s'épingler au tableau de l'enquête
+  const pinIt = win && !sandbox && !preview && chapterOf(c.day);
+  const pinBtn = pinIt ? h("button", { class: "btn block pulse" }, icon("empreinte"), isPivot(c.day) ? "Découvrir la pièce maîtresse" : "Épingler la pièce au tableau") : null;
+  if (pinBtn) {
+    back.classList.add("ghosty");
+    pinBtn.onclick = async () => {
+      pinBtn.disabled = true;
+      ov.classList.add("out");
+      await openBoard({ animate: [c.day] });
+      ov.remove();
+      ctx.playing = false;
+      if (location.hash !== "#/") location.hash = "#/"; else ctx.rerender?.();
+      setTimeout(celebrate, 700);
+    };
+  }
   if (preview) retry = close;
   const card = h("div", { class: "paper result" });
   const ov = h("div", { class: "overlay" }, card);
@@ -237,14 +414,16 @@ export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late
   const stamp = h("div", { class: "stamp slam" + (win ? " green" : "") }, win ? "Affaire résolue" : "Échec");
   card.prepend(icon(win ? "trophee" : "sablier", "", true));
   card.firstChild.style.cssText = `width:56px;height:56px;color:${win ? "var(--gold-3)" : "var(--ink-soft)"};margin:0 auto 4px;display:flex`;
-  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (preview ? " · aperçu" : sandbox ? " · entraînement" : "")), stamp);
+  card.append(h("div", { class: "small muted" }, `Affaire n°${c.n}` + (preview ? " · aperçu" : practice ? " · essai blanc" : sandbox ? " · entraînement" : "")), stamp);
   setTimeout(() => sfx.stamp(), 120);
   if (score) card.append(h("p", { class: "muted small" }, score));
 
   if (win) {
     setTimeout(() => sfx.win(), 450);
     const simulate = false;
-    if (sandbox && !simulate) {
+    if (practice) {
+      card.append(h("p", {}, "Bien joué ! C'était un essai blanc : rien n'est compté. Vous êtes prête pour le vrai."));
+    } else if (sandbox && !simulate) {
       card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
     } else {
       if (simulate) card.append(h("p", { class: "small muted" }, "Simulation admin : animation réelle, rien n'est enregistré."));
@@ -267,6 +446,7 @@ export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late
         confetti(isFinal ? 200 : 70);
       })();
       if (attempt > 3 || late) card.append(h("p", { class: "small muted" }, [attempt > 3 ? `Essai n°${attempt}` : null, late ? "en retard" : null].filter(Boolean).join(" · ") + " : prime réduite"));
+      if (record?.isRecord) card.append(h("div", { class: "record-tag" }, "★ Nouveau record personnel"));
     }
     if (isFinal) {
       card.append(h("div", { class: "paper mt", style: { background: "#fff8e6" } },
@@ -276,13 +456,17 @@ export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late
         h("p", { class: "hand", style: { fontSize: "22px" } }, "Le juge a fixé l'audience d'ouverture au 8 mars… curieuse coïncidence."),
         h("p", { class: "small muted" }, "D'ici là, les affaires en souffrance peuvent encore être versées au dossier.")));
     }
-    card.append(h("div", { class: "actions" }, back));
+    // Teaser du lendemain
+    const tomorrow = !preview && !sandbox ? SCHEDULE.find((k) => k.day > today()) : null;
+    if (tomorrow && !isFinal) card.append(h("div", { class: "result-teaser" }, h("span", { class: "rt-k" }, `Demain · N°${tomorrow.n}`), redacted(caseTitle(tomorrow), tomorrow.day), levelMarks(tomorrow.level)));
+    card.append(h("div", { class: "actions" }, pinBtn, back));
   } else {
     setTimeout(() => sfx.lose(), 450);
     card.classList.add("shake");
     const next = attempt + 1;
     const lines = [];
     if (preview) lines.push("Aperçu : rien n'est enregistré.");
+    else if (practice) lines.push("Ce n'était qu'un essai blanc : rien n'est compté. Réessayez autant que vous voulez, ou lancez le vrai.");
     else if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
     else {
       lines.push(`Essai n°${attempt} consommé.`);
@@ -290,7 +474,10 @@ export function showResult({ c, win, score, gain, attempt, sandbox, oldPot, late
       else lines.push("Plus de prime possible… mais l'affaire reste à résoudre pour l'honneur.");
     }
     lines.forEach((l) => card.append(h("p", {}, l)));
-    const again = h("button", { class: "btn block" }, icon("rafraichir"), "Réessayer");
+    let tip = null;
+    try { tip = GAMES[c.game].tips?.(meta || {}, c.level, c.opts || {}); } catch (e) { console.error(e); }
+    if (tip) card.append(h("div", { class: "tip-note" }, h("div", { class: "tip-k" }, "Note du Commissaire"), h("div", { class: "hand" }, tip)));
+    const again = h("button", { class: "btn block" + (practice ? " dark" : "") }, icon("rafraichir"), practice ? "Refaire un essai blanc" : "Réessayer");
     again.onclick = () => { ov.remove(); retry(); };
     card.append(h("div", { class: "actions" }, again, back));
   }

@@ -148,11 +148,14 @@ export const EXAMPLES = JSON.parse(JSON.stringify({ ENIGMES, QUIZ, CHRONO, FINAL
 // ---------- Application du contenu saisi dans l'admin ----------
 const replace = (target, src) => { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, src); };
 
+// Réponses acceptées : on découpe aussi sur les virgules (« Sorcière, Sorcier » = deux réponses)
+export const splitAnswers = (list = []) => list.flatMap((a) => String(a).split(/[;,]/)).map((a) => a.trim()).filter(Boolean);
+
 export function applyPerso(d = {}, photos = []) {
   if (d.playerName) PLAYER_NAME = d.playerName;
   if (d.senderName) SENDER_NAME = d.senderName;
   if (d.welcome) WELCOME = d.welcome;
-  for (const [k, v] of Object.entries(d.enigmes || {})) if (v?.text && v.answers?.length) ENIGMES[k] = { ...ENIGMES[k], ...v, title: v.title || ENIGMES[k]?.title || "Énigme", hint: v.hint || "", todo: false };
+  for (const [k, v] of Object.entries(d.enigmes || {})) if (v?.text && v.answers?.length) ENIGMES[k] = { ...ENIGMES[k], ...v, answers: splitAnswers(v.answers), title: v.title || ENIGMES[k]?.title || "Énigme", hint: v.hint || "", todo: false };
   for (const [k, v] of Object.entries(d.quiz || {})) if (v?.questions?.length >= 3) QUIZ[k] = { ...v, title: v.title || QUIZ[k]?.title || "Interrogatoire", todo: false };
   for (const [k, v] of Object.entries(d.chrono || {})) if (v?.events?.length >= 3) CHRONO[k] = { ...v, title: v.title || CHRONO[k]?.title || "Reconstitution", todo: false };
   if (d.mots?.length) MOTS_PERSO.splice(0, MOTS_PERSO.length, ...d.mots);

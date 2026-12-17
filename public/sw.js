@@ -3,7 +3,7 @@ const VERSION = "__BUILD__";
 const CACHE = "op8mars-" + VERSION;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "index.html", "css/style.css", "js/app.js", "manifest.webmanifest"])).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "index.html", "css/style.css", "css/enquete.css", "js/app.js", "manifest.webmanifest"])).catch(() => {}));
   self.skipWaiting();
 });
 

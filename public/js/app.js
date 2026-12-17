@@ -9,8 +9,13 @@ import { renderHome } from "./screens/home.js";
 import { renderCase } from "./screens/case.js";
 import { renderAdmin } from "./screens/admin.js";
 import { renderEditor } from "./screens/editor.js";
+import { renderDossierAdmin } from "./screens/dossier-admin.js";
+import { renderBoite3D } from "./screens/boite3d.js";
 import { applyPerso } from "./content/perso.js";
 import { applyTuning } from "./schedule.js";
+import { applyTheme } from "./themes.js";
+import { touchVisit } from "./agent.js";
+import { today } from "./util.js";
 
 const root = $("#app");
 const DEMO = new URLSearchParams(location.search).has("demo") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -32,12 +37,15 @@ function loader(text = "Ouverture des archives…") {
 let shownHash = location.hash, asking = false;
 function render() {
   shownHash = location.hash;
-  if (!ctx.state) return loader();
+  if (!ctx.state || !ctx.agent) return loader();
+  applyTheme(today());
   const hash = location.hash || "#/";
   const m = hash.match(/^#\/affaire\/(\d{4}-\d{2}-\d{2})/);
   document.body.classList.toggle("in-case", !!m);
   if (m) return screen(renderCase, m[1]);
   if (hash.startsWith("#/admin/perso") && ctx.role === "admin") return screen(renderEditor);
+  if (hash.startsWith("#/admin/dossier") && ctx.role === "admin") return screen(renderDossierAdmin);
+  if (hash.startsWith("#/admin/boite") && ctx.role === "admin") return screen(renderBoite3D);
   if (hash.startsWith("#/admin") && ctx.role === "admin") return screen(renderAdmin);
   screen(renderHome);
   window.scrollTo({ top: 0 });
@@ -45,6 +53,7 @@ function render() {
 ctx.rerender = () => { if (!ctx.playing) render(); };
 
 window.addEventListener("hashchange", async () => {
+  if (!ctx.playing) window.scrollTo(0, 0); // nouvel écran : toujours en haut de page
   if (ctx.playing) {
     if (ctx.abort) {
       const target = location.hash;
@@ -71,7 +80,7 @@ async function onAuth(user) {
   const role = await backend.detectRole();
   if (!role) return screen(renderDenied, user);
   ctx.role = role;
-  try { const { data, photos, tuning } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; applyTuning(ctx.tuning); }
+  try { const { data, photos, tuning, media } = await backend.loadContent(); applyPerso(data, photos); ctx.persoRaw = data; ctx.tuning = tuning || {}; ctx.media = media || {}; applyTuning(ctx.tuning); }
   catch (e) { console.warn("contenu perso", e); }
   if (role === "player" && !DEMO) sessionStorage.removeItem("simDay");
   // Admin : le jeu tourne sur son parcours test ; sa partie à elle reste visible dans le tableau de bord
@@ -84,11 +93,27 @@ async function onAuth(user) {
     const sig = sigOf(s);
     if (sig === sigs[i]) return;
     sigs[i] = sig;
-    if (!ctx.playing && ctx.state && ctx.realState) render();
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
   }, coll);
   const u0 = watch(0);
   const u1 = role === "admin" ? watch(1, "progress") : () => {};
-  unsub = () => { u0(); u1(); };
+  // Profil d'agent + télégrammes du QG
+  ctx.agent = null; ctx.boosts = [];
+  let bsig = "";
+  const u2 = backend.watchAgent((a) => {
+    const first = !ctx.agent;
+    ctx.agent = a || {};
+    if (first) touchVisit();
+    if (first && !ctx.playing && ctx.state && ctx.realState) render();
+  });
+  const u3 = backend.watchBoosts((b) => {
+    ctx.boosts = b;
+    const sig = JSON.stringify(b.map((x) => [x.id, x.read]));
+    if (sig === bsig) return;
+    bsig = sig;
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
+  });
+  unsub = () => { u0(); u1(); u2(); u3(); };
 }
 
 async function boot() {
@@ -106,7 +131,9 @@ async function boot() {
       Object.assign(backend, {
         detectRole: store.detectRole, watchState: store.watchState, setScope: store.setScope,
         beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
-        login: store.login, logout: store.logout,
+        login: store.login, logout: store.logout, joinModo: store.joinModo,
+        watchAgent: store.watchAgent, saveAgent: store.saveAgent, watchBoosts: store.watchBoosts, readBoost: store.readBoost,
+        voidAttempt: store.voidAttempt, loadBlob: store.loadBlob,
       });
       store.onUser(onAuth);
     }
@@ -118,11 +145,24 @@ async function boot() {
   let lastDay = new Date().toDateString();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); ctx.rerender(); }
+    if (document.visibilityState === "visible" && ctx.agent) touchVisit();
   });
 }
 
 if ("serviceWorker" in navigator && !DEMO) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    // Vérifie s'il y a une nouvelle version à chaque retour dans l'app
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && reg.update().catch(() => {}));
+  }).catch(() => {});
+  // Nouvelle version activée : on recharge (jamais en pleine épreuve, sinon au prochain retour à l'accueil)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  const reloadNow = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    if (!ctx.playing) return reloadNow();
+    window.addEventListener("hashchange", () => !ctx.playing && reloadNow());
+  });
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloaded || ctx.playing) return;

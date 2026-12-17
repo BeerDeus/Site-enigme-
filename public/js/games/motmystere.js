@@ -2,7 +2,7 @@ import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { wordsOfLength } from "../content/words.js";
 import { MOTS_PERSO } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { len: 6, tries: 6 },
@@ -30,9 +30,27 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "clavier", text: "Tapez un mot de la bonne longueur sur le clavier, puis OK." },
+    { icon: "lettres", text: "Vert : bonne lettre bien placée. Doré : présente ailleurs. Sombre : absente." },
+    { icon: "loupe", text: "Servez-vous de ces couleurs pour affiner chaque nouvel essai." },
+  ],
+  tips(m, level) {
+    if (!m?.rows) return null;
+    if (m.reusedGrey) return "Les lettres sombres sont hors du coup : ne les rejoue plus, regarde le clavier avant de valider.";
+    if (m.greens >= m.len - 2) return vary([
+      `${m.greens} lettres vertes sur ${m.len} : tu y étais ! Garde-les en place et essaie les lettres jamais jouées.`,
+      "Tu brûlais : quand il manque une ou deux lettres, pense aux terminaisons et aux doubles lettres.",
+    ], m.rows, level);
+    return vary([
+      "Ouvre avec des mots riches en voyelles et consonnes courantes (E, A, R, S, T) : ils débusquent vite les lettres.",
+      "Une lettre dorée n'est pas à cette place : essaie-la ailleurs au prochain mot, ça la situe.",
+      "Pense au thème de l'enquête : les mots de passe du suspect ne sont jamais choisis au hasard.",
+    ], m.rows, m.greens, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
-    const word = (g.opts.word || g.rng.pick(wordsOfLength(c.len, MOTS_PERSO))).toUpperCase();
+    const word = (g.opts.word || g.rng.pick(wordsOfLength(c.len, g.opts.practice ? [] : MOTS_PERSO))).toUpperCase();
     const L = word.length, tries = g.opts.tries || c.tries;
     const saved = g.state.load() || { rows: [] };
     const rows = saved.rows;
@@ -82,12 +100,26 @@ export default {
       Object.entries(best).forEach(([ch, s]) => keyEls[ch] && (keyEls[ch].className = s));
     }
     function upd() { g.info(`Essai ${Math.min(rows.length + 1, tries)}/${tries}`); }
+    // Résumé pour le conseil du Commissaire (jamais le mot)
+    const meta = () => {
+      const dead = new Set();
+      let reusedGrey = 0;
+      rows.forEach((r) => {
+        if ([...r.g].some((ch) => dead.has(ch))) reusedGrey++;
+        [...r.g].forEach((ch, i) => { if (r.s[i] === "no" && ![...r.g].some((x, j) => x === ch && r.s[j] !== "no")) dead.add(ch); });
+      });
+      const cnt = (r, k) => r.s.filter((x) => x === k).length;
+      return {
+        rows: rows.length, tries, len: L, errors: rows.filter((r) => r.g !== word).length, progress: [rows.length, tries], reusedGrey,
+        greens: Math.max(0, ...rows.map((r) => cnt(r, "ok"))), yellows: Math.max(0, ...rows.map((r) => cnt(r, "mid"))),
+      };
+    };
 
     rows.forEach((r, i) => paintRow(i, r.g, r.s, false));
     paintKeys(); upd();
 
     function press(k) {
-      if (ended) return;
+      if (ended || g.paused) return;
       sfx.type();
       if (k === "<") cur = cur.slice(0, -1);
       else if (k === ">") return submit();
@@ -102,10 +134,11 @@ export default {
       paintRow(rows.length - 1, cur, s, true);
       const won = cur === word;
       cur = "";
-      setTimeout(() => {
+      if (won || rows.length >= tries) ended = true;
+      g.timeout(() => {
         paintKeys(); upd();
-        if (won) { ended = true; sfx.win(); return setTimeout(() => g.done(true, `trouvé en ${rows.length} essais`), 500); }
-        if (rows.length >= tries) { ended = true; g.msg(`Le mot était : ${word}`, "bad"); return setTimeout(() => g.done(false, `mot : ${word}`), 1400); }
+        if (won) { sfx.win(); return g.timeout(() => g.done(true, `trouvé en ${rows.length} essais`, meta()), 500); }
+        if (rows.length >= tries) { g.msg(`Le mot était : ${word}`, "bad"); return g.timeout(() => g.done(false, `mot : ${word}`, meta()), 1400); }
         g.msg("", "");
       }, L * 120 + 300);
     }
@@ -116,8 +149,8 @@ export default {
       else if (/^[a-z]$/i.test(e.key)) press(e.key.toUpperCase());
     };
     window.addEventListener("keydown", onKey);
-    if (rows.some((r) => r.g === word)) { ended = true; setTimeout(() => g.done(true, `trouvé en ${rows.length} essais`), 300); }
-    else if (rows.length >= tries) { ended = true; setTimeout(() => g.done(false, `mot : ${word}`), 300); }
+    if (rows.some((r) => r.g === word)) { ended = true; g.timeout(() => g.done(true, `trouvé en ${rows.length} essais`, meta()), 300); }
+    else if (rows.length >= tries) { ended = true; g.timeout(() => g.done(false, `mot : ${word}`, meta()), 300); }
     return () => window.removeEventListener("keydown", onKey);
   },
 };
