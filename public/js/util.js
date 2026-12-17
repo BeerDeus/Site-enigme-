@@ -121,9 +121,17 @@ export function normalize(s) {
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+export function num(n) {
+  const v = Math.round(n * 100) / 100;
+  return Number.isInteger(v) ? v.toString() : v.toFixed(2).replace(".", ",").replace(/0$/, "");
+}
 export function euros(n) {
   const v = Math.round(n * 100) / 100;
   return (Number.isInteger(v) ? v.toString() : v.toFixed(2).replace(".", ",")) + " €";
+}
+// Étoiles de mérite (unité affichée à la joueuse)
+export function stars(n) {
+  return num(n) + " ★";
 }
 
 // Chronomètre basé sur requestAnimationFrame, nettoyable

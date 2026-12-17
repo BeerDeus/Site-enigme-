@@ -1,4 +1,4 @@
-// Bocal "pièce à conviction" : 1 € = 1 pièce physique (petite simulation 2D)
+// Bocal à étoiles de mérite : 1 ★ = 1 étoile physique (petite simulation 2D)
 import { makeRng } from "./util.js";
 import { sfx } from "./sfx.js";
 
@@ -17,6 +17,45 @@ const rightAt = (y) => VW - leftAt(y);
 // ---------- Sprites de pièces (pré-rendus) ----------
 const SQ = [1, 0.86, 0.72, 0.58, 0.44, 0.3, 0.16, 0.05];
 export function coinSprites(rad, scale) { return sprites(rad, scale, "au"); }
+
+// ---------- Sprites d'étoiles (pré-rendus, même logique d'inclinaison que les pièces) ----------
+function starPath(c, cx, cy, R0, k) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? R0 * 0.47 : R0;
+    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * k;
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  }
+  c.closePath();
+}
+function starSprites(rad, scale, kind) {
+  const P = kind === "cu"
+    ? { hi: "#ffffff", mid: "#cfd3d8", lo: "#8d939b", edge: "#5d636b", ring: "rgba(60,66,74,.5)" }
+    : { hi: "#fff6c8", mid: "#f0c94a", lo: "#b8871a", edge: "#7d570a", ring: "rgba(110,75,0,.5)" };
+  return SQ.map((k) => {
+    const R0 = rad * scale, th = R0 * 0.22 * Math.sqrt(1 - k * k) + R0 * 0.08;
+    const w = Math.ceil(R0 * 2 + 6), hgt = Math.ceil(R0 * 2 * k + th + 6);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = hgt;
+    const c = cv.getContext("2d");
+    c.lineJoin = "round";
+    const cx = w / 2, cy = R0 * k + 3;
+    // tranche
+    c.fillStyle = P.edge; c.strokeStyle = P.edge; c.lineWidth = Math.max(0.8, R0 * 0.12);
+    for (let t = th; t > 0; t -= Math.max(0.6, th / 4)) { starPath(c, cx, cy + t, R0, Math.max(0.05, k)); c.fill(); c.stroke(); }
+    // face
+    const gr = c.createLinearGradient(cx - R0, cy - R0 * k, cx + R0, cy + R0 * k);
+    gr.addColorStop(0, P.hi); gr.addColorStop(0.35, P.mid); gr.addColorStop(0.75, P.lo); gr.addColorStop(1, P.edge);
+    c.fillStyle = gr; c.strokeStyle = P.mid;
+    starPath(c, cx, cy, R0, Math.max(0.05, k)); c.fill(); c.stroke();
+    if (k > 0.25) {
+      c.strokeStyle = P.ring; c.lineWidth = Math.max(0.5, R0 * 0.07);
+      starPath(c, cx, cy, R0 * 0.6, k); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.6)";
+      c.beginPath(); c.ellipse(cx - R0 * 0.2, cy - R0 * 0.3 * k, R0 * 0.16, R0 * 0.09 * k + 0.3, -0.6, 0, Math.PI * 2); c.fill();
+    }
+    return { cv, ox: cx, oy: cy + th / 2 };
+  });
+}
 function sprites(rad, scale, kind) {
   const P = kind === "cu"
     ? { hi: "#ffd9b8", mid: "#d98a4e", lo: "#9b5320", edge: "#6e3612", ring: "rgba(90,40,10,.55)" }
@@ -98,8 +137,8 @@ export function createJar({ width = 200, capacity = 380 } = {}) {
   cv.style.width = VW * s + "px"; cv.style.height = VH * s + "px";
   const g2 = cv.getContext("2d");
   const clip = new Path2D(CLIP);
-  // rendu un peu plus grand que le corps physique : les pièces se chevauchent comme un vrai tas
-  const SPR = { au: sprites(r * 1.42, s * dpr, "au"), cu: sprites(r * 1.05, s * dpr, "cu") };
+  // rendu un peu plus grand que le corps physique : les étoiles s'imbriquent comme un vrai tas
+  const SPR = { au: starSprites(r * 1.6, s * dpr, "au"), cu: starSprites(r * 1.2, s * dpr, "cu") };
 
   const coins = [];
   let raf = 0, calm = 0, lastClink = 0;
@@ -255,7 +294,7 @@ export function createJar({ width = 200, capacity = 380 } = {}) {
     el: wrap,
     radius: r,
     fill,
-    // Ajoute les pièces correspondant au passage à `pot` ; `from` = point écran d'où elles s'envolent
+    // Ajoute les étoiles correspondant au passage à `pot` ; `from` = point écran d'où elles s'envolent
     async drop(pot, from = null) {
       const next = split(pot);
       const add = Math.max(0, next.n - cur.n);
@@ -271,7 +310,7 @@ export function createJar({ width = 200, capacity = 380 } = {}) {
       cur = next;
       await Promise.all(jobs);
     },
-    // Secoue le bocal : les pièces sautent puis se réinstallent
+    // Secoue le bocal : les étoiles sautent puis se réinstallent
     shake(force = 1) {
       for (const c of coins) {
         const depth = Math.max(0, 1 - (B - c.y) / 120);

@@ -205,7 +205,7 @@ button { font: inherit; color: inherit; }
 .cover .stamp { position: absolute; right: 18px; top: 42%; font-size: 34px; }
 .login .btn { max-width: 380px; }
 
-/* ---------- Coffre (bocal de pièces) ---------- */
+/* ---------- Coffre (bocal d'étoiles de mérite) ---------- */
 .vault { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding: 18px 16px 16px; }
 .vault .pot-amount { justify-content: center; }
 .jar { position: relative; transform-origin: 50% 95%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -224,12 +224,13 @@ button { font: inherit; color: inherit; }
 .odo { display: inline-flex; overflow: hidden; height: 1em; line-height: 1; }
 .odo span { display: inline-block; }
 
+/* étoile de mérite qui vole jusqu'au bocal */
 .coin-drop {
-  position: fixed; width: 28px; height: 28px; z-index: 60; pointer-events: none;
+  position: fixed; width: 30px; height: 30px; z-index: 60; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, #fff4c2, var(--gold-2) 25%, var(--gold) 55%, var(--gold-3) 90%);
-  border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(120, 80, 0, .45), 0 3px 6px rgba(0, 0, 0, .4);
+  clip-path: polygon(50% 0%, 61.2% 34.5%, 97.6% 34.5%, 68.2% 55.9%, 79.4% 90.5%, 50% 69.1%, 20.6% 90.5%, 31.8% 55.9%, 2.4% 34.5%, 38.8% 34.5%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
 }
-.coin-drop::after { content: "€"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-stamp); font-size: 16px; color: rgba(110, 70, 0, .75); }
 
 /* ---------- Affaire du jour ---------- */
 .case-today { padding-top: 26px; }
@@ -716,6 +717,26 @@ textarea.field { font-family: var(--f-type); line-height: 1.5; }
 .safe.open .safe-glow { opacity: 1; }
 .ceremony-lines { margin: 10px auto 0; max-width: 300px; font-family: var(--f-type); }
 .ceremony-lines .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,.2); animation: briefIn .5s both; }
+.pot-amount .cur.flip { display: inline-block; animation: curFlip .7s ease-out; }
+@keyframes curFlip { 0% { transform: rotateY(0) } 50% { transform: rotateY(90deg) scale(1.3) } 100% { transform: none } }
+/* bulletin de paie (cérémonie) */
+.payslip { position: relative; max-width: 330px; margin: 14px auto 0; text-align: left; font-family: var(--f-type); font-size: 13px; background: #fbf7ec;
+  background-image: repeating-linear-gradient(0deg, transparent 0 22px, rgba(31, 58, 95, .07) 22px 23px); padding: 0; max-height: 0; overflow: hidden; opacity: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .22); transition: opacity .6s, max-height 1.2s ease-out, padding .6s; }
+.payslip.in { opacity: 1; max-height: 520px; padding: 12px 14px 14px; }
+.payslip .ps-head { display: flex; flex-direction: column; gap: 1px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+.payslip .ps-head b { font-family: var(--f-stamp); font-size: 24px; line-height: 1; letter-spacing: .06em; text-transform: uppercase; }
+.payslip .ps-head span, .payslip .ps-sub { font-size: 10px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .05em; }
+.payslip .ps-sub { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.payslip .ps-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; animation: briefIn .45s both; }
+.payslip .ps-row i { flex: 1; border-bottom: 1px dotted rgba(0, 0, 0, .35); transform: translateY(-3px); }
+.payslip .ps-row b { white-space: nowrap; }
+.payslip .ps-row.sum { border-top: 1px solid rgba(0, 0, 0, .3); margin-top: 4px; padding-top: 6px; }
+.payslip .ps-row.gift b { color: var(--green); }
+.payslip .ps-row.net { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 8px; font-size: 15px; }
+.payslip .ps-row.net span, .payslip .ps-row.net b { font-family: var(--f-stamp); font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
+.payslip .ps-row.net b { color: var(--gold-3); }
+.payslip .ps-stamp { position: absolute; right: 10px; top: 8px; font-size: 28px; transform: rotate(-12deg); }
 .ceremony-msg { opacity: 0; transform: translateY(14px); transition: opacity .8s, transform .8s; text-align: left; margin-top: 18px; background: #fff8e6; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .ceremony-msg.in { opacity: 1; transform: none; }
 .ceremony-msg p { font-family: var(--f-type); line-height: 1.6; white-space: pre-line; }

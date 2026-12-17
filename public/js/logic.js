@@ -37,6 +37,7 @@ export function stats(state = ctx.state) {
     pending: all.filter((x) => !x.locked && !x.won && x.late),
     total: SCHEDULE.length,
     maxPot: BASE_POT + MAX_TOTAL + BONUS_ALL,
+    maxStars: MAX_TOTAL + BONUS_ALL,
   };
 }
 
