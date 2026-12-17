@@ -20,6 +20,11 @@
 
 > Le texte écrit à la main et celui de l'app doivent rester identiques : une fois l'enveloppe scellée, ne change plus celui de l'app.
 
+## Liasse du dossier : à réimprimer
+
+- [ ] **Quand les photos des pièces n°5, 6 et 9 seront dans l'admin** : demander à Claude de régénérer la liasse, puis réimprimer les **pages 8, 9 et 12** (intercalaires des pièces 5, 6 et 9, photo floutée) et les remplacer dans le carton.
+- Idéalement avant Noël : une fois le carton offert, il faudra échanger les pages en douce.
+
 ## Avant Noël
 
 - [ ] Donner son adresse e-mail pour `firestore.rules` : sans ça, elle ne pourra pas se connecter.
