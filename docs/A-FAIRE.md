@@ -22,7 +22,8 @@
 
 ## Liasse du dossier : à réimprimer
 
-- [ ] **Quand les photos des pièces n°5, 6 et 9 seront dans l'admin** : demander à Claude de régénérer la liasse, puis réimprimer les **pages 8, 9 et 12** (intercalaires des pièces 5, 6 et 9, photo floutée) et les remplacer dans le carton.
+- [x] Pièces n°5 et 9 : pages 8 et 12 régénérées (17/12), à réimprimer.
+- [ ] **Quand la photo de la pièce n°6 sera dans l'admin** : demander à Claude de régénérer la liasse, puis réimprimer la **page 9** (intercalaire de la pièce 6, photo floutée).
 - Idéalement avant Noël : une fois le carton offert, il faudra échanger les pages en douce.
 
 ## Avant Noël
