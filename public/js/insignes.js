@@ -33,7 +33,7 @@ export const MEDALS = [
   { id: "reveillon",    name: "Réveillon",           desc: "Affaire du 31 décembre résolue le jour même" },
   { id: "coeur",        name: "Cœur d'artichaut",    desc: "Affaire du 14 février résolue le jour même" },
   { id: "archiviste",   name: "Archiviste",          desc: "Écouter toutes les bandes magnétiques" },
-  { id: "tresoriere",   name: "Trésorière",          desc: "Cagnotte au-dessus de 200 €" },
+  { id: "tresoriere",   name: "Constellation",       desc: "Plus de 100 étoiles de mérite" },
   { id: "parfait",      name: "Dossier parfait",     desc: "Résoudre les 67 affaires" },
   { id: "pickpocket",   name: "Pickpocket",          desc: "Secouer le bocal 20 fois", secret: true },
 ];
@@ -788,6 +788,10 @@ const MOTIFS = {
     return `<path d="M10.4 11.6L19.6 19L21 17.4L12.6 9.6Z" fill="${c.d}" stroke="${c.ln}" stroke-width=".5"/><circle r="13" fill="${c.d}" stroke="${c.ln}" stroke-width=".5"/><path d="${circ(0, 0, 17)}${win}${circ(0, 0, 2.6)}" fill="${c.f}" fill-rule="evenodd" stroke="${c.ln}" stroke-width=".8"/><circle r="4.4" fill="none" stroke="${c.s}" stroke-width="1"/><path d="M0 -2.6V-5M2.25 1.3L4.3 2.5M-2.25 1.3L-4.3 2.5" stroke="${c.s}" stroke-width="1"/>`;
   },
 
+  astre: (c) => {
+    const st = (x, y, R, r) => "M" + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; return (x + Math.cos(a) * q).toFixed(2) + " " + (y + Math.sin(a) * q).toFixed(2); }).join("L") + "Z";
+    return `<path d="${st(0, 1.5, 13, 5.6)}" fill="${c.f}" stroke="${c.ln}" stroke-width=".9" stroke-linejoin="round"/><path d="${st(0, 1.5, 7.5, 3.2)}" fill="none" stroke="${c.ln}" stroke-width=".5" opacity=".7"/><path d="${st(-12, -11, 3.6, 1.5)}" fill="${c.f}" stroke="${c.ln}" stroke-width=".5"/><path d="${st(12.5, -9, 2.8, 1.2)}" fill="${c.f}" stroke="${c.ln}" stroke-width=".5"/><path d="${st(11, 13, 2.4, 1)}" fill="${c.f}" stroke="${c.ln}" stroke-width=".5"/>`;
+  },
   bourse: (c) => `<circle cx="12.5" cy="13.5" r="5.4" fill="${c.f}" stroke="${c.ln}" stroke-width=".7"/><circle cx="12.5" cy="13.5" r="3.6" fill="none" stroke="${c.ln}" stroke-width=".5" opacity=".7"/><path d="M-5.4 -11.4C-7 -14 -10 -16.2 -7.8 -17.6C-5.6 -18.6 -2.2 -16.4 0 -15.2C2.2 -16.4 5.6 -18.6 7.8 -17.6C10 -16.2 7 -14 5.4 -11.4Z" fill="${c.d}" stroke="${c.ln}" stroke-width=".7"/><path d="M-5.6 -8.6C-15.4 -4 -17 6 -14 11C-11 15.8 11 15.8 13.4 11C16.4 6 15.4 -4 5.6 -8.6Z" fill="${c.f}" stroke="${c.ln}" stroke-width=".9"/><rect x="-6.2" y="-11.8" width="12.4" height="3.6" rx="1.5" fill="${c.s}" stroke="${c.ln}" stroke-width=".6"/><text x="-0.4" y="9.4" text-anchor="middle" font-family="${FS}" font-size="15" fill="${c.ln}">€</text>`,
 
   coffre: (c) => {
@@ -915,7 +919,7 @@ const MSPEC = {
   reveillon:    { shape: "pearl",   metal: "gold",     field: "black",  motif: "champagne",    ribbon: "nouvelAn" },
   coeur:        { shape: "heart",   metal: "gold",     field: "red",    motif: "coeur",        ribbon: "rose" },
   archiviste:   { shape: "scallop", metal: "bronze",   field: "mat",    motif: "bobine",       ribbon: "bande" },
-  tresoriere:   { shape: "coin",    metal: "gold",     field: "mat",    motif: "bourse",       ribbon: "argent" },
+  tresoriere:   { shape: "star8",   metal: "gold",     field: "night",  motif: "astre",        ribbon: "argent" },
   parfait:      { shape: "grand",   metal: "gold",     field: "red",    motif: "coffre",       ribbon: "royal", rosette: true },
   pickpocket:   { shape: "oct",     metal: "copper",   field: "green",  motif: "main",         ribbon: "voleur", glove: true },
 };

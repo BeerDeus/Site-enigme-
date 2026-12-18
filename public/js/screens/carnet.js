@@ -2,7 +2,7 @@
 //  Carnet de l'agent : menu ouvert depuis l'insigne (en haut à gauche)
 //  Tableau · Calendrier · Médailles · Bandes · Rapports · Réglages
 // ======================================================
-import { h, today, frDate, frDateShort, euros, addDays, diffDays } from "../util.js";
+import { h, today, frDate, frDateShort, stars, addDays, diffDays } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx, sound } from "../sfx.js";
 import { modal, confirmBox } from "../fx.js";
@@ -149,10 +149,10 @@ async function calDetail(c, closeCarnet) {
   const log = ctx.agent?.log?.[c.day];
   const rows = [
     ["Épreuve", `${g.name} · ${LEVEL_NAMES[c.level]}`],
-    ["Prime de base", euros(c.reward)],
+    ["Prime de base", stars(c.reward)],
     ["Essais", x.locked ? "—" : String(x.attempts)],
     ["Statut", x.won ? "Résolue" : x.locked ? `Scellée jusqu'au ${frDate(c.day)}` : x.overdue ? "En souffrance" : "À résoudre"],
-    x.won ? ["Prime touchée", euros(p.gain || 0) + (p.late ? " (en retard)" : "")] : null,
+    x.won ? ["Prime touchée", stars(p.gain || 0) + (p.late ? " (en retard)" : "")] : null,
     x.won && (log?.at || at) ? ["Résolue le", new Date(log?.at || at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })] : null,
     p?.score ? ["Dernier rapport", p.score] : null,
     ctx.agent?.records?.[c.game]?.day === c.day ? ["Record", "★ " + ctx.agent.records[c.game].label] : null,
@@ -270,13 +270,13 @@ export function openRecap(w, n) {
       const x = caseInfo(c, S, now);
       return h("tr", {}, h("td", {}, c.n), h("td", {}, h("div", {}, caseTitle(c)), h("div", { class: "small muted" }, frDateShort(c.day))),
         h("td", {}, x.won ? (x.prog.attempts === 1 ? "★ 1er essai" : `résolue (${x.prog.attempts})`) : x.locked ? "—" : x.attempts ? "en cours" : "en souffrance"),
-        h("td", {}, x.won ? euros(x.prog.gain) : ""));
+        h("td", {}, x.won ? stars(x.prog.gain) : ""));
     }));
   const body = h("div", { class: "rp" },
     h("div", { class: "rp-head" }, h("div", {}, h("div", { class: "rp-k" }, "Brigade spéciale · Rapport hebdomadaire"), h("div", { class: "rp-t" }, `Rapport n°${n}`), h("div", { class: "small" }, `Semaine du ${frDate(w.from)} au ${frDate(w.to)}`)), h("div", { class: "stamp", style: { fontSize: "20px" } }, "Vu")),
     h("div", { class: "rp-stats" },
       h("div", {}, h("b", {}, `${solvedHere.length}/${days.length}`), h("span", {}, "affaires")),
-      h("div", {}, h("b", {}, "+" + euros(gains)), h("span", {}, "au coffre")),
+      h("div", {}, h("b", {}, "+" + stars(gains)), h("span", {}, "au coffre")),
       h("div", {}, h("b", {}, firstTry), h("span", {}, "au 1er essai"))),
     table,
     chs.length ? h("div", { class: "rp-sec" }, h("div", { class: "rp-k" }, "Dossier 0803"), chs.map((ch) => h("div", { class: "small" }, `Chapitre ${ch.n} · ${ch.title} : ${SCHEDULE.filter((c) => c.day >= ch.from && c.day <= ch.to && S.progress[c.day]?.success).length}/${SCHEDULE.filter((c) => c.day >= ch.from && c.day <= ch.to).length} pièces`))) : null,

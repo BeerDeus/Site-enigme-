@@ -18,15 +18,16 @@ export const FINAL_DAY = "2027-03-01";   // dernière affaire (la finale)
 export const OPENING_DAY = "2027-03-08"; // anniversaire : ouverture du coffre
 export const TIMEZONE = "Europe/Paris";
 
+// Mise de départ : cachée à la joueuse, révélée seulement sur le bulletin de paie du 8 mars
 export const BASE_POT = 100;
 // Bonus si TOUTES les affaires sont réussies (peu importe quand / en combien d'essais)
 export const BONUS_ALL = 50;
 
-// Gains par niveau de difficulté (en €)
+// Gains par niveau de difficulté (en étoiles de mérite ; 1 ★ = 1 € à la cérémonie)
 export const REWARDS = { 1: 2, 2: 3, 3: 5, 4: 6, 5: 15 };
 export const LEVEL_NAMES = { 1: "Simple", 2: "Délicate", 3: "Corsée", 4: "Redoutable", 5: "Affaire finale" };
 
-// Multiplicateur selon le n° d'essai (1-indexé). Au-delà : rejouable, 0 €.
+// Multiplicateur selon le n° d'essai (1-indexé). Au-delà : rejouable, 0 ★.
 export const ATTEMPT_MULT = [1, 1, 1, 0.8, 0.5];
 export const MAX_PAID_ATTEMPTS = ATTEMPT_MULT.length;
 // Épreuve jouée après son jour
@@ -48,4 +49,9 @@ export function potOf(progress, adjustments, days) {
   const solved = days.filter((d) => progress[d]?.success).length;
   const bonus = solved === days.length ? BONUS_ALL : 0;
   return { gains, adj, bonus, solved, pot: Math.round((BASE_POT + gains + adj + bonus) * 100) / 100 };
+}
+
+// Étoiles de mérite affichées à la joueuse = cagnotte sans la mise de départ
+export function meritOf(pot) {
+  return Math.round((pot - BASE_POT) * 100) / 100;
 }

@@ -1,10 +1,10 @@
 import { mugEl } from "../decor.js";
-import { h, today, frDate, euros, makeRng, sleep } from "../util.js";
+import { h, today, frDate, stars, makeRng, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
-import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY } from "../config.js";
+import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY, meritOf } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, byDay, isAdmin, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
@@ -63,10 +63,10 @@ export function renderCase(root, day) {
 
   const primeLine = h("div", { class: "prime" });
   if (x.won) {
-    primeLine.append(h("span", { class: "prime-tag" }, euros(x.prog.gain)), h("span", { class: "small muted" }, x.prog.score || ""));
+    primeLine.append(h("span", { class: "prime-tag" }, stars(x.prog.gain)), h("span", { class: "small muted" }, x.prog.score || ""));
   } else {
     const g = resume ? computeGain(c.level, x.attempts, x.late) : x.nextGain;
-    primeLine.append(h("span", { class: "prime-tag" }, g ? "+" + euros(g) : "Sans prime"));
+    primeLine.append(h("span", { class: "prime-tag" }, g ? "+" + stars(g) : "Sans prime"));
     const notes = [];
     const n = resume ? x.attempts : x.nextAttempt;
     if (n > MAX_PAID_ATTEMPTS) notes.push("Plus de prime : l'honneur seulement.");
@@ -427,19 +427,20 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, p
       card.append(h("p", {}, "Bien joué ! (Partie d'entraînement : rien n'est enregistré.)"));
     } else {
       if (simulate) card.append(h("p", { class: "small muted" }, "Simulation admin : animation réelle, rien n'est enregistré."));
-      const gainEl = h("div", { class: "gain" }, "+0 €");
-      const jar = createJar({ width: 170, capacity: Math.max(stats().maxPot, oldPot + gain) + 12 });
+      const gainEl = h("div", { class: "gain" }, "+0 ★");
+      const oldM = meritOf(oldPot);
+      const jar = createJar({ width: 170, capacity: Math.max(stats().maxStars, oldM + gain) + 12 });
       jar.el.style.margin = "6px auto 0";
       jar.el.onclick = () => jar.shake();
-      const potEl = h("span", {}, fmtPot(oldPot));
-      card.append(gainEl, jar.el, h("p", {}, "Cagnotte : ", h("b", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px" } }, potEl, " €")));
-      jar.fill(oldPot);
+      const potEl = h("span", {}, fmtPot(oldM));
+      card.append(gainEl, jar.el, h("p", {}, "Étoiles de mérite : ", h("b", { style: { fontFamily: "var(--f-stamp)", fontSize: "26px" } }, potEl, " ★")));
+      jar.fill(oldM);
       (async () => {
         await sleep(500);
-        await countUp(gainEl, 0, gain, 900, (v) => "+" + euros(v));
+        await countUp(gainEl, 0, gain, 900, (v) => "+" + stars(v));
         const r = gainEl.getBoundingClientRect();
-        const counting = countUp(potEl, oldPot, oldPot + gain, 900 + gain * 200, fmtPot);
-        await jar.drop(oldPot + gain, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        const counting = countUp(potEl, oldM, oldM + gain, 900 + gain * 200, fmtPot);
+        await jar.drop(oldM + gain, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
         await counting; jar.bump();
         if (!simulate && !preview) localStorage.setItem("lastPot:" + (ctx.user?.uid || "x"), oldPot + gain);
         confetti(isFinal ? 200 : 70);
@@ -469,7 +470,7 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, p
     else if (sandbox) lines.push("Partie d'entraînement : rien n'est enregistré.");
     else {
       lines.push(`Essai n°${attempt} consommé.`);
-      if (next <= MAX_PAID_ATTEMPTS) lines.push(`Prochain essai : prime de ${euros(computeGain(c.level, next, c.day < today()))}.`);
+      if (next <= MAX_PAID_ATTEMPTS) lines.push(`Prochain essai : prime de ${stars(computeGain(c.level, next, c.day < today()))}.`);
       else lines.push("Plus de prime possible… mais l'affaire reste à résoudre pour l'honneur.");
     }
     lines.forEach((l) => card.append(h("p", {}, l)));

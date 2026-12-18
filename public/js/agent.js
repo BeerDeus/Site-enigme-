@@ -3,7 +3,7 @@ import { ctx, SCHEDULE, byDay } from "./logic.js";
 import { backend } from "./backend.js";
 import { GRADES, MEDALS } from "./insignes.js";
 import { CHAPTERS, FINALE } from "./content/story.js";
-import { TIMEZONE } from "./config.js";
+import { TIMEZONE, meritOf } from "./config.js";
 import { today, addDays, realToday } from "./util.js";
 
 export { GRADES, MEDALS };
@@ -88,7 +88,7 @@ export function evalMedals(state = ctx.state, agent = A()) {
   add("reveillon", P["2026-12-31"]?.success && !P["2026-12-31"].late);
   add("coeur", P["2027-02-14"]?.success && !P["2027-02-14"].late);
   add("archiviste", AUDIO_IDS.length > 0 && AUDIO_IDS.every((id) => agent.heard?.[id]));
-  add("tresoriere", (state?.pot || 0) >= 200);
+  add("tresoriere", meritOf(state?.pot || 0) >= 100);
   add("parfait", won.length === SCHEDULE.length);
   add("pickpocket", (agent.shakes || 0) >= 20);
   return got;

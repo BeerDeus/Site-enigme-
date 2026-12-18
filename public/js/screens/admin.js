@@ -1,4 +1,4 @@
-import { h, today, realToday, frDateShort, euros } from "../util.js";
+import { h, today, realToday, frDateShort, euros, stars } from "../util.js";
 import { icon } from "../icons.js";
 import { toast, modal, confirmBox, confetti } from "../fx.js";
 import { sfx, sound } from "../sfx.js";
@@ -27,14 +27,15 @@ export function renderAdmin(root) {
   root.append(h("div", { class: "paper" },
     h("h2", { class: "h-stamp", style: { fontSize: "28px" } }, "Sa partie"),
     h("div", { class: "grid mt", style: { gridTemplateColumns: "1fr 1fr" } },
-      kv("Cagnotte", euros(S.pot)),
+      kv("Étoiles (ce qu'elle voit)", stars(S.pot - BASE_POT)),
+      kv("Cagnotte réelle", euros(S.pot)),
       kv("Max théorique", euros(st.maxPot)),
       kv("Gains jeux", euros(S.gains)),
       kv("Ajustements", euros(S.adj)),
       kv("Bonus parfait", S.bonus ? "+" + euros(S.bonus) : "—"),
       kv("Résolues", `${st.solved}/${st.total}`),
       kv("Ouvertes à date", `${st.available}`)),
-    h("p", { class: "small muted" }, `Base : ${euros(BASE_POT)} · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
+    h("p", { class: "small muted" }, `Base cachée (révélée le 8 mars) : ${euros(BASE_POT)} · 1 ★ = 1 € · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
 
   // ---------- Activité (en direct) ----------
   const act = activityPanel();
@@ -69,7 +70,7 @@ export function renderAdmin(root) {
     h("div", { class: "row" }, dateIn, setD, resetD)));
 
   // ---------- Ajustements ----------
-  const amt = h("input", { class: "field", type: "number", step: "0.5", placeholder: "± €" });
+  const amt = h("input", { class: "field", type: "number", step: "0.5", placeholder: "± ★ (= €)" });
   const lbl = h("input", { class: "field", placeholder: "Motif (ex : bonus sourire)" });
   const add = h("button", { class: "btn small" }, "Ajouter");
   add.onclick = async () => {
@@ -310,12 +311,12 @@ function animGallery() {
   const items = [
     ["Ouverture d'un dossier", "dossier", "Le dossier glisse, se fait tamponner, la ficelle se déroule et il s'ouvre.", () => { const c = sample(); caseIntro(c, GAMES[c.game], { ...caseInfo(c, ctx.state), won: false, locked: false }, true); }],
     ["Dossier déjà résolu", "tampon", "Version courte avec le tampon vert « Résolu ».", () => { const c = sample(); caseIntro(c, GAMES[c.game], { won: true }, true); }],
-    ["Affaire résolue", "trophee", "Tampon, prime qui compte, pièces qui tombent dans le bocal.", () => showResult({ c: sample(), win: true, score: "aperçu", gain: 6, attempt: 1, oldPot: ctx.state.pot, preview: true })],
+    ["Affaire résolue", "trophee", "Tampon, prime qui compte, étoiles qui tombent dans le bocal.", () => showResult({ c: sample(), win: true, score: "aperçu", gain: 6, attempt: 1, oldPot: ctx.state.pot, preview: true })],
     ["Échec", "sablier", "Tampon rouge et carte qui tremble.", () => showResult({ c: sample(), win: false, score: "aperçu", gain: 0, attempt: 2, oldPot: ctx.state.pot, preview: true })],
     ["Finale réussie", "cadenas", "Le coffre part sous scellés chez le juge (1er mars).", () => showResult({ c: finale, win: true, score: "aperçu", gain: 15, attempt: 1, oldPot: ctx.state.pot, preview: true })],
-    ["Pièces dans le coffre", "piece", "L'animation de l'accueil quand elle revient avec des gains.", () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
+    ["Étoiles dans le bocal", "etoile", "L'animation de l'accueil quand elle revient avec des gains.", () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
     ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars, compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
-    ["Cérémonie du 8 mars", "coffre", "Ouverture du coffre, total, détail et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
+    ["Cérémonie du 8 mars", "coffre", "Total en étoiles, bulletin de paie, ouverture du coffre en € et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
     ["Gyrophare", "eclair", "Le flash rouge/bleu qui passe de temps en temps.", () => sirenFlash()],
     ["Confettis", "etoile", "La pluie de confettis des grandes victoires.", () => { sfx.win(); confetti(160); }],
   ];

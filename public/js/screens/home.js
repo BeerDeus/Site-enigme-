@@ -1,9 +1,9 @@
-import { h, today, frDate, frDateShort, msUntilParisMidnight, euros, diffDays } from "../util.js";
+import { h, today, frDate, frDateShort, msUntilParisMidnight, euros, stars, num, diffDays, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { createJar } from "../jar.js";
 import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
-import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL } from "../config.js";
+import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL, meritOf } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, isModo } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
@@ -52,16 +52,16 @@ export function renderHome(root) {
   if (isModo()) root.append(modoBar());
 
   // ---------- Coffre ----------
-  const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxPot, S.pot) + 12 });
-  const amount = h("span", {}, fmtPot(S.pot));
+  const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxStars, meritOf(S.pot)) + 12 });
+  const amount = h("span", {}, num(meritOf(S.pot)));
   const vault = h("div", { class: "paper vault" },
     h("div", { class: "clip" }),
     jar.el,
     h("div", {},
-      h("div", { class: "pot-label" }, "Cagnotte saisie"),
-      h("div", { class: "pot-amount" }, amount, h("span", { class: "cur" }, "€")),
+      h("div", { class: "pot-label" }, "Étoiles de mérite"),
+      h("div", { class: "pot-amount" }, amount, h("span", { class: "cur" }, "★")),
       h("div", { class: "pot-sub" }, `${st.solved} affaire${st.solved > 1 ? "s" : ""} résolue${st.solved > 1 ? "s" : ""}`),
-      h("div", { class: "small muted", style: { marginTop: "4px" } }, `1 pièce = 1 € · Ouverture des scellés : ${frDate(OPENING_DAY)}`)));
+      h("div", { class: "small muted", style: { marginTop: "4px" } }, `Primes versées en étoiles · Ouverture des scellés : ${frDate(OPENING_DAY)}`)));
   root.append(vault);
   const mug = mugEl("vault-mug");
   vault.append(mug);
@@ -73,7 +73,7 @@ export function renderHome(root) {
     const bar = h("div", { class: "goal-bar" }, h("i", { style: { transform: `scaleX(${ok / tot})` } }));
     root.append(h("div", { class: "goal" + (done ? " done" : "") },
       h("div", { class: "goal-head" }, icon(done ? "trophee" : "etoile", "", true),
-        h("div", {}, h("b", {}, "Objectif : dossier parfait"), h("div", { class: "small" }, done ? `Toutes les affaires sont résolues : +${BONUS_ALL} € dans le coffre !` : `Résoudre les ${tot} affaires (même en retard) = +${BONUS_ALL} € de bonus`)),
+        h("div", {}, h("b", {}, "Objectif : dossier parfait"), h("div", { class: "small" }, done ? `Toutes les affaires sont résolues : +${BONUS_ALL} ★ dans le coffre !` : `Résoudre les ${tot} affaires (même en retard) = +${BONUS_ALL} ★ de bonus`)),
         h("span", { class: "goal-n" }, `${ok}/${tot}`)),
       bar));
   }
@@ -88,13 +88,13 @@ export function renderHome(root) {
   sessionStorage.removeItem("potAnimFrom");
   const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
   if (S.pot > last + 0.001) {
-    amount.textContent = fmtPot(last);
-    jar.fill(last);
+    amount.textContent = num(meritOf(last));
+    jar.fill(meritOf(last));
     setTimeout(async () => {
       if (!jar.el.isConnected) return;
-      vault.append(h("div", { class: "pot-delta" }, "+" + euros(S.pot - last)));
-      const counting = countUp(amount, last, S.pot, Math.min(4000, 900 + (S.pot - last) * 180), fmtPot);
-      await jar.drop(S.pot, { x: window.innerWidth / 2, y: window.innerHeight - 40 });
+      vault.append(h("div", { class: "pot-delta" }, "+" + stars(S.pot - last)));
+      const counting = countUp(amount, meritOf(last), meritOf(S.pot), Math.min(4000, 900 + (S.pot - last) * 180), num);
+      await jar.drop(meritOf(S.pot), { x: window.innerWidth / 2, y: window.innerHeight - 40 });
       await counting;
       jar.bump();
       amount.parentElement.classList.add("bump");
@@ -102,7 +102,7 @@ export function renderHome(root) {
       if (isNaN(simFrom)) localStorage.setItem(lastKey, S.pot);
     }, 700);
   } else {
-    jar.fill(S.pot);
+    jar.fill(meritOf(S.pot));
     localStorage.setItem(lastKey, S.pot);
   }
 
@@ -146,7 +146,7 @@ export function renderHome(root) {
         class: "paper",
         style: { display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px", textDecoration: "none", color: "inherit" },
       }, icon(g.icon, "", "hover"), h("div", { style: { flex: 1 } }, h("div", { style: { fontFamily: "var(--f-type)" } }, `N°${x.c.n} — ${caseTitle(x.c)}`), h("div", { class: "small muted" }, frDate(x.c.day, true))),
-      h("span", { class: "prime-tag", style: { fontSize: "16px" } }, x.nextGain ? "+" + euros(x.nextGain) : "0 €")));
+      h("span", { class: "prime-tag", style: { fontSize: "16px" } }, x.nextGain ? "+" + stars(x.nextGain) : "0 ★")));
     });
     root.append(list);
   }
@@ -280,7 +280,7 @@ function caseCard(c) {
     chapterOf(c.day) ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${chapterOf(c.day).n} · ${chapterOf(c.day).title}`) : null,
     tapePending(c) ? h("div", { class: "case-tape" }, icon("son", "", true), "Une bande du Commissaire vous attend") : null,
     h("div", { class: "stats" },
-      h("div", { class: "stat" }, h("div", { class: "k" }, "Prime"), h("div", { class: "v gold" }, x.won ? euros(x.prog.gain) : x.nextGain ? "+" + euros(x.nextGain) : "0 €")),
+      h("div", { class: "stat" }, h("div", { class: "k" }, "Prime"), h("div", { class: "v gold" }, x.won ? stars(x.prog.gain) : x.nextGain ? "+" + stars(x.nextGain) : "0 ★")),
       h("div", { class: "stat" }, h("div", { class: "k" }, "Difficulté"), h("div", { class: "v", style: { fontSize: "16px", paddingTop: "4px" } }, levelMarks(c.level))),
       h("div", { class: "stat" }, h("div", { class: "k" }, "Essais"), h("div", { class: "v" }, `${x.attempts}`))),
     h("a", { class: "btn block" + (x.won ? " dark" : " pulse"), href: `#/affaire/${c.day}` }, icon(x.won ? "dossier" : "loupe", "", true), x.won ? "Revoir le dossier" : x.attempts ? "Reprendre l'enquête" : "Ouvrir le dossier"));
@@ -336,57 +336,95 @@ export function ceremonyCard(S, st) {
   const box = h("div", { class: "folder ceremony", "data-tab": "AUDIENCE D'OUVERTURE DES SCELLÉS" });
   const paper = h("div", { class: "paper center" });
   box.append(paper);
-  const play = () => {
+  const inPreview = () => !!box.closest(".preview-ov");
+  let runId = 0;
+  const play = async () => {
+    const run = ++runId;
+    const wait = async (ms) => { await sleep(ms); return run === runId && paper.isConnected; };
     paper.innerHTML = "";
+    const merit = meritOf(S.pot);
     const safe = h("div", { class: "safe" },
       h("div", { class: "safe-body" }, h("div", { class: "safe-inside" }, h("div", { class: "safe-treasure", html: treasureSVG() }), h("div", { class: "safe-glow" }), h("div", { class: "safe-shade" }),
         ...[[22, 58], [64, 30], [80, 74], [40, 86], [70, 52]].map(([x, y], i) => h("i", { class: "glint", style: { left: x + "%", top: y + "%", animationDelay: (2.2 + i * 0.37) + "s" } })))),
       h("div", { class: "safe-door" }, h("div", { class: "safe-wheel" }, icon("roue")), h("div", { class: "safe-plate" }, "N° 0803")));
-    const total = h("div", { class: "pot-amount", style: { justifyContent: "center" } }, h("span", {}, "0"), h("span", { class: "cur" }, "€"));
-    const lines = h("div", { class: "ceremony-lines" });
+    const label = h("div", { class: "pot-label" }, "Étoiles de mérite au dossier");
+    const value = h("span", {}, "0"), cur = h("span", { class: "cur" }, "★");
+    const total = h("div", { class: "pot-amount", style: { justifyContent: "center" } }, value, cur);
+    const slip = h("div", { class: "payslip" });
     const msg = h("div", { class: "ceremony-msg" });
     const stage = h("div", { class: "safe-stage" }, safe);
-    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), stage, total, lines, msg);
-    const row = (k, v, d) => { const el = h("div", { class: "cl", style: { animationDelay: d + "s" } }, h("span", {}, k), h("b", {}, v)); lines.append(el); };
-    setTimeout(() => { safe.classList.add("open"); sfx.stamp(); }, 900);
-    setTimeout(() => {
-      if (!stage.isConnected) return;
-      const sr = stage.getBoundingClientRect(), ir = safe.querySelector(".safe-inside").getBoundingClientRect();
-      spill(stage, { mouth: { x: ir.left - sr.left, y: ir.top - sr.top, w: ir.width, h: ir.height }, floorY: ir.bottom - sr.top + 22, coins: Math.min(90, Math.max(40, Math.round(S.pot / 4))), bars: 3 });
-    }, 1900);
-    setTimeout(() => { sfx.win(); confetti(160); countUp(total.firstChild, 0, S.pot, 3200, (v) => fmtPot(v)); }, 2100);
-    setTimeout(() => {
-      row("Mise de départ", euros(BASE_POT), 0);
-      row(`${st.solved} affaires résolues`, "+" + euros(S.gains), 0.25);
-      if (S.adj) row("Bonus & ajustements", (S.adj > 0 ? "+" : "") + euros(S.adj), 0.5);
-      if (S.bonus) row("Dossier parfait", "+" + euros(S.bonus), 0.75);
-    }, 4200);
-    setTimeout(() => {
-      msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
-      msg.classList.add("in");
-      // Dossier 0803 : la pièce n°0 (la plus ancienne), sortie du double-fond
-      const p0 = FINALE.piece;
-      if (p0 && ctx.media?.pieces?.[p0.slot]) {
-        const img = h("img", { alt: "" });
-        piecePhoto(p0.slot).then((s) => s && (img.src = s));
-        paper.append(h("div", { class: "piece0 mt" },
-          h("div", { class: "brief-tape-k" }, "Dossier 0803 · pièce n°0"),
-          h("div", { class: "piece0-row" },
-            h("div", { class: "piece0-pol" }, img, h("div", { class: "cb-caption" }, pieceCaption(p0))),
-            h("p", { class: "hand piece0-rev" }, pieceReveal(p0)))));
-        sfx.paper?.();
-      }
-      // Dossier 0803 : la dernière bande, puis la dernière page
-      const fa = FINALE.audio;
-      if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));
-      const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
-      if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), /—\s*Commissaire/i.test(lp.text) ? null : h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
-      const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");
-      board.onclick = () => openBoard();
-      const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
-      again.onclick = play;
-      paper.append(board, again);
-    }, 5600);
+    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), stage, label, total, slip, msg);
+
+    // 1. Le total, d'abord en étoiles
+    if (!(await wait(700))) return;
+    sfx.stamp();
+    await countUp(value, 0, merit, 2200, num);
+    total.classList.add("bump");
+
+    // 2. Le bulletin de paie
+    if (!(await wait(900))) return;
+    slip.append(
+      h("div", { class: "ps-head" }, h("b", {}, "Bulletin de paie"), h("span", {}, "Brigade spéciale · Dossier n° 0803")),
+      h("div", { class: "ps-sub" }, h("span", {}, PLAYER_NAME), h("span", {}, "Période : 25/12/2026 → 01/03/2027")));
+    slip.classList.add("in");
+    slip.scrollIntoView({ behavior: "smooth", block: "center" });
+    const row = (k, v, cls = "") => { slip.append(h("div", { class: "ps-row " + cls }, h("span", {}, k), h("i"), h("b", {}, v))); sfx.clink?.(0.6); };
+    const rows = [
+      [`Affaires résolues (${st.solved})`, stars(S.gains)],
+      S.bonus ? ["Bonus dossier parfait", "+" + stars(S.bonus)] : null,
+      S.adj ? ["Primes exceptionnelles", (S.adj > 0 ? "+" : "") + stars(S.adj)] : null,
+      ["Total des étoiles", stars(merit), "sum"],
+      ["Conversion · 1 ★ = 1 €", euros(merit)],
+      ["Prime d'anniversaire", "+" + euros(BASE_POT), "gift"],
+    ].filter(Boolean);
+    for (const r of rows) { if (!(await wait(650))) return; row(...r); }
+    if (!(await wait(900))) return;
+    row("Net à payer", euros(S.pot), "net");
+    if (!(await wait(700))) return;
+    slip.append(h("div", { class: "stamp slam ps-stamp" }, "Payé"));
+    sfx.stamp();
+
+    // 3. Ouverture du coffre : les étoiles deviennent des euros
+    if (!(await wait(1400))) return;
+    stage.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!(await wait(700))) return;
+    safe.classList.add("open"); sfx.stamp();
+    label.textContent = "Contenu du coffre";
+    cur.textContent = "€"; cur.classList.add("flip");
+    total.classList.remove("bump");
+    countUp(value, merit, S.pot, 2600, (v) => fmtPot(v)).then(() => total.classList.add("bump"));
+    if (!(await wait(1000))) return;
+    const sr = stage.getBoundingClientRect(), ir = safe.querySelector(".safe-inside").getBoundingClientRect();
+    spill(stage, { mouth: { x: ir.left - sr.left, y: ir.top - sr.top, w: ir.width, h: ir.height }, floorY: ir.bottom - sr.top + 22, coins: Math.min(90, Math.max(40, Math.round(S.pot / 4))), bars: 3 });
+    if (!(await wait(200))) return;
+    sfx.win(); confetti(160);
+
+    // 4. Le message
+    if (!(await wait(3000))) return;
+    msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
+    msg.classList.add("in");
+    // Dossier 0803 : la pièce n°0 (la plus ancienne), sortie du double-fond
+    const p0 = FINALE.piece;
+    if (p0 && ctx.media?.pieces?.[p0.slot]) {
+      const img = h("img", { alt: "" });
+      piecePhoto(p0.slot).then((s) => s && (img.src = s));
+      paper.append(h("div", { class: "piece0 mt" },
+        h("div", { class: "brief-tape-k" }, "Dossier 0803 · pièce n°0"),
+        h("div", { class: "piece0-row" },
+          h("div", { class: "piece0-pol" }, img, h("div", { class: "cb-caption" }, pieceCaption(p0))),
+          h("p", { class: "hand piece0-rev" }, pieceReveal(p0)))));
+      sfx.paper?.();
+    }
+    // Dossier 0803 : la dernière bande, puis la dernière page
+    const fa = FINALE.audio;
+    if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));
+    const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
+    if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), /—\s*Commissaire/i.test(lp.text) ? null : h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
+    const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");
+    board.onclick = () => openBoard();
+    const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
+    again.onclick = () => { if (!inPreview()) box.scrollIntoView({ behavior: "smooth", block: "start" }); play(); };
+    paper.append(board, again);
   };
   // L'ouverture ne démarre que quand le coffre est à l'écran (on y fait défiler la page)
   let started = false;

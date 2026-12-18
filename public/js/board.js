@@ -3,7 +3,7 @@
 //  Une section par chapitre (débloqué), pièce maîtresse = polaroid sortant d'un dossier,
 //  fiches des affaires résolues reliées par des fils rouges.
 // ======================================================
-import { h, today, frDate, frDateShort, hashStr, sleep, euros } from "./util.js";
+import { h, today, frDate, frDateShort, hashStr, sleep, stars } from "./util.js";
 import { icon } from "./icons.js";
 import { sfx } from "./sfx.js";
 import { modal } from "./fx.js";
@@ -202,7 +202,7 @@ async function detail(c, state, slot = null) {
       photo,
       slot != null && pieceReveal(ch?.piece) ? h("p", { class: "hand", style: { fontSize: "20px", margin: "6px 0" } }, pieceReveal(ch.piece)) : null,
       h("div", { class: "cb-detail-note" }, d.note || "Affaire classée."),
-      h("div", { class: "small muted mt" }, x.won ? `Résolue${x.prog.attempts === 1 ? " au 1er essai" : ` en ${x.prog.attempts} essais`} · prime ${euros(x.prog.gain || 0)}${x.prog.late ? " · en retard" : ""}` : "")),
+      h("div", { class: "small muted mt" }, x.won ? `Résolue${x.prog.attempts === 1 ? " au 1er essai" : ` en ${x.prog.attempts} essais`} · prime ${stars(x.prog.gain || 0)}${x.prog.late ? " · en retard" : ""}` : "")),
     actions: [{ label: "Fermer", value: false, kind: "ghost" }, { label: "Rouvrir le dossier", value: true, kind: "ink" }],
   });
   if (go) { document.querySelectorAll(".cb-overlay").forEach((o) => o.remove()); location.hash = `#/affaire/${c.day}`; }
