@@ -8,7 +8,14 @@ export function toast(msg, ms = 2600) {
 }
 
 // Effet machine à écrire
+let typeGen = 0;
+// Coupe net toute frappe en cours (texte complété, son arrêté) : appelé à chaque changement d'écran
+export function stopTyping() {
+  typeGen++;
+  sfx.hushTyping();
+}
 export async function typewrite(el, text, speed = 22) {
+  const gen = typeGen;
   // Réserver la hauteur finale pour que rien ne saute pendant la frappe
   el.textContent = text;
   if (el.isConnected) el.style.minHeight = el.offsetHeight + "px";
@@ -19,13 +26,14 @@ export async function typewrite(el, text, speed = 22) {
   const onTap = () => (skip = true);
   el.addEventListener("click", onTap);
   for (let i = 0; i < text.length; i++) {
-    if (skip || !el.isConnected) { el.textContent = text; break; }
+    if (skip || gen !== typeGen || !el.isConnected) { el.textContent = text; break; }
     el.textContent += text[i];
-    if (text[i] !== " " && i % 2 === 0) sfx.type();
+    if (text[i] !== " " && i % 2 === 0 && !document.hidden) sfx.type();
     await sleep(text[i] === "." || text[i] === "\n" ? speed * 8 : speed + Math.random() * speed);
   }
   el.classList.remove("caret");
   el.removeEventListener("click", onTap);
+  if (gen === typeGen) sfx.hushTyping();
 }
 
 // Confettis façon bouts de papier + pièces : un seul canvas (bien plus fluide que des centaines d'éléments DOM)

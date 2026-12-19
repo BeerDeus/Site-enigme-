@@ -11,6 +11,8 @@ function ac() {
   return ctx;
 }
 
+document.addEventListener("visibilitychange", () => { if (document.hidden) hushTyping(); });
+
 export const sound = {
   get on() { return enabled; },
   toggle() { enabled = !enabled; localStorage.setItem("sound", enabled ? "on" : "off"); if (enabled) sfx.click(); return enabled; },
@@ -30,10 +32,28 @@ function tone(freq, dur = 0.1, { type = "sine", vol = 0.15, at = 0, slide = 0, a
   } catch {}
 }
 
-function noise(dur = 0.08, { vol = 0.2, at = 0, hp = 800, lp = 6000 } = {}) {
+// Bus dédié aux frappes de machine à écrire : coupable d'un coup (changement d'écran, app en arrière-plan)
+let typeBus = null;
+const typeSrcs = new Set();
+function getTypeBus(c) {
+  if (!typeBus) { typeBus = c.createGain(); typeBus.connect(c.destination); }
+  return typeBus;
+}
+function hushTyping() {
+  typeSrcs.forEach((s) => { try { s.stop(); } catch {} });
+  typeSrcs.clear();
+  if (typeBus) { try { typeBus.gain.value = 0; typeBus.disconnect(); } catch {} typeBus = null; }
+}
+
+function noise(dur = 0.08, { vol = 0.2, at = 0, hp = 800, lp = 6000, typing = false } = {}) {
   if (!enabled) return;
   try {
-    const c = ac(); const t = c.currentTime + at;
+    const c = ac();
+    if (typing) {
+      // Contexte pas encore actif ou en retard (mobile) : ne rien empiler, sinon ça rejoue plus tard
+      if (c.state !== "running" || typeSrcs.size >= 3) return;
+    }
+    const t = c.currentTime + at;
     const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
@@ -41,13 +61,15 @@ function noise(dur = 0.08, { vol = 0.2, at = 0, hp = 800, lp = 6000 } = {}) {
     const f1 = c.createBiquadFilter(); f1.type = "highpass"; f1.frequency.value = hp;
     const f2 = c.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = lp;
     const g = c.createGain(); g.gain.value = vol;
-    s.connect(f1).connect(f2).connect(g).connect(c.destination); s.start(t);
+    s.connect(f1).connect(f2).connect(g).connect(typing ? getTypeBus(c) : c.destination); s.start(t);
+    if (typing) { typeSrcs.add(s); s.onended = () => typeSrcs.delete(s); }
   } catch {}
 }
 
 export const sfx = {
   click: () => { noise(0.03, { vol: 0.25, hp: 2000 }); },
-  type: () => { noise(0.025, { vol: 0.12 + Math.random() * 0.08, hp: 1500 + Math.random() * 1500 }); },
+  type: () => { noise(0.025, { vol: 0.12 + Math.random() * 0.08, hp: 1500 + Math.random() * 1500, typing: true }); },
+  hushTyping,
   stamp: () => { noise(0.18, { vol: 0.6, hp: 60, lp: 900 }); tone(70, 0.2, { type: "sine", vol: 0.35, slide: -30 }); },
   paper: () => { noise(0.25, { vol: 0.12, hp: 2500, lp: 9000 }); },
   coin: (at = 0) => { tone(1568, 0.08, { type: "square", vol: 0.05, at }); tone(2093, 0.35, { type: "square", vol: 0.05, at: at + 0.07 }); },

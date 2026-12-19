@@ -1,6 +1,6 @@
 import { h, $ } from "./util.js";
 import { icon } from "./icons.js";
-import { dust, confirmBox } from "./fx.js";
+import { dust, confirmBox, stopTyping } from "./fx.js";
 import { desk, sparkles } from "./decor.js";
 import { backend } from "./backend.js";
 import { ctx } from "./logic.js";
@@ -19,6 +19,7 @@ let cleanup = null, lastSig = "", unsub = null;
 function screen(fn, ...args) {
   try { cleanup?.(); } catch {}
   cleanup = null;
+  stopTyping();
   root.innerHTML = "";
   const s = h("div", { class: "screen" });
   root.append(s);

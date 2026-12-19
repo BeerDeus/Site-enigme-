@@ -2,7 +2,7 @@ import { mugEl } from "../decor.js";
 import { h, today, frDate, euros, makeRng, sleep } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { typewrite, confetti, countUp, toast, confirmBox } from "../fx.js";
+import { typewrite, stopTyping, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
 import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
@@ -90,10 +90,13 @@ export function renderCase(root, day) {
   sessionStorage.setItem(introKey, "1");
   paper.classList.add("brief-wait");
   caseIntro(c, game, x, full).then(() => { paper.classList.remove("brief-wait"); paper.classList.add("brief-in"); });
-  setTimeout(() => typewrite(typed, brief.story, 16), full ? 2500 : 700);
+  const briefTimer = setTimeout(() => typewrite(typed, brief.story, 16), full ? 2500 : 700);
+  cleanups.push(() => clearTimeout(briefTimer));
 
   startBtn.onclick = async () => {
     startBtn.disabled = true;
+    clearTimeout(briefTimer);
+    stopTyping();
     sfx.unlock();
     await pendingClose.catch(() => {});
     play(root, c, { resume, sandbox }).finally(() => (startBtn.disabled = false));
@@ -130,6 +133,7 @@ async function play(root, c, { resume, sandbox }) {
       clear: () => { localStorage.removeItem(stateKey); localStorage.removeItem(stateKey + ":deadline"); },
     };
 
+  stopTyping();
   root.innerHTML = "";
   const abandon = h("button", { class: "link-btn" }, "Abandonner");
   const head = h("div", { class: "case-head" }, icon(game.icon, "", true), h("div", { class: "t" }, `N°${c.n} · ${game.name}`), abandon);
