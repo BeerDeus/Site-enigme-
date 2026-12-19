@@ -1,0 +1,30 @@
+# --- Opération 8 mars : config Hostinger (Apache/LiteSpeed) ---
+Options -Indexes
+DirectoryIndex index.html
+
+# HTTPS obligatoire (auth Google + PWA)
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Fichiers d'auth Firebase auto-hébergés (sans extension) servis en HTML
+<FilesMatch "^(handler|iframe)$">
+  ForceType text/html
+</FilesMatch>
+
+AddType application/manifest+json .webmanifest
+AddType application/javascript .js .mjs
+
+<IfModule mod_headers.c>
+# Pas de cache pour les fichiers qui pilotent les mises à jour
+<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+  Header set Cache-Control "no-cache, no-store, must-revalidate"
+</FilesMatch>
+<FilesMatch "\.(js|css)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(png|jpg|jpeg|webp|svg)$">
+  Header set Cache-Control "public, max-age=604800"
+</FilesMatch>
+</IfModule>
