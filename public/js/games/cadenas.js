@@ -1,7 +1,7 @@
 import { h } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { len: 4, tries: 9 },
@@ -30,12 +30,41 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "clavier", text: "Composez un code (chiffres tous différents) puis validez avec la coche verte." },
+    { icon: "cadenas", text: "Vert : bon chiffre bien placé. Doré : bon chiffre, mais ailleurs." },
+    { icon: "loupe", text: "Croisez les indices de chaque essai pour déduire le code." },
+  ],
+  tips(m, level) {
+    if (!m?.tries) return null;
+    if (m.reused) return "Un essai sans aucune pastille élimine tous ses chiffres : ne les rejoue plus jamais.";
+    if (m.allDigits) return vary([
+      "Tu avais trouvé tous les bons chiffres ! Ensuite, ne déplace que deux chiffres à la fois pour lire l'effet.",
+      "Les bons chiffres étaient là : garde ceux qui sont verts en place et fais tourner les autres.",
+    ], m.tries, level);
+    return vary([
+      "Commence par des codes aux chiffres jamais testés : en 2 ou 3 essais, tu sais lesquels sont dans le code.",
+      "Change un seul chiffre entre deux essais : la différence de pastilles te dit tout de lui.",
+      `Ton meilleur essai : ${m.best} pastille${m.best > 1 ? "s" : ""} sur ${m.len}. Repars de lui et modifie un chiffre à la fois.`,
+    ], m.tries, m.best, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const code = g.rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], c.len);
     const saved = g.state.load() || { history: [] };
     const history = saved.history;
     let cur = [], ended = false;
+    // Résumé des essais (sans les chiffres) pour le conseil du Commissaire
+    const meta = () => {
+      const dead = new Set();
+      let reused = 0;
+      history.forEach((hh) => { if (hh.g.some((d) => dead.has(d))) reused++; if (!hh.ok && !hh.mid) hh.g.forEach((d) => dead.add(d)); });
+      return {
+        tries: history.length, maxTries: c.tries, len: c.len, errors: history.filter((hh) => hh.ok < c.len).length, progress: [history.length, c.tries],
+        history: history.map((hh) => [hh.ok, hh.mid]), best: Math.max(0, ...history.map((hh) => hh.ok + hh.mid)),
+        allDigits: history.some((hh) => hh.ok + hh.mid === c.len), reused,
+      };
+    };
 
     const hist = h("div", { class: "g-card", style: { padding: "10px 14px", minHeight: "60px", maxHeight: "34vh", overflowY: "auto" } });
     const display = h("div", { style: { display: "flex", justifyContent: "center", gap: "8px", margin: "14px 0" } });
@@ -103,17 +132,17 @@ export default {
       if (ok === c.len) {
         ended = true; sfx.unlock(); sfx.win();
         wheels.forEach((w, i) => { w.textContent = code[i]; w.style.background = "linear-gradient(180deg,#1f4a27,#7be08b 50%,#1f4a27)"; });
-        return setTimeout(() => g.done(true, `ouvert en ${history.length} essais`), 900);
+        return g.timeout(() => g.done(true, `ouvert en ${history.length} essais`, meta()), 900);
       }
       sfx.bad();
       if (history.length >= c.tries) {
         ended = true;
         wheels.forEach((w, i) => (w.textContent = code[i]));
-        return setTimeout(() => g.done(false, `code ${code.join("")}`), 1200);
+        return g.timeout(() => g.done(false, `code ${code.join("")}`, meta()), 1200);
       }
       g.msg(ok || mid ? "Le mécanisme réagit…" : "Rien ne bouge.", "");
     }
     renderHist(); renderCur();
-    if (history.length >= c.tries) { ended = true; setTimeout(() => g.done(false, `code ${code.join("")}`), 300); }
+    if (history.length >= c.tries) { ended = true; g.timeout(() => g.done(false, `code ${code.join("")}`, meta()), 300); }
   },
 };

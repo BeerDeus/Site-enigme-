@@ -36,7 +36,7 @@ export async function typewrite(el, text, speed = 22) {
   if (gen === typeGen) sfx.hushTyping();
 }
 
-// Confettis façon bouts de papier + pièces : un seul canvas (bien plus fluide que des centaines d'éléments DOM)
+// Confettis façon bouts de papier + étoiles : un seul canvas (bien plus fluide que des centaines d'éléments DOM)
 let confettiLayer = null;
 export function confetti(n = 90) {
   n = Math.min(n, 140);
@@ -79,8 +79,9 @@ export function confetti(n = 90) {
       c.setTransform(cs * dpr, sn * dpr, -sn * fl * dpr, cs * fl * dpr, p.x * dpr, p.y * dpr);
       if (p.coin) {
         c.fillStyle = Math.abs(fl) > 0.5 ? "#f3d27a" : "#c4951f";
-        c.beginPath(); c.arc(0, 0, p.w / 2, 0, 6.2832); c.fill();
-        c.fillStyle = "rgba(255,250,215,.8)"; c.fillRect(-p.w / 4, -p.w / 4, p.w / 5, p.w / 5);
+        c.beginPath();
+        for (let j = 0; j < 10; j++) { const an = -1.5708 + j * 0.6283, rr = j % 2 ? p.w * 0.24 : p.w * 0.56; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+        c.fill();
       } else {
         c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       }

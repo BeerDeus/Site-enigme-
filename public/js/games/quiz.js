@@ -1,7 +1,7 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { QUIZ } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = { 1: { per: 15000, miss: 1 }, 2: { per: 12000, miss: 1 }, 3: { per: 10000, miss: 0 }, 4: { per: 8000, miss: 0 } };
 
@@ -26,19 +26,34 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "lampe", text: "Le commissaire vous pose des questions sur votre propre histoire." },
+    { icon: "check", text: "Touchez la bonne réponse parmi les propositions." },
+    { icon: "sablier", text: "Chaque question a son propre chrono : sans réponse, elle compte fausse." },
+  ],
+  tips(m, level) {
+    if (!m?.total) return null;
+    if (m.timeouts) return "Une question est partie sans réponse : fie-toi à ta première intuition, c'est souvent la bonne.";
+    return vary([
+      "Relis la question jusqu'au bout avant de répondre : le piège se cache souvent dans un seul mot.",
+      "Ferme les yeux une seconde et revis la scène : le souvenir revient souvent tout seul.",
+      "Pas de panique, agent : la réponse est dans ta mémoire… et peut-être dans une vieille photo.",
+    ], m.wrong, m.progress?.[0], level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const set = QUIZ[g.opts.set];
     if (!set) { board.append(h("div", { class: "g-msg bad" }, "Questionnaire introuvable.")); return; }
     const qs = set.questions;
-    let qi = 0, wrong = 0, ended = false, t;
+    let qi = 0, wrong = 0, ended = false, t, timeouts = 0;
+    const meta = () => ({ noClock: true, wrong, errors: wrong, total: qs.length, miss: c.miss, timeouts, progress: [qi, qs.length] });
 
     const lamp = h("div", { style: { position: "absolute", left: "50%", top: "-40px", width: "120%", height: "260px", transform: "translateX(-50%)", background: "radial-gradient(ellipse at 50% 0, rgba(255,236,170,.35), transparent 70%)", pointerEvents: "none" } });
     const box = h("div", { style: { position: "relative" } }, lamp);
     board.append(box);
 
     function ask() {
-      if (qi >= qs.length) { ended = true; return setTimeout(() => g.done(wrong <= c.miss, `${qs.length - wrong}/${qs.length}`), 400); }
+      if (qi >= qs.length) { ended = true; return g.timeout(() => g.done(wrong <= c.miss, `${qs.length - wrong}/${qs.length}`, meta()), 400); }
       const q = qs[qi];
       g.info(`Question ${qi + 1}/${qs.length} · erreurs ${wrong}/${c.miss}`);
       const order = g.rng.shuffle(q.choices.map((ch, i) => ({ ch, i })));
@@ -47,8 +62,9 @@ export default {
         h("div", { style: { fontFamily: "var(--f-type)", fontSize: "20px", margin: "6px 0 16px", lineHeight: 1.3 } }, q.q));
       const list = h("div", { class: "grid" });
       const answer = (i, b) => {
-        if (ended || card.dataset.done) return;
+        if (ended || card.dataset.done || (b && g.paused)) return;
         card.dataset.done = 1;
+        if (!b) timeouts++;
         t?.stop();
         const ok = i === q.answer;
         list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -58,9 +74,9 @@ export default {
           const right = [...list.children].find((x) => +x.dataset.i === q.answer);
           right?.classList.add("good");
         }
-        if (wrong > c.miss) { ended = true; return setTimeout(() => g.done(false, `${qi + 1 - wrong}/${qs.length}`), 900); }
+        if (wrong > c.miss) { ended = true; qi++; return g.timeout(() => g.done(false, `${qi - wrong}/${qs.length}`, meta()), 900); }
         qi++;
-        setTimeout(() => { card.remove(); ask(); }, 900);
+        g.timeout(() => { card.remove(); ask(); }, 900);
       };
       order.forEach(({ ch, i }) => {
         const b = h("button", { class: "tile", "data-i": i, style: { minHeight: "54px", fontFamily: "var(--f-type)", fontSize: "17px", padding: "10px", textAlign: "left", justifyContent: "start", display: "flex" } }, ch);

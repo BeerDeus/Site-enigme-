@@ -1,7 +1,7 @@
 import { h } from "../util.js";
 import { sfx } from "../sfx.js";
 import { PHOTOS } from "../content/perso.js";
-import { tuned } from "./tune.js";
+import { tuned, vary } from "./tune.js";
 
 const CFG = {
   1: { n: 4, time: 360000, shuffle: 300 },
@@ -53,10 +53,31 @@ export default {
       ],
     };
   },
+  howto: [
+    { icon: "puzzle", text: "La photo est découpée en pièces mélangées, avec une case vide." },
+    { icon: "suivant", text: "Touchez une pièce voisine de la case vide pour l'y faire glisser." },
+    { icon: "oeil", text: "Maintenez la miniature pour revoir le modèle à reconstituer." },
+  ],
+  tips(m, level) {
+    if (!m?.n) return null;
+    const N = m.n;
+    if (!m.solvedRows && !m.solvedCols) return vary([
+      "Termine la 1re ligne, puis la 1re colonne, et n'y touche plus : le reste devient un plus petit puzzle.",
+      "Ne cherche pas à tout placer : finis d'abord la ligne du haut, pièce par pièce, de gauche à droite.",
+    ], m.moves, level);
+    if (m.solvedRows + m.solvedCols < 2 * N - 4) return vary([
+      "Bon début ! Alterne : une ligne, puis une colonne, et ainsi de suite, en réduisant le puzzle.",
+      "Pour la dernière pièce d'une ligne, place-la d'abord sous sa case, puis fais tourner les deux ensemble.",
+    ], m.moves, level);
+    return vary([
+      "Tu y étais presque ! Le dernier carré 2×2 se résout en faisant tourner les pièces autour de la case vide.",
+      `${m.correct} pièces sur ${m.total - 1} en place : il ne restait que le dernier coin, fais-le tourner patiemment.`,
+    ], m.moves, level);
+  },
   mount(board, g) {
     const c = tuned(CFG, g.level, g.opts);
     const N = c.n, total = N * N;
-    const photos = PHOTOS.filter(Boolean);
+    const photos = g.opts.practice ? [] : PHOTOS.filter(Boolean); // essai blanc : illustration générée
     const set = g.opts.set ?? 0;
     const src = photos.length ? photos[set % photos.length] : null;
 
@@ -115,7 +136,7 @@ export default {
       g.info(`Déplacements : ${moves}`);
     }
     function tap(v) {
-      if (ended) return;
+      if (ended || g.paused) return;
       const i = tiles.indexOf(v), e = tiles.indexOf(total - 1);
       if (!neighbors(e).includes(i)) return;
       [tiles[i], tiles[e]] = [tiles[e], tiles[i]];
@@ -126,10 +147,19 @@ export default {
         els[total - 1].style.visibility = "visible";
         els[total - 1].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
         sfx.win();
-        setTimeout(() => g.done(true, `${moves} déplacements`), 1100);
+        g.timeout(() => g.done(true, `${moves} déplacements`, meta()), 1100);
       }
     }
-    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${moves} déplacements`); } }, true);
+    // Avancement : lignes du haut et colonnes de gauche entièrement en place
+    const meta = () => {
+      const ok = (i) => tiles[i] === i;
+      let solvedRows = 0, solvedCols = 0;
+      while (solvedRows < N && [...Array(N).keys()].every((x) => ok(solvedRows * N + x))) solvedRows++;
+      while (solvedCols < N && [...Array(N).keys()].every((y) => ok(y * N + solvedCols))) solvedCols++;
+      const correct = tiles.filter((v, i) => v === i && v !== total - 1).length;
+      return { n: N, moves, solvedRows, solvedCols, correct, total, progress: [correct, total - 1] };
+    };
+    const t = g.countdown(c.time, () => { if (!ended) { ended = true; g.done(false, `${moves} déplacements`, meta()); } }, true);
     if (src) {
       const img = new Image();
       img.onload = build;
