@@ -12,7 +12,7 @@ service cloud.firestore {
         ? request.auth.token.email.lower() : "";
     }
     function isAdmin()  { return email() in ["martin.stuis11@gmail.com"]; }
-    function isPlayer() { return email() in ["email.de.ta.copine@gmail.com"]; }
+    function isPlayer() { return email() in ["ctouzery7322@gmail.com"]; }
     // Compte « modo » : voit l'app comme elle, joue sur son propre parcours, sans droits admin
     // + tout compte qui a donné le mot de passe modo (doc /modos/{uid}, créé seulement si le code est bon)
     function isModo()   {

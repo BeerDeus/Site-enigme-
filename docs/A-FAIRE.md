@@ -27,7 +27,7 @@
 
 ## Avant Noël
 
-- [ ] Donner son adresse e-mail pour `firestore.rules` : sans ça, elle ne pourra pas se connecter.
+- [x] Donner son adresse e-mail pour `firestore.rules` (ajoutée le 20/12).
 - [ ] Préparer la boîte : achats, impressions, vieillissement du papier, étiquettes de scellés (`BOITE-NOEL.md` § 6).
 - [ ] Recopier à la main le mot du Commissaire (scellé n°2).
 - [ ] Imprimer le badge et tester son QR code.
