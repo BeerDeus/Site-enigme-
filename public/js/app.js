@@ -3,7 +3,7 @@ import { icon } from "./icons.js";
 import { dust, confirmBox, stopTyping } from "./fx.js";
 import { desk, sparkles } from "./decor.js";
 import { backend } from "./backend.js";
-import { ctx } from "./logic.js";
+import { ctx, homeView } from "./logic.js";
 import { renderLogin, renderDenied } from "./screens/login.js";
 import { renderHome } from "./screens/home.js";
 import { renderCase } from "./screens/case.js";
@@ -35,9 +35,18 @@ function loader(text = "Ouverture des archives…") {
   screen((s) => s.append(h("div", { class: "loader" }, icon("loupe"), h("div", {}, text))));
 }
 
+// Deux parties en mémoire : la sienne et le parcours test de l'admin.
+// Accueil admin en vue « elle » : on affiche la sienne, en lecture seule ; partout ailleurs l'admin joue son test.
+const own = { state: null, agent: null, boosts: [] }, hers = { state: null, agent: null, boosts: [] };
+function applyView() {
+  if (!ctx.playing) ctx.mirror = ctx.role === "admin" && !/^#\/(admin|affaire)/.test(location.hash) && homeView() === "elle";
+  Object.assign(ctx, ctx.mirror ? hers : own);
+}
+
 let shownHash = location.hash, asking = false;
 function render() {
   shownHash = location.hash;
+  applyView();
   if (!ctx.state || !ctx.agent) return loader();
   applyTheme(today());
   const hash = location.hash || "#/";
@@ -84,7 +93,9 @@ window.addEventListener("hashchange", async () => {
 
 async function onAuth(user) {
   unsub?.(); unsub = null;
-  ctx.user = user; ctx.state = null; ctx.realState = null; ctx.role = null;
+  ctx.user = user; ctx.realState = null; ctx.role = null;
+  for (const g of [own, hers]) Object.assign(g, { state: null, agent: null, boosts: [] });
+  applyView();
   if (!user) return screen(renderLogin);
   loader("Vérification du badge…");
   const role = await backend.detectRole();
@@ -98,8 +109,9 @@ async function onAuth(user) {
   const sigOf = (s) => JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
   let sigs = ["", ""];
   const watch = (i, coll) => backend.watchState((s) => {
-    if (i === 0) ctx.state = s; else ctx.realState = s;
-    if (role !== "admin") ctx.realState = s;
+    (i === 0 ? own : hers).state = s;
+    if (i === 1 || role !== "admin") ctx.realState = s;
+    applyView();
     const sig = sigOf(s);
     if (sig === sigs[i]) return;
     sigs[i] = sig;
@@ -108,22 +120,38 @@ async function onAuth(user) {
   const u0 = watch(0);
   const u1 = role === "admin" ? watch(1, "progress") : () => {};
   // Profil d'agent + télégrammes du QG
-  ctx.agent = null; ctx.boosts = [];
-  let bsig = "";
-  const u2 = backend.watchAgent((a) => {
-    const first = !ctx.agent;
-    ctx.agent = a || {};
-    if (first) touchVisit();
-    if (first && !ctx.playing && ctx.state && ctx.realState) render();
-  });
-  const u3 = backend.watchBoosts((b) => {
-    ctx.boosts = b;
-    const sig = JSON.stringify(b.map((x) => [x.id, x.read]));
-    if (sig === bsig) return;
-    bsig = sig;
-    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) liveRender();
-  });
-  unsub = () => { u0(); u1(); u2(); u3(); };
+  const refresh = () => { if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) liveRender(); };
+  const onAgent = (g) => {
+    let sig = "";
+    return (a) => {
+      const first = !g.agent;
+      g.agent = a || {};
+      applyView();
+      if (first && g === own) touchVisit();
+      // Son profil n'est redessiné en direct que s'il change vraiment (médaille, pli ouvert, épingle…)
+      const { medals, letters, pinned, recaps, gradeSeen } = g.agent, now = JSON.stringify([medals, letters, pinned, recaps, gradeSeen]);
+      const changed = g === hers && ctx.mirror && now !== sig;
+      sig = now;
+      if (first || changed) refresh();
+    };
+  };
+  const onBoosts = (g) => {
+    let sig = "[]";
+    return (b) => {
+      g.boosts = b;
+      applyView();
+      const now = JSON.stringify(b.map((x) => [x.id, x.read]));
+      if (now === sig) return;
+      sig = now;
+      refresh();
+    };
+  };
+  const u2 = backend.watchAgent(onAgent(own));
+  const u3 = backend.watchBoosts(onBoosts(own));
+  const hersBoosts = onBoosts(hers);
+  const u4 = role === "admin" ? backend.admin.watchAgentOf("player", onAgent(hers)) : () => {};
+  const u5 = role === "admin" ? backend.admin.watchBoostsAll((b) => hersBoosts(b.filter((x) => x.to === "player"))) : () => {};
+  unsub = () => { [u0, u1, u2, u3, u4, u5].forEach((u) => u()); };
 }
 
 async function boot() {

@@ -10,7 +10,7 @@ import { tuneMeta } from "../games/tune.js";
 import { applyTuning } from "../schedule.js";
 import { BASE_POT, LEVEL_NAMES } from "../config.js";
 import { GAMES } from "../games/index.js";
-import { ctx, caseInfo, stats, SCHEDULE, todayCase } from "../logic.js";
+import { ctx, caseInfo, stats, SCHEDULE, todayCase, setHomeView } from "../logic.js";
 import { backend } from "../backend.js";
 const admin = new Proxy({}, { get: (_, k) => backend.admin[k] });
 import { topbar } from "./common.js";
@@ -124,8 +124,10 @@ function tabTools(root) {
         for (const k of Object.keys(localStorage)) if (k.startsWith("game:") || k.startsWith("lastPot:")) localStorage.removeItem(k);
         toast("Parcours test remis à zéro");
       };
+      const go = h("a", { class: "btn small ink", href: "#/" }, icon("dossier"), "Jouer");
+      go.onclick = () => setHomeView("test");
       return [h("p", { class: "small muted" }, "Quand tu joues en admin, tout est enregistré à part : sa partie n'est jamais touchée."),
-        h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/" }, icon("dossier"), "Jouer"), reset)];
+        h("div", { class: "row mt" }, go, reset)];
     }),
     fold("date", "Voyager dans le temps", sim ? { tone: "warn", text: frDateShort(sim) } : "date réelle", () => {
       const dateIn = h("input", { class: "field", type: "date", value: today() });
@@ -288,7 +290,7 @@ function animGallery() {
     ["Affaire résolue", "trophee", "Tampon, prime qui compte, étoiles qui tombent dans le bocal.", () => showResult({ c: sample(), win: true, score: "aperçu", gain: 6, attempt: 1, oldPot: ctx.state.pot, preview: true })],
     ["Échec", "sablier", "Tampon rouge et carte qui tremble.", () => showResult({ c: sample(), win: false, score: "aperçu", gain: 0, attempt: 2, oldPot: ctx.state.pot, preview: true })],
     ["Finale réussie", "cadenas", "Le coffre part sous scellés chez le juge (1er mars).", () => showResult({ c: finale, win: true, score: "aperçu", gain: 15, attempt: 1, oldPot: ctx.state.pot, preview: true })],
-    ["Étoiles dans le bocal", "etoile", "L'animation de l'accueil quand elle revient avec des gains.", () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
+    ["Étoiles dans le bocal", "etoile", "L'animation de l'accueil quand elle revient avec des gains.", () => { setHomeView("test"); sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
     ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars, compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
     ["Cérémonie du 8 mars", "coffre", "Total en étoiles, bulletin de paie, ouverture du coffre en € et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
     ["Pli du Commissaire", "enveloppe", "Le cachet se rompt, l'enveloppe s'ouvre, la lettre se déplie.", () => openLetter(letterFor(today()) || [...LETTERS].reverse().find((l) => l.day <= today()) || LETTERS[0], { demo: true })],

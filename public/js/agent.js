@@ -20,6 +20,7 @@ function deepMerge(a, b) {
   return a;
 }
 export function saveAgent(patch) {
+  if (ctx.mirror) return Promise.resolve();
   deepMerge(A(), structuredClone(patch));
   return backend.saveAgent(patch).catch((e) => console.warn("agent", e));
 }
@@ -134,6 +135,7 @@ export const isPinned = (day) => !!A().pinned?.[day];
 export const markRecapRead = (week) => saveAgent({ recaps: { [week]: Date.now() } });
 export const recapRead = (week) => !!A().recaps?.[week];
 export function addShake() {
+  if (ctx.mirror) return 0;
   const n = (A().shakes || 0) + 1;
   A().shakes = n;
   if (n <= 20 && (n % 5 === 0 || n === 20)) saveAgent({ shakes: n });

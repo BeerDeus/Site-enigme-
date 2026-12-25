@@ -3,7 +3,12 @@ import { computeGain, BASE_POT, MAX_PAID_ATTEMPTS, BONUS_ALL } from "./config.js
 import { today } from "./util.js";
 
 // Contexte partagé de l'application
-export const ctx = { role: null, user: null, state: null, playing: false, agent: null, boosts: [], media: {} };
+// mirror : l'admin regarde SA partie (accueil), rien ne doit s'enregistrer
+export const ctx = { role: null, user: null, state: null, playing: false, agent: null, boosts: [], media: {}, mirror: false };
+
+// Accueil de l'admin : "elle" (par défaut) ou "test"
+export const homeView = () => sessionStorage.getItem("homeView") || "elle";
+export const setHomeView = (v) => sessionStorage.setItem("homeView", v);
 
 export const isAdmin = () => ctx.role === "admin";
 

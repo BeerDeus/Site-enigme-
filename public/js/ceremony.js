@@ -57,7 +57,7 @@ const afterReading = async () => { while (document.querySelector(".pl-ov")) awai
 
 // Révèle tout ce qui est en attente : promotion puis nouvelles médailles
 export async function celebrate() {
-  if (busy || !ctx.agent || !ctx.state || ctx.playing) return;
+  if (busy || !ctx.agent || !ctx.state || ctx.playing || ctx.mirror) return;
   if (document.querySelector(".cb-overlay, .overlay, .modal-bg, .cer-ov, .ci, .pl-ov")) return;
   busy = true;
   try {

@@ -114,6 +114,6 @@ export function deskLetter(l, { note = "Un pli vient d'arriver", onRead } = {}) 
   const b = h("button", { class: "pl-desk", "aria-label": `${note} : ${letterTitle(l)}. Ouvrir.` },
     h("span", { class: "pl-desk-txt" }, h("span", { class: "pl-desk-k" }, note), h("b", {}, `À l'attention de ${PLAYER_NAME}`), h("span", { class: "pl-desk-n" }, `Pli n°${l.n} · par porteur`)),
     seal());
-  b.onclick = async () => { const was = letterRead(l.id); await openLetter(l); if (!was && letterRead(l.id)) onRead?.(b); };
+  b.onclick = async () => { const was = letterRead(l.id); await openLetter(l, { demo: ctx.mirror }); if (!was && letterRead(l.id)) onRead?.(b); };
   return b;
 }

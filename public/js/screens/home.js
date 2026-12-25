@@ -5,7 +5,7 @@ import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
 import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL, meritOf } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
-import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin } from "../logic.js";
+import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, homeView, setHomeView } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
 import { topbar, installHint } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
@@ -41,6 +41,14 @@ export function levelMarks(level) {
     [1, 2, 3, 4].map((i) => { const ic = icon("empreinte"); if (i <= Math.min(4, level)) ic.classList.add("on"); return ic; }));
 }
 
+// Admin : regarder sa partie (lecture seule) ou jouer son propre test
+function viewSwitch() {
+  const cur = homeView();
+  const btn = (v, label) => { const b = h("button", { class: v === cur ? "on" : "", "aria-pressed": String(v === cur) }, label); b.onclick = () => { if (v === cur) return; sfx.click(); setHomeView(v); ctx.rerender?.(); }; return b; };
+  return h("div", { class: "view-sw" }, h("div", {}, btn("elle", "Sa partie"), btn("test", "Mon test")),
+    h("p", {}, cur === "elle" ? "En direct, lecture seule. Ouvrir une affaire lance ton test." : "Ton parcours test, séparé du sien."));
+}
+
 export function renderHome(root) {
   const now = today();
   const st = stats();
@@ -48,11 +56,11 @@ export function renderHome(root) {
   const timers = [];
 
   root.append(topbar());
-  if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : parcours test, cagnotte séparée de la sienne."));
+  if (isAdmin()) root.append(viewSwitch());
 
   // ---------- Courrier livré ----------
   const mail = pendingLetters(now)[0];
-  if (mail) root.append(deskLetter(mail, { onRead: () => ctx.rerender?.() }));
+  if (mail) root.append(deskLetter(mail, { note: ctx.mirror ? "Pas encore ouvert par elle" : undefined, onRead: () => ctx.rerender?.() }));
 
   // ---------- Coffre ----------
   const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxStars, meritOf(S.pot)) + 12 });
@@ -86,7 +94,7 @@ export function renderHome(root) {
   // toucher le bocal le secoue
   jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); if (addShake() === 20) setTimeout(celebrate, 600); });
 
-  const lastKey = "lastPot:" + (ctx.user?.uid || "x");
+  const lastKey = "lastPot:" + (ctx.mirror ? "elle" : ctx.user?.uid || "x");
   const simFrom = isAdmin() ? parseFloat(sessionStorage.getItem("potAnimFrom")) : NaN;
   sessionStorage.removeItem("potAnimFrom");
   const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
@@ -267,8 +275,9 @@ function telegram(b) {
     b.text ? strip(String(b.text).toUpperCase().replace(/\.\s*/g, " STOP ")) : null,
     h("div", { class: "tg-sign" }, "— " + SENDER_NAME),
     h("div", { class: "row", style: { justifyContent: "flex-end", marginTop: "8px" } }, go, ok));
+  if (ctx.mirror) ok.replaceWith(h("span", { class: "small muted" }, "Pas encore lu par elle"));
   ok.onclick = async () => { sfx.stamp(); card.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(40px) rotate(4deg)" }], { duration: 350, fill: "forwards" }); try { await backend.readBoost(b.id); } catch (e) { console.error(e); } };
-  if (go) go.onclick = () => backend.readBoost(b.id).catch(() => {});
+  if (go && !ctx.mirror) go.onclick = () => backend.readBoost(b.id).catch(() => {});
   setTimeout(() => sfx.type(), 300);
   return card;
 }
