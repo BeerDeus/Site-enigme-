@@ -217,4 +217,5 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 - [ ] Pièces n°7 et n°8 avant le 14 février
 - [ ] Pièce n°9 : page arrachée écrite et glissée dans l'enveloppe n°7 **avant Noël** (c'est la « dernière page » du 8 mars)
 - [ ] Pièce n°10 prise en février et importée avant le 1er mars
+- [ ] Pièce n°0 (elle enfant) : importée avant le 6 mars, et un tirage dans la boîte 0603
 - [ ] Le même carnet sert aux pièces n°6 et n°9 (cohérence de l'écriture et du papier)

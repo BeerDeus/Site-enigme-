@@ -2,12 +2,12 @@
 import { ctx, SCHEDULE, byDay } from "./logic.js";
 import { backend } from "./backend.js";
 import { GRADES, MEDALS } from "./insignes.js";
-import { CHAPTERS, FINALE } from "./content/story.js";
-import { TIMEZONE, meritOf } from "./config.js";
+import { CHAPTERS, BIRTHDAY, FINALE } from "./content/story.js";
+import { TIMEZONE } from "./config.js";
 import { today, addDays, realToday } from "./util.js";
 
 export { GRADES, MEDALS };
-export const LETTER_IDS = [...CHAPTERS.map((c) => c.letter?.id), FINALE.letter?.id].filter(Boolean);
+export const LETTER_IDS = [...CHAPTERS.map((c) => c.letter?.id), BIRTHDAY.letter.id, FINALE.letter?.id].filter(Boolean);
 
 const A = () => ctx.agent || (ctx.agent = {});
 
@@ -89,7 +89,7 @@ export function evalMedals(state = ctx.state, agent = A()) {
   add("reveillon", P["2026-12-31"]?.success && !P["2026-12-31"].late);
   add("coeur", P["2027-02-14"]?.success && !P["2027-02-14"].late);
   add("archiviste", LETTER_IDS.every((id) => agent.letters?.[id]));
-  add("tresoriere", meritOf(state?.pot || 0) >= 100);
+  add("tresoriere", (state?.pot || 0) >= 100);
   add("parfait", won.length === SCHEDULE.length);
   add("pickpocket", (agent.shakes || 0) >= 20);
   return got;
@@ -128,6 +128,11 @@ export function recordWin(c, meta = {}, { attempt, late } = {}) {
 // ---------- Divers ----------
 export const markLetterRead = (id) => !A().letters?.[id] && saveAgent({ letters: { [id]: Date.now() } });
 export const letterRead = (id) => !!A().letters?.[id];
+// Dossier 0603 trouvé (6 mars) et scellés rompus (8 → 14 mars)
+export const markFound = () => saveAgent({ found0603: Date.now() });
+export const found0603 = () => !!A().found0603;
+export const breakSeal = (day) => saveAgent({ seals: { [day]: Date.now() } });
+export const sealBroken = (day) => !!A().seals?.[day];
 export const markSeenGame = (game) => !A().seen?.[game] && saveAgent({ seen: { [game]: Date.now() } });
 export const hasSeenGame = (game) => !!A().seen?.[game];
 export const markPinned = (days) => { const p = {}; days.forEach((d) => (p[d] = Date.now())); return saveAgent({ pinned: p }); };

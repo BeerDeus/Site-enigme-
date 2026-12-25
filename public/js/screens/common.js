@@ -40,3 +40,10 @@ export function installHint() {
   close.onclick = () => { localStorage.setItem("hideInstall", 1); box.remove(); };
   return box;
 }
+
+// Pourquoi l'audience passe du samedi 6 au lundi 8 mars : le vrai texte, avec sa source
+export function legalNote() {
+  return h("blockquote", { class: "law-note" },
+    h("p", {}, "« Le délai qui expirerait normalement un samedi, un dimanche ou un jour férié ou chômé est prorogé jusqu'au premier jour ouvrable suivant. »"),
+    h("a", { href: "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006411003/2024-11-22", target: "_blank", rel: "noopener noreferrer" }, "Code de procédure civile, article 642 · Légifrance"));
+}

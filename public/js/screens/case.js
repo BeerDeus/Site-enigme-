@@ -4,7 +4,7 @@ import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 import { typewrite, stopTyping, confetti, countUp, toast, confirmBox } from "../fx.js";
 import { createJar } from "../jar.js";
-import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY, meritOf } from "../config.js";
+import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, REWARDS, OPENING_DAY } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, byDay, isAdmin, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
@@ -14,7 +14,7 @@ import { letterFor, openLetter, deskLetter } from "../letters.js";
 import { practiceOpts } from "../games/practice.js";
 import { celebrate } from "../ceremony.js";
 import { redacted } from "./home.js";
-import { topbar } from "./common.js";
+import { topbar, legalNote } from "./common.js";
 import { levelMarks } from "./home.js";
 import { FINAL_MESSAGE } from "../content/perso.js";
 
@@ -430,7 +430,7 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, p
     } else {
       if (simulate) card.append(h("p", { class: "small muted" }, "Simulation admin : animation réelle, rien n'est enregistré."));
       const gainEl = h("div", { class: "gain" }, "+0 ★");
-      const oldM = meritOf(oldPot);
+      const oldM = oldPot;
       const jar = createJar({ width: 170, capacity: Math.max(stats().maxStars, oldM + gain) + 12 });
       jar.el.style.margin = "6px auto 0";
       jar.el.onclick = () => jar.shake();
@@ -454,8 +454,9 @@ export function showResult({ c, win, score, meta = {}, gain, attempt, sandbox, p
       card.append(h("div", { class: "paper mt", style: { background: "#fff8e6" } },
         h("div", { class: "stamp", style: { fontSize: "22px" } }, "Placé sous scellés"),
         h("h3", { class: "h-type", style: { marginTop: "12px" } }, "Le coffre part chez le juge"),
-        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.55 } }, "Affaire bouclée, agent. Le coffre est placé sous scellés judiciaires et transmis au juge d'instruction. Procédure oblige : 7 jours de délai légal avant l'ouverture des scellés."),
-        h("p", { class: "hand", style: { fontSize: "22px" } }, "Le juge a fixé l'audience d'ouverture au 8 mars… curieuse coïncidence."),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.55 } }, "Affaire bouclée, agent. Le coffre est placé sous scellés judiciaires et transmis au juge d'instruction. Le délai légal expire le samedi 6 mars : l'audience est donc reportée au lundi 8."),
+        legalNote(),
+        h("p", { class: "hand", style: { fontSize: "22px" } }, "Reporter un 6 mars ! Le Commissaire a protesté. En vain."),
         h("p", { class: "small muted" }, "D'ici là, les affaires en souffrance peuvent encore être versées au dossier.")));
     }
     // Teaser du lendemain

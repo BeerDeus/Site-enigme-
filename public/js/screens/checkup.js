@@ -6,7 +6,7 @@ import { PHOTOS } from "../content/perso.js";
 import { runChecks } from "../checks.js";
 
 export function checkupPanel() {
-  const todo = runChecks({ perso: ctx.persoRaw || {}, photos: PHOTOS.map(Boolean), media: ctx.media || {} })
+  const todo = runChecks({ perso: ctx.persoRaw || {}, photos: PHOTOS.map(Boolean), media: ctx.media || {}, tuning: ctx.tuning || {} })
     .filter((x) => x.status !== "ok").sort((a, b) => (a.status === "ko" ? 0 : 1) - (b.status === "ko" ? 0 : 1));
   if (!todo.length) return h("div", { class: "paper act-alert ok ad-allok" }, icon("check", "", true), h("span", {}, "Tout le contenu est prêt."));
   return h("div", { class: "paper" }, h("div", { class: "ad-k first" }, `Reste à voir · ${todo.length}`),

@@ -2,7 +2,8 @@
 //  FIL ROUGE — « Le Dossier 0803 »
 //  Données narratives pures (aucun import) : chapitres, pièces,
 //  plis (lettres) du Commissaire, notes du tableau de liège, thèmes des jours de fête,
-//  rapports hebdomadaires et finale du 8 mars.
+//  rapports hebdomadaires, anniversaire (6 mars), ouverture du coffre (8 mars)
+//  et sept scellés (8 → 14 mars).
 //
 //  Les [crochets] sont des emplacements à compléter (dans l'admin)
 //  par le Commissaire : souvenirs, surnoms, détails réels.
@@ -675,20 +676,51 @@ export const DAYS = {
 };
 
 // ------------------------------------------------------------------
-//  8 mars : ouverture des scellés
+//  Samedi 6 mars : son anniversaire. Pendant que le coffre attend l'audience du 8,
+//  une autre affaire : le dossier 0603, une vraie boîte cachée à la maison.
 // ------------------------------------------------------------------
-export const FINALE = {
-  day: "2027-03-08",
-  // Pièce n°0 : la plus ancienne de toutes, sortie le jour de l'ouverture des scellés
+export const BIRTHDAY = {
+  day: "2027-03-06",
+  id: "0603",
+  letter: {
+    id: "pli0603",
+    n: "0603",
+    seal: "0603",
+    day: "2027-03-06",
+    title: "Une autre affaire",
+    hand: true,
+    surprise: true,
+    ideas: [
+      "son prénom ou ton petit nom pour elle",
+      "si tu travailles ce jour-là : dis-lui de chercher sans toi, ou de t'attendre pour ouvrir",
+    ],
+    text: [
+      "Tu pensais être en congé jusqu'à l'audience ? Raté.",
+      "Le dossier 0803 est entre les mains du juge, et le juge ne travaille pas le samedi (article 642, j'ai vérifié). Le temps du jugement, j'ai une autre affaire à te confier. Urgente. Elle ne peut être traitée qu'aujourd'hui.",
+      "Dossier 0603. Une seule pièce, une seule enquêtrice habilitée : toi. Il n'est pas aux archives. Il est chez nous, plus près de toi que tu ne le penses.",
+      "L'indice est joint à ce pli. Trouve la boîte, ouvre-la, et fais-moi ton rapport.",
+      "P.-S. — 0603. Le numéro ne devrait pas te poser de difficulté : tu le connais depuis toujours.",
+    ].join("\n\n"),
+  },
+  // Tant que l'énigme de la cachette n'est pas écrite (admin → Dossier 0803 → 6 mars)
+  noHint: "L'indice n'a pas été consigné par écrit : le Commissaire le garde pour lui. Interrogez-le. Il ne résistera pas longtemps.",
+  // Pièce n°0 : la plus ancienne de toutes, révélée quand elle a trouvé la boîte
   piece: {
     slot: 0,
     label: "Pièce n°0 — Le commencement",
     reveal:
-      "Sous le double-fond du carton, une dernière photographie. Plus ancienne que toutes les autres : la toute première pièce du dossier.",
-    caption: "8 mars. C'est ici que tout a commencé.",
+      "Au fond du dossier 0603, une photographie. Plus ancienne que toutes les autres : la toute première pièce.",
+    caption: "6 mars. C'est ici que tout a commencé.",
     admin:
-      "Une photo d'ELLE enfant (ou bébé), la plus ancienne possible : elle sort pendant l'audience du 8 mars, juste après l'ouverture du coffre, comme la pièce qui précède toutes les autres. Une photo de photo papier convient très bien (le côté « archive » colle au récit) : évite juste les reflets.",
+      "Une photo d'ELLE enfant (ou bébé), la plus ancienne possible : elle apparaît le 6 mars, dès qu'elle a trouvé la boîte 0603, comme la pièce qui précède toutes les autres. Glisse aussi un tirage dans la boîte. Une photo de photo papier convient très bien (le côté « archive » colle au récit) : évite juste les reflets.",
   },
+};
+
+// ------------------------------------------------------------------
+//  Lundi 8 mars : ouverture des scellés
+// ------------------------------------------------------------------
+export const FINALE = {
+  day: "2027-03-08",
   letter: {
     id: "pli11",
     n: 11,
@@ -696,18 +728,16 @@ export const FINALE = {
     title: "L'ouverture des scellés",
     hand: true,
     ideas: [
-      "son prénom après « Joyeux anniversaire »",
-      "ce que tu as prévu : le cadeau, ce que la cagnotte va permettre de faire… ou garde la surprise",
-      "ce que tu veux vivre avec elle : un projet, une promesse",
-      "ton message d'anniversaire, en 3 à 5 phrases",
+      "son prénom ou ton petit nom pour elle",
+      "une allusion à la semaine qui vient… sans dévoiler les cadeaux",
     ],
     text: [
-      "Audience du 8 mars. Ouverture des scellés du dossier 0803. Présidée par… bon, par moi, faute de juge disponible.",
-      "Joyeux anniversaire, mon amour.",
-      "Il restait une question : pourquoi attendre le 8 mars ? Pourquoi un carton qu'on ne doit pas ouvrir avant ce jour-là ?",
-      "Parce que le 8 mars, c'est le jour où tout a commencé. Pas notre histoire : la tienne. Le jour où tu es arrivée au monde, sans savoir qu'un jour quelqu'un passerait des années à recueillir tes traces. Toutes les pages du dossier découlent de celle-là. Sans le 8 mars, pas de photo floue, pas de carnet, pas de croix sur la carte. Pas de nous.",
-      "Alors le dossier ne pouvait s'ouvrir qu'aujourd'hui.",
-      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. Et puis il y a la dernière page, celle que j'avais arrachée. Tu peux ouvrir l'enveloppe, maintenant : le scellé n°7 est levé. Elle ne parle pas du passé. Elle parle de la suite.",
+      "Lundi 8 mars. Le juge est rentré de week-end. Audience d'ouverture des scellés du dossier 0803, présidée par… bon, par moi, le juge a encore piscine.",
+      "Il restait une question : pourquoi le 8 mars ?",
+      "Samedi, tu as eu le dossier 0603. Le 6 mars, c'est le jour où tout a commencé : pas notre histoire, la tienne. Sans ce jour-là, pas de photo floue, pas de carnet, pas de croix sur la carte. Pas de nous.",
+      "Mais une journée, c'était trop court pour toi. Il me fallait un lundi, et une semaine entière derrière. La Brigade a donc tranché : cette année, ton anniversaire dure jusqu'à dimanche. Voilà pourquoi le 8.",
+      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. Tu ne le toucheras pas en billets : je l'ai changé en sept scellés. Un par jour. Le premier est pour aujourd'hui.",
+      "Et puis il y a la dernière page, celle que j'avais arrachée. Tu peux ouvrir l'enveloppe, maintenant : le scellé n°7 est levé. Si elle te souhaite encore un joyeux anniversaire, c'est normal : on est en plein dedans.",
       "Le dossier 0803 est officiellement clos. Enfin, non. Je mens, et c'est mon dernier mensonge : je n'arrêterai jamais d'y ajouter des pages.",
       "Affaire classée… jusqu'à demain matin.",
     ].join("\n\n"),
@@ -723,6 +753,20 @@ export const FINALE = {
       "[ta signature] — Commissaire, auteur du dossier, et suspect principal.",
     ].join("\n\n"),
   },
+};
+
+// ------------------------------------------------------------------
+//  Du 8 au 14 mars : la cagnotte versée en sept scellés, un cadeau par jour
+//  (texte lu en rompant le scellé, modifiable dans l'admin)
+// ------------------------------------------------------------------
+export const SEALS = {
+  "2027-03-08": "Premier versement. Le Commissaire remet la pièce en main propre. Signature exigée, baiser accepté.",
+  "2027-03-09": "Deuxième versement. L'expert-comptable de la Brigade confirme : vous l'avez bien mérité.",
+  "2027-03-10": "Troisième versement. Milieu de semaine, moral des troupes à surveiller. Ceci devrait aider.",
+  "2027-03-11": "Quatrième versement. Le Commissaire nie avoir hésité une heure devant celui-ci.",
+  "2027-03-12": "Cinquième versement. La Brigade recommande de l'ouvrir assise, et de bonne humeur.",
+  "2027-03-13": "Sixième versement. Plus qu'un après celui-ci. Aucune prolongation ne sera accordée. Enfin, ça se négocie.",
+  "2027-03-14": "Septième et dernier versement. Le coffre est vide, l'anniversaire est clos. Le reste du dossier, lui, reste ouvert.",
 };
 
 // ------------------------------------------------------------------

@@ -1,5 +1,5 @@
 import { SCHEDULE, byDay, MAX_TOTAL } from "./schedule.js";
-import { computeGain, BASE_POT, MAX_PAID_ATTEMPTS, BONUS_ALL } from "./config.js";
+import { computeGain, MAX_PAID_ATTEMPTS, BONUS_ALL } from "./config.js";
 import { today } from "./util.js";
 
 // Contexte partagé de l'application
@@ -40,7 +40,6 @@ export function stats(state = ctx.state) {
     available: all.filter((x) => !x.locked).length,
     pending: all.filter((x) => !x.locked && !x.won && x.overdue),
     total: SCHEDULE.length,
-    maxPot: BASE_POT + MAX_TOTAL + BONUS_ALL,
     maxStars: MAX_TOTAL + BONUS_ALL,
   };
 }

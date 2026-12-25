@@ -1,7 +1,7 @@
 // Décor du jour (fêtes) : neige, paillettes, cœurs… discret, en fond
 import { byDay } from "./logic.js";
-const RANGES = { "2026-12-24": "noel", "2026-12-26": "noel", "2027-02-13": "valentin" };
-const FX = { noel: ["❄", "❅", "❆"], reveillon: ["✦", "✧", "·"], nouvelan: ["✦", "✧"], epiphanie: ["♛", "✦"], chandeleur: ["◐", "·"], chinois: ["✺", "·"], mardigras: ["◆", "●", "▲"], valentin: ["♥", "❤", "♡"] };
+const RANGES = { "2026-12-24": "noel", "2026-12-26": "noel", "2027-02-13": "valentin", "2027-03-06": "anniversaire" };
+const FX = { noel: ["❄", "❅", "❆"], reveillon: ["✦", "✧", "·"], nouvelan: ["✦", "✧"], epiphanie: ["♛", "✦"], chandeleur: ["◐", "·"], chinois: ["✺", "·"], mardigras: ["◆", "●", "▲"], valentin: ["♥", "❤", "♡"], anniversaire: ["✦", "✧", "♥"] };
 let cur = null;
 export function applyTheme(day) {
   const t = byDay[day]?.theme || RANGES[day] || null;

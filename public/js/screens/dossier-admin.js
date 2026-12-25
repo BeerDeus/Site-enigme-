@@ -4,7 +4,7 @@ import { icon } from "../icons.js";
 import { toast, confirmBox } from "../fx.js";
 import { ctx, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
-import { CHAPTERS, FINALE, WEEKLY } from "../content/story.js";
+import { CHAPTERS, BIRTHDAY, FINALE, SEALS, WEEKLY } from "../content/story.js";
 import { topbar } from "./common.js";
 import { letterText, letterTitle, openLetter } from "../letters.js";
 import { fold } from "./admin-ui.js";
@@ -53,12 +53,14 @@ export function renderDossierAdmin(root) {
   body.append(h("p", { class: "ad-note" }, "Un pli s'ouvre avant l'affaire du jour. Une photo sort floue avec la pièce maîtresse du chapitre, puis se précise à chaque affaire résolue. La n°1 reste floue jusqu'au 8 mars."));
   for (const ch of CHAPTERS) body.append(fold("ch" + ch.n, `${ch.n}. ${ch.title}`, state(ch, now), () => [letterEditor(ch.letter), pieceEditor(ch.piece, ch)]));
   body.append(
-    fold("finale", "8 mars · ouverture du coffre", state(FINALE, now), () => [letterEditor(FINALE.letter), pieceEditor(FINALE.piece, { pivot: FINALE.day }), lastPageEditor()]),
-    fold("hebdo", "Rapports hebdomadaires", "notes", weeklyBlock));
+    fold("anniv", "6 mars · anniversaire (dossier 0603)", D().dossier?.hide?.trim() ? state(BIRTHDAY, now) : { tone: "ko", text: "cachette à choisir" }, () => [hideEditor(), letterEditor(BIRTHDAY.letter), pieceEditor(BIRTHDAY.piece, { pivot: BIRTHDAY.day })]),
+    fold("finale", "8 mars · ouverture du coffre", state(FINALE, now), () => [letterEditor(FINALE.letter), lastPageEditor()]),
+    fold("scelles", "8 → 14 mars · les sept scellés", "un cadeau par jour", () => notesBlock("seals", SEALS, "Le texte qu'elle lit en rompant le scellé du jour. Vide = texte par défaut.", (d) => frDate(d, true), 3)),
+    fold("hebdo", "Rapports hebdomadaires", "notes", () => notesBlock("weekly", WEEKLY, "Une note manuscrite par rapport (disponible le dimanche à 18 h). Vide = note par défaut.", (d) => `Semaine se terminant le ${frDate(d, true)}`)));
 }
 
 function state(ch, now) {
-  if (!ctx.media?.pieces?.[ch.piece.slot]) return { tone: "ko", text: "photo manquante" };
+  if (ch.piece && !ctx.media?.pieces?.[ch.piece.slot]) return { tone: "ko", text: "photo manquante" };
   return ch.letter.day <= now ? { tone: "ok", text: "livré" } : frDateShort(ch.letter.day);
 }
 
@@ -173,14 +175,24 @@ function lastPageEditor() {
     h("p", { class: "small dos-hint" }, "Doit rester identique à la page écrite à la main."), t, x, save);
 }
 
-function weeklyBlock() {
-  const notes = { ...(D().dossier?.weekly || {}) };
-  const box = h("div", {}, h("p", { class: "small muted" }, "Une note manuscrite par rapport (disponible le dimanche à 18 h). Vide = note par défaut."));
-  for (const [day, def] of Object.entries(WEEKLY)) {
-    const ta = h("textarea", { class: "field", rows: 2, placeholder: def, style: { fontSize: "15px" } });
+// Énigme qui mène à la boîte 0603, affichée sous le pli du 6 mars
+function hideEditor() {
+  const ta = h("textarea", { class: "field", rows: 3, placeholder: "Ex. (four) : Le suspect est passé par un endroit où l'on entre froid et d'où l'on ressort doré.", style: { fontSize: "16px" } });
+  ta.value = D().dossier?.hide || "";
+  ta.onchange = () => saveDossier({ hide: ta.value.trim() }).then(() => toast("Indice enregistré")).catch((e) => toast("Erreur : " + (e.code || e.message)));
+  return h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, "Indice de la cachette (boîte 0603)"),
+    h("p", { class: "small dos-hint" }, "Affiché le 6 mars, juste après le pli. Autres idées : machine à laver (« là où les preuves tournent en rond avant d'être blanchies »), valise (« il a déjà voyagé avec vous et dort depuis dans le noir, le ventre vide »)."), ta);
+}
+
+// Une note par date : rapports hebdo, scellés du 8 au 14 mars
+function notesBlock(key, defs, intro, label, rows = 2) {
+  const notes = { ...(D().dossier?.[key] || {}) };
+  const box = h("div", {}, h("p", { class: "small muted" }, intro));
+  for (const [day, def] of Object.entries(defs)) {
+    const ta = h("textarea", { class: "field", rows, placeholder: def, style: { fontSize: "15px" } });
     ta.value = notes[day] || "";
-    ta.onchange = () => { notes[day] = ta.value.trim(); saveDossier({ weekly: notes }).then(() => toast("Note enregistrée")); };
-    box.append(h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, `Semaine se terminant le ${frDate(day, true)}`), ta));
+    ta.onchange = () => { notes[day] = ta.value.trim(); saveDossier({ [key]: notes }).then(() => toast("Note enregistrée")); };
+    box.append(h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, label(day)), ta));
   }
   return box;
 }

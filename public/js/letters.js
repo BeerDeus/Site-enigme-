@@ -6,11 +6,11 @@ import { h, frDate, today, sleep } from "./util.js";
 import { icon } from "./icons.js";
 import { sfx } from "./sfx.js";
 import { ctx } from "./logic.js";
-import { CHAPTERS, FINALE } from "./content/story.js";
+import { CHAPTERS, BIRTHDAY, FINALE } from "./content/story.js";
 import { PLAYER_NAME, SENDER_NAME } from "./content/perso.js";
 import { letterRead, markLetterRead } from "./agent.js";
 
-export const LETTERS = [...CHAPTERS.map((c) => c.letter), FINALE.letter].filter(Boolean);
+export const LETTERS = [...CHAPTERS.map((c) => c.letter), BIRTHDAY.letter, FINALE.letter].filter(Boolean);
 export const letterFor = (day) => LETTERS.find((l) => l.day === day) || null;
 export const letterTitle = (l) => `Pli n°${l.n} — ${l.title}`;
 export const letterText = (l) => ctx.persoRaw?.dossier?.letters?.[l.id] || l.text;
@@ -42,13 +42,13 @@ export function letterSheet(l, text = letterText(l)) {
     l.hand ? null : h("div", { class: "stamp pl-stamp" }, "Confidentiel"));
 }
 
-const seal = () => h("span", { class: "pl-seal", "aria-hidden": "true" }, h("i"), h("i"), h("b", {}, "0803"));
+export const seal = (txt = "0803") => h("span", { class: "pl-seal", "aria-hidden": "true" }, h("i"), h("i"), h("b", {}, txt));
 
 function envelope(l) {
   return h("div", { class: "pl-env" },
     h("div", { class: "pl-back" }), h("div", { class: "pl-peek" }), h("div", { class: "pl-pocket" }),
     h("div", { class: "pl-to" }, h("span", {}, `Pli n°${l.n}`), h("b", {}, `À l'attention de ${PLAYER_NAME}`)),
-    h("div", { class: "pl-flap" }), seal());
+    h("div", { class: "pl-flap" }), seal(l.seal));
 }
 
 /** Ouvre un pli en plein écran ; se résout à la fermeture. preview = aperçu admin (lettre seule), demo = animation complète ; dans les deux cas rien n'est enregistré. */
@@ -113,7 +113,7 @@ export function openLetter(l, { preview = false, demo = false, text } = {}) {
 export function deskLetter(l, { note = "Un pli vient d'arriver", onRead } = {}) {
   const b = h("button", { class: "pl-desk", "aria-label": `${note} : ${letterTitle(l)}. Ouvrir.` },
     h("span", { class: "pl-desk-txt" }, h("span", { class: "pl-desk-k" }, note), h("b", {}, `À l'attention de ${PLAYER_NAME}`), h("span", { class: "pl-desk-n" }, `Pli n°${l.n} · par porteur`)),
-    seal());
+    seal(l.seal));
   b.onclick = async () => { const was = letterRead(l.id); await openLetter(l, { demo: ctx.mirror }); if (!was && letterRead(l.id)) onRead?.(b); };
   return b;
 }

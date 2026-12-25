@@ -3,12 +3,13 @@ import { icon } from "../icons.js";
 import { toast, modal, confirmBox, confetti } from "../fx.js";
 import { sfx, sound } from "../sfx.js";
 import { LETTERS, letterFor, openLetter } from "../letters.js";
+import { birthdayCard, weekCard } from "../birthday.js";
 import { sirenFlash } from "../decor.js";
 import { caseIntro, showResult } from "./case.js";
 import { sealedCard, ceremonyCard } from "./home.js";
 import { tuneMeta } from "../games/tune.js";
 import { applyTuning } from "../schedule.js";
-import { BASE_POT, LEVEL_NAMES } from "../config.js";
+import { LEVEL_NAMES } from "../config.js";
 import { GAMES } from "../games/index.js";
 import { ctx, caseInfo, stats, SCHEDULE, todayCase, setHomeView } from "../logic.js";
 import { backend } from "../backend.js";
@@ -69,15 +70,15 @@ function potPanel(S) {
   };
   const line = (k, v, extra) => h("div", { class: "ad-line" }, h("span", {}, k), h("b", {}, v), extra);
   return [
-    line("Étoiles (ce qu'elle voit)", stars(S.pot - BASE_POT)),
-    line("Base cachée, révélée le 8 mars", euros(BASE_POT)),
+    line("Étoiles (ce qu'elle voit)", stars(S.pot)),
+    line("Soit, pour chacun des 7 cadeaux (8 → 14 mars)", euros(S.pot / 7)),
     S.bonus ? line("Bonus dossier parfait", "+" + euros(S.bonus)) : null,
     ...S.adjustments.map((a) => {
       const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Suppr.");
       del.onclick = async () => { if (await confirmBox(`« ${a.label} » (${euros(a.amount)})`, { title: "Supprimer l'ajustement ?", ok: "Supprimer", danger: true })) await admin.removeAdjustment(a.id); };
       return line(a.label, (a.amount > 0 ? "+" : "") + euros(a.amount), del);
     }),
-    line("Maximum possible", euros(st.maxPot)),
+    line("Maximum possible", euros(st.maxStars)),
     h("div", { class: "ad-k" }, "Bonus ou malus manuel"),
     h("div", { class: "row" }, amt, lbl), h("div", { class: "row mt" }, add)];
 }
@@ -119,7 +120,7 @@ function tabTools(root) {
     fold("test", "Parcours test", `${tst.solved}/${tst.total}`, () => {
       const reset = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
       reset.onclick = async () => {
-        if (!(await confirmBox("Toutes tes affaires de test redeviennent non résolues et ta cagnotte de test revient à " + euros(BASE_POT) + ".", { title: "Recommencer le parcours test ?", ok: "Remettre à zéro", danger: true }))) return;
+        if (!(await confirmBox("Toutes tes affaires de test redeviennent non résolues et ta cagnotte de test revient à 0 ★.", { title: "Recommencer le parcours test ?", ok: "Remettre à zéro", danger: true }))) return;
         await admin.resetAllTest();
         for (const k of Object.keys(localStorage)) if (k.startsWith("game:") || k.startsWith("lastPot:")) localStorage.removeItem(k);
         toast("Parcours test remis à zéro");
@@ -291,8 +292,10 @@ function animGallery() {
     ["Échec", "sablier", "Tampon rouge et carte qui tremble.", () => showResult({ c: sample(), win: false, score: "aperçu", gain: 0, attempt: 2, oldPot: ctx.state.pot, preview: true })],
     ["Finale réussie", "cadenas", "Le coffre part sous scellés chez le juge (1er mars).", () => showResult({ c: finale, win: true, score: "aperçu", gain: 15, attempt: 1, oldPot: ctx.state.pot, preview: true })],
     ["Étoiles dans le bocal", "etoile", "L'animation de l'accueil quand elle revient avec des gains.", () => { setHomeView("test"); sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
-    ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars, compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
+    ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars (hors surprise du 6), compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
     ["Cérémonie du 8 mars", "coffre", "Total en étoiles, bulletin de paie, ouverture du coffre en € et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
+    ["Dossier 0603 (6 mars)", "enveloppe", "Le pli surprise, l'indice de la cachette, puis la photo quand elle a trouvé la boîte.", () => previewOverlay(() => birthdayCard({ preview: true }))],
+    ["Les 7 scellés (8 → 14 mars)", "calendrier", "Un scellé à rompre par jour, un cadeau par jour.", () => previewOverlay(() => weekCard({ preview: true }))],
     ["Pli du Commissaire", "enveloppe", "Le cachet se rompt, l'enveloppe s'ouvre, la lettre se déplie.", () => openLetter(letterFor(today()) || [...LETTERS].reverse().find((l) => l.day <= today()) || LETTERS[0], { demo: true })],
     ["Gyrophare", "eclair", "Le flash rouge/bleu qui passe de temps en temps.", () => sirenFlash()],
     ["Confettis", "etoile", "La pluie de confettis des grandes victoires.", () => { sfx.win(); confetti(160); }],

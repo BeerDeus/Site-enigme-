@@ -535,7 +535,32 @@ a.act-alert span { text-decoration: underline; text-decoration-style: dotted; }
 .dos-polaroid .cb-caption { font-size: 14px; }
 .dos-prev-rev { flex: 1; margin: 0; font-size: 18px; line-height: 1.25; background: #fbf7ee; padding: 8px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.3); transform: rotate(1deg); }
 
-/* Pièce n°0 (cérémonie du 8 mars) */
+/* 8 → 14 mars : les sept scellés */
+.wk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 14px 0 6px; }
+.wk-day { display: grid; justify-items: center; gap: 4px; padding: 4px 0; border: 0; background: none; color: inherit; font: 12px var(--f-type); cursor: pointer; }
+.wk-day:disabled { cursor: default; }
+.wk-day .pl-seal { width: min(38px, 100%); height: auto; aspect-ratio: 1; }
+.wk-day .pl-seal b { font-size: 15px; }
+.wk-day.locked .pl-seal { filter: grayscale(.75) opacity(.45); }
+.wk-day.ready .pl-seal { animation: plBeat 2.2s ease-in-out infinite; }
+.wk-day.ready { color: var(--red); font-weight: bold; }
+.wk-day.open .pl-seal i:nth-child(1) { transform: translate(-3px, 1px) rotate(-9deg); }
+.wk-day.open .pl-seal i:nth-child(2) { transform: translate(3px, 2px) rotate(9deg); }
+.wk-note { text-align: left; margin-top: 10px; padding: 10px 12px; background: #fff8e6; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.wk-note.new { animation: briefIn .6s both; }
+.wk-note p { margin: 4px 0 0; font-family: var(--f-type); line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .wk-day.ready .pl-seal, .wk-note.new { animation: none; } }
+
+/* Citation de loi (report de l'audience au lundi 8) */
+.law-note { margin: 12px 0; padding: 8px 12px; border-left: 3px solid var(--red); background: rgba(255,255,255,.45); text-align: left; }
+.law-note p { margin: 0 0 6px; font-family: var(--f-type); font-size: 13.5px; line-height: 1.5; }
+.law-note a { font-size: 13px; color: var(--ink-blue); }
+
+/* 6 mars : dossier 0603 */
+.bd-hint { margin: 14px 0; padding: 14px; background: #fff8c8; transform: rotate(-.8deg); box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.bd-hint .hand { font-size: 24px; line-height: 1.2; white-space: pre-line; }
+
+/* Pièce n°0 (dossier 0603) */
 .piece0 { text-align: left; }
 .piece0-row { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
 .piece0-pol { width: 46%; max-width: 220px; flex: 0 0 auto; background: #fbf7ee; padding: 8px 8px 0; box-shadow: 0 6px 16px rgba(0,0,0,.45); transform: rotate(-3deg); animation: piece0-in 1.6s cubic-bezier(.2,.7,.2,1) both; }

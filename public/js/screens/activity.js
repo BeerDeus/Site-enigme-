@@ -6,7 +6,6 @@ import { backend } from "../backend.js";
 import { GAMES } from "../games/index.js";
 import { GRADES, MEDALS, gradeOf, streaks } from "../agent.js";
 import { LETTERS, letterTitle } from "../letters.js";
-import { BASE_POT } from "../config.js";
 import { fold, tile } from "./admin-ui.js";
 
 const ago = (t) => {
@@ -67,7 +66,7 @@ function essentials(A, boosts) {
       h("div", {}, todayTxt)),
     alerts.map(([t, txt]) => h("div", { class: "act-alert " + t }, icon(t === "ko" ? "croix" : t === "warn" ? "sablier" : t === "ok" ? "check" : "enveloppe", "", true), h("span", {}, txt))),
     h("div", { class: "act-tiles" },
-      tile(stars(S.pot - BASE_POT), "étoiles"), tile(euros(S.pot), "cagnotte réelle"),
+      tile(stars(S.pot), "étoiles"), tile(euros(S.pot / 7), "par cadeau (8 → 14 mars)"),
       tile(`${won}/${avail}`, "résolues"), tile(ago(A.lastSeen), "dernière visite")),
   ].flat();
 }
@@ -105,6 +104,8 @@ function details(A, boosts) {
       const ev = [];
       Object.entries(A.log || {}).forEach(([d, l]) => { const x = SCHEDULE.find((s) => s.day === d); if (x && l.at) ev.push([l.at, `Affaire n°${x.n} résolue (${GAMES[x.game].name}${l.attempt > 1 ? `, ${l.attempt}e essai` : ""}${l.late ? ", en retard" : ""})`]); });
       Object.entries(A.medals || {}).forEach(([id, m]) => { const md = MEDALS.find((x) => x.id === id); if (md && m.at > 1) ev.push([m.at, `Médaille « ${md.name} »`]); });
+      if (A.found0603) ev.push([A.found0603, "Dossier 0603 : boîte trouvée"]);
+      Object.entries(A.seals || {}).forEach(([d, t]) => ev.push([t, `Scellé du ${frDate(d)} : rompu`]));
       Object.entries(A.letters || {}).forEach(([id, t]) => { const l = LETTERS.find((x) => x.id === id); if (l) ev.push([t, `${letterTitle(l)} : ouvert`]); });
       boosts.filter((b) => b.read && b.readAt).forEach((b) => ev.push([b.readAt, `Télégramme lu (${b.type})`]));
       ev.sort((a, b) => b[0] - a[0]);

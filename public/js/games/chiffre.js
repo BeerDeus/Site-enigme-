@@ -12,7 +12,7 @@ const CFG = {
   1: { mode: "caesar", preview: false, len: 6, time: 180000, blind: false },
   2: { mode: "caesar", preview: false, len: 7, time: 150000, blind: true },
   3: { mode: "morse", len: 6, time: 240000, replays: 4 },
-  4: { mode: "morse+caesar", len: 6, shift: 8, time: 300000, replays: 4 },
+  4: { mode: "morse+caesar", len: 6, shift: 6, time: 300000, replays: 4 },
 };
 // Mot / préfixe imposés (thème) : A-Z majuscules, mot de 4 à 10 lettres
 const cleanWord = (w) => { const v = normalize(w || "").replace(/[^a-z]/g, "").toUpperCase(); return v.length >= 4 && v.length <= 10 ? v : null; };
@@ -26,7 +26,7 @@ export default {
   icon: "roue",
   cat: "Décryptage",
   resumable: true,
-  titles: ["Le télégramme codé", "La carte postale chiffrée", "Les signaux du phare", "Le code du 8"],
+  titles: ["Le télégramme codé", "La carte postale chiffrée", "Les signaux du phare", "Le code du 6"],
   brief(level, opts) {
     const c = tuned(CFG, level, opts);
     const rules = {

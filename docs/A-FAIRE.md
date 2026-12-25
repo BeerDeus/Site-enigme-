@@ -47,4 +47,12 @@
 ## Mars
 
 - [ ] Plis n°10 et 11 : idem, surtout le n°11 (8 mars).
+
+**Avant le 6 mars (samedi) : la boîte du dossier 0603**
+- [ ] Choisir la cachette, puis écrire l'indice (Admin → Dossier 0803 → 6 mars).
+- [ ] Remplir la boîte : son cadeau + un tirage de la pièce n°0 (elle enfant). Étiquette « DOSSIER 0603 ».
+- [ ] Relire le pli du 6 mars (« Une autre affaire »), puis cacher la boîte le 5 au soir.
+
+**Du 2 au 7 mars : les sept cadeaux (8 → 14 mars)**
+- [ ] Les acheter avec la cagnotte (total et montant par cadeau dans l'admin). Un scellé se rompt chaque jour dans l'app, un cadeau l'accompagne.
 - [ ] **Le 8 mars** : après le pli n°11, elle ouvre l'enveloppe. Donne-lui ensuite ton carnet pour qu'elle remette la page contre la bande déchirée.

@@ -34,7 +34,8 @@ async function get(path) {
 const perso = (await get("content/perso")) || {};
 const photos = await Promise.all([0, 1, 2].map(async (i) => !!(await get("content/photo" + i))?.data));
 const media = (await get("content/media")) || {};
-const list = runChecks({ perso, photos, media });
+const tuning = (await get("content/tuning"))?.days || {};
+const list = runChecks({ perso, photos, media, tuning });
 
 // Email de la joueuse dans les règles
 const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");

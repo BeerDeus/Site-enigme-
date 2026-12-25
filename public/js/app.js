@@ -129,7 +129,7 @@ async function onAuth(user) {
       applyView();
       if (first && g === own) touchVisit();
       // Son profil n'est redessiné en direct que s'il change vraiment (médaille, pli ouvert, épingle…)
-      const { medals, letters, pinned, recaps, gradeSeen } = g.agent, now = JSON.stringify([medals, letters, pinned, recaps, gradeSeen]);
+      const { medals, letters, pinned, recaps, gradeSeen, found0603, seals } = g.agent, now = JSON.stringify([medals, letters, pinned, recaps, gradeSeen, found0603, seals]);
       const changed = g === hers && ctx.mirror && now !== sig;
       sig = now;
       if (first || changed) refresh();

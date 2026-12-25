@@ -148,7 +148,7 @@ export const QUIZ_BANK = {
     ["À quelle heure a commencé notre premier rendez-vous ?", "18h", "19h", "20h", "21h"],
     ["Combien de km entre nos deux maisons au début ?", "Moins de 5", "5-20", "20-100", "Plus de 100"],
     ["Combien de photos de toi dans mon téléphone ?", "100", "500", "1000", "Plus"],
-    ["Combien de bougies sur ton gâteau le 8 mars ?", "Nombre A", "Nombre B", "Nombre C", "Nombre D"],
+    ["Combien de bougies sur ton gâteau le 6 mars ?", "Nombre A", "Nombre B", "Nombre C", "Nombre D"],
     ["En quelle année est-on partis en voyage pour la première fois ?", "Année A", "Année B", "Année C", "Année D"],
   ],
   "Les fous rires & anecdotes": [

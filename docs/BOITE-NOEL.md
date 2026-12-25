@@ -285,5 +285,8 @@ Toute ouverture anticipée sera consignée au dossier.
 **Le 25 au matin**
 - [ ] Le carton sous le sapin. Laisse-la découvrir l'ordre de mission, ouvrir, cocher l'inventaire, scanner son badge. Le pli n°1 et l'affaire n°1 l'attendent dans l'app.
 
-**Le 8 mars**
-- [ ] Ouverture du coffre dans l'app, pli n°11, puis l'enveloppe scellée.
+**Le 6 mars (samedi, son anniversaire)**
+- [ ] Pli surprise dans l'app : pendant que le coffre attend l'audience, une autre affaire, le dossier 0603. L'indice mène à une seconde boîte, cachée à la maison (voir `A-FAIRE.md`).
+
+**Le 8 mars (lundi)**
+- [ ] Ouverture du coffre dans l'app, pli n°11, puis l'enveloppe scellée. Premier des sept cadeaux (un par jour jusqu'au 14).

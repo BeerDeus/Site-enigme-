@@ -57,7 +57,7 @@ export function mysteries(state = ctx.state, now = today()) {
   return [
     { q: "Qui a constitué ce dossier ?", a: "Le Commissaire. Mobile : l'amour.", ok: done("mobile") },
     { q: "Qui est l'inconnue du dossier 0803 ?", a: "Vous, Agent.", ok: done("portrait") },
-    { q: "Pourquoi « ne pas ouvrir avant le 8 mars » ?", a: "Parce que c'est votre jour.", ok: now >= OPENING_DAY },
+    { q: "Pourquoi « ne pas ouvrir avant le 8 mars » ?", a: "Parce qu'il fallait un lundi : votre anniversaire dure toute la semaine.", ok: now >= OPENING_DAY },
   ];
 }
 

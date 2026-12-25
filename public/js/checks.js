@@ -2,7 +2,7 @@
 // Module pur (aucun accès au DOM ni à Firebase) : utilisé par l'écran admin ET par
 // scripts/verify-content.mjs (workflow GitHub), qui n'affiche que les statuts, jamais le contenu.
 import { SCHEDULE } from "./schedule.js";
-import { CHAPTERS, FINALE } from "./content/story.js";
+import { CHAPTERS, BIRTHDAY, FINALE } from "./content/story.js";
 
 const fr = (day) => { const [, m, d] = day.split("-"); return `${d}/${m}`; };
 const hasBrackets = (s) => /\[[^\]]+\]/.test(String(s || ""));
@@ -10,7 +10,7 @@ const clean = (s) => String(s || "").trim();
 const normWord = (w) => String(w || "").toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "");
 
 // statut : "ok" | "warn" (à regarder, pas bloquant) | "ko" (à faire)
-export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
+export function runChecks({ perso = {}, photos = [], media = {}, tuning = {} } = {}) {
   const out = [];
   const add = (group, status, label, detail = "", link = "") => out.push({ group, status, label, detail, link });
 
@@ -82,18 +82,36 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
     }
   }
   const mine = perso.dossier?.letters || {};
-  for (const l of [...CHAPTERS.map((ch) => ch.letter), FINALE.letter].filter(Boolean)) {
+  for (const l of [...CHAPTERS.map((ch) => ch.letter), BIRTHDAY.letter, FINALE.letter].filter(Boolean)) {
     const br = hasBrackets(mine[l.id] || l.text);
     add(G2, br ? "warn" : "ok", `Pli n°${l.n} — ${l.title}`, br ? "Contient des [emplacements] : ils s'afficheront caviardés" : clean(mine[l.id]) ? "Texte personnalisé" : "Texte d'origine", "#/admin/dossier");
   }
   const lp = perso.dossier?.lastPage;
   add(G2, clean(lp?.text) && !hasBrackets(lp.text) ? "ok" : "ko", "Dernière page (après l'ouverture du coffre)",
     !clean(lp?.text) ? "Non écrite : elle ne s'affichera pas" : hasBrackets(lp.text) ? "Contient encore des [emplacements]" : "", "#/admin/dossier");
-  if (FINALE.piece) add(G2, media.pieces?.[0] ? "ok" : "warn", FINALE.piece.label, media.pieces?.[0] ? "" : "Facultative : photo d'elle enfant, révélée le 08/03", "#/admin/dossier");
+  add(G2, media.pieces?.[0] ? "ok" : "warn", BIRTHDAY.piece.label, media.pieces?.[0] ? "" : "Facultative : photo d'elle enfant, révélée le 06/03", "#/admin/dossier");
+  add(G2, clean(perso.dossier?.hide) ? "ok" : "ko", "6 mars : indice de la boîte 0603", clean(perso.dossier?.hide) ? "" : "Choisis la cachette, écris l'indice et prépare la boîte", "#/admin/dossier");
   const caps = perso.dossier?.captions || {}, revs = perso.dossier?.reveals || {};
   if (/plus de flou/i.test(revs[8] || "")) add(G2, "warn", "Texte de sortie de la pièce n°8", "Dit « plus de flou », alors que la photo arrive floue et se précise ensuite", "#/admin/dossier");
-  const capBr = [...CHAPTERS, FINALE].filter((ch) => ch.piece && (hasBrackets(caps[ch.piece.slot]) || hasBrackets(revs[ch.piece.slot])));
+  const capBr = [...CHAPTERS, BIRTHDAY].filter((ch) => ch.piece && (hasBrackets(caps[ch.piece.slot]) || hasBrackets(revs[ch.piece.slot])));
   if (capBr.length) add(G2, "warn", "Légendes des pièces", `[crochets] dans : ${capBr.map((ch) => ch.piece.label).join(", ")}`, "#/admin/dossier");
+
+  // ---------- Date d'anniversaire : le 6 mars, jamais le 8 ----------
+  const G3 = "Date d'anniversaire (6 mars)";
+  const spots = [
+    ["Message final", [perso.final?.title, perso.final?.text]], ["Message d'accueil", [perso.welcome]],
+    ...Object.entries(perso.enigmes || {}).map(([k, e]) => [`Énigme « ${k} »`, [e?.title, e?.text, e?.hint, ...(e?.answers || [])]]),
+    ...Object.entries(perso.quiz || {}).map(([k, q]) => [`Quiz « ${k} »`, (q?.questions || []).flatMap((x) => [[x.q, ...(x.choices || [])].join(" ")])]),
+    ...Object.entries(perso.chrono || {}).map(([k, c]) => [`Reconstitution « ${k} »`, c?.events || []]),
+    ["Légende de la pièce n°0", [caps[0], revs[0]]], ["Dernière page", [lp?.text]],
+  ];
+  // « 8 mars » et anniversaire / naissance dans la même phrase
+  const wrong = (t) => String(t || "").split(/[.!?\n]+/).some((p) => /\b8 mars\b|\b0?8\/0?3\b/i.test(p) && /anniversaire|naissance|n[ée]e\b|bougie|venue? au monde/i.test(p));
+  const bad = spots.filter(([, l]) => l.some(wrong)).map(([k]) => k);
+  if (/8 mars/i.test([caps[0], revs[0]].join(" ")) && !bad.includes("Légende de la pièce n°0")) bad.push("Légende de la pièce n°0");
+  add(G3, bad.length ? "ko" : "ok", "Textes perso", bad.length ? `Le 8 mars y est donné comme son anniversaire : ${bad.join(", ")}` : "", "#/admin/perso");
+  const sh = tuning["2027-02-20"]?.shift;
+  add(G3, sh != null && sh !== 6 ? "ko" : "ok", "Code César du 20/02", sh != null && sh !== 6 ? "Le décalage réglé n'est pas 6" : "", "#/admin");
 
   return out;
 }

@@ -56,7 +56,7 @@ export const TUNE_META = {
   preview: { label: "Aperçu du décalage", info: "Si coché, la roue affiche directement le message déchiffré (très facile)." },
   blind: { label: "Message sans espaces", info: "Si coché, les espaces du message chiffré sont supprimés." },
   replays: { label: "Écoutes du signal", min: 1, max: 20, info: "Nombre de fois où l'on peut allumer le phare pour voir le signal." },
-  shift: { label: "Décalage César", info: "Décalage César appliqué au mot (8 = jour de l'anniversaire).", min: 1, max: 25 },
+  shift: { label: "Décalage César", info: "Décalage César appliqué au mot (6 = jour de l'anniversaire).", min: 1, max: 25 },
   colors: { label: "Nombre de couleurs", info: "Nombre de couleurs possibles (5 max).", min: 2, max: 6 },
   swap: { label: "Part de pièges (0 à 1)", info: "Probabilité qu'un mot soit entre guillemets : il faut alors répondre ce que DIT le mot, pas sa couleur.", min: 0, max: 0.9, step: 0.05 },
 };

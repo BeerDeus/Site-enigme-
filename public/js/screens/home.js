@@ -3,17 +3,18 @@ import { icon } from "../icons.js";
 import { createJar } from "../jar.js";
 import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
-import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL, meritOf } from "../config.js";
+import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, LATE_MULT, BONUS_ALL } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, homeView, setHomeView } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
-import { topbar, installHint } from "./common.js";
+import { topbar, installHint, legalNote } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
-import { chapterOf, openBoard, unpinned, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
-import { CHAPTERS, DAYS, FINALE } from "../content/story.js";
+import { chapterOf, openBoard, unpinned } from "../board.js";
+import { CHAPTERS, DAYS, BIRTHDAY, FINALE } from "../content/story.js";
 import { deskLetter, pendingLetters } from "../letters.js";
-import { weeks, recapRead, addShake, lateLifted } from "../agent.js";
+import { birthdayCard, weekCard } from "../birthday.js";
+import { weeks, recapRead, addShake, lateLifted, letterRead, found0603 } from "../agent.js";
 import { openRecap } from "./carnet.js";
 import { celebrate } from "../ceremony.js";
 import { backend } from "../backend.js";
@@ -59,12 +60,17 @@ export function renderHome(root) {
   if (isAdmin()) root.append(viewSwitch());
 
   // ---------- Courrier livré ----------
-  const mail = pendingLetters(now)[0];
+  // 6 mars : la surprise passe avant tout le reste (son pli est dans la carte)
+  if (now >= BIRTHDAY.day && now < OPENING_DAY) root.append(birthdayCard());
+  // Semaine du 8 au 14 mars : une fois le dernier pli lu, les scellés du jour d'abord
+  const weekOn = now >= OPENING_DAY && letterRead(FINALE.letter.id);
+  if (weekOn) root.append(weekCard());
+  const mail = pendingLetters(now).find((l) => l !== BIRTHDAY.letter);
   if (mail) root.append(deskLetter(mail, { note: ctx.mirror ? "Pas encore ouvert par elle" : undefined, onRead: () => ctx.rerender?.() }));
 
   // ---------- Coffre ----------
-  const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxStars, meritOf(S.pot)) + 12 });
-  const amount = h("span", {}, num(meritOf(S.pot)));
+  const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxStars, S.pot) + 12 });
+  const amount = h("span", {}, num(S.pot));
   const vault = h("div", { class: "paper vault" },
     h("div", { class: "clip" }),
     jar.el,
@@ -94,18 +100,18 @@ export function renderHome(root) {
   // toucher le bocal le secoue
   jar.el.addEventListener("click", (e) => { e.stopPropagation(); jar.shake(); sparkles(e.clientX, e.clientY, 8); if (addShake() === 20) setTimeout(celebrate, 600); });
 
-  const lastKey = "lastPot:" + (ctx.mirror ? "elle" : ctx.user?.uid || "x");
+  const lastKey = "lastStars:" + (ctx.mirror ? "elle" : ctx.user?.uid || "x");
   const simFrom = isAdmin() ? parseFloat(sessionStorage.getItem("potAnimFrom")) : NaN;
   sessionStorage.removeItem("potAnimFrom");
-  const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? BASE_POT);
+  const last = !isNaN(simFrom) ? simFrom : parseFloat(localStorage.getItem(lastKey) ?? S.pot);
   if (S.pot > last + 0.001) {
-    amount.textContent = num(meritOf(last));
-    jar.fill(meritOf(last));
+    amount.textContent = num(last);
+    jar.fill(last);
     setTimeout(async () => {
       if (!jar.el.isConnected) return;
       vault.append(h("div", { class: "pot-delta" }, "+" + stars(S.pot - last)));
-      const counting = countUp(amount, meritOf(last), meritOf(S.pot), Math.min(4000, 900 + (S.pot - last) * 180), num);
-      await jar.drop(meritOf(S.pot), { x: window.innerWidth / 2, y: window.innerHeight - 40 });
+      const counting = countUp(amount, last, S.pot, Math.min(4000, 900 + (S.pot - last) * 180), num);
+      await jar.drop(S.pot, { x: window.innerWidth / 2, y: window.innerHeight - 40 });
       await counting;
       jar.bump();
       amount.parentElement.classList.add("bump");
@@ -113,7 +119,7 @@ export function renderHome(root) {
       if (isNaN(simFrom)) localStorage.setItem(lastKey, S.pot);
     }, 700);
   } else {
-    jar.fill(meritOf(S.pot));
+    jar.fill(S.pot);
     localStorage.setItem(lastKey, S.pot);
   }
 
@@ -134,7 +140,10 @@ export function renderHome(root) {
 
   // ---------- Affaire du jour / fin de partie ----------
   const tc = todayCase(now);
-  if (now >= OPENING_DAY) root.append(ceremonyCard(S, st));
+  if (now >= OPENING_DAY) {
+    root.append(ceremonyCard(S, st, { scroll: !weekOn }));
+    if (!found0603()) root.append(birthdayCard());
+  }
   else if (tc) root.append(caseCard(tc));
   else if (now > FINAL_DAY) {
     root.append(sealedCard(now, timers));
@@ -332,13 +341,14 @@ export function sealedCard(now, timers) {
   return h("div", { class: "folder", "data-tab": "COFFRE SOUS SCELLÉS" },
       h("div", { class: "paper center" },
         h("div", { class: "stamp slam" }, "Sous scellés"),
-        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6, marginTop: "14px" } }, "L'enquête est bouclée. Le coffre a été placé sous scellés judiciaires et transmis au juge d'instruction : 7 jours de délai légal avant toute ouverture."),
-        h("p", { class: "hand", style: { fontSize: "22px", margin: "4px 0 10px" } }, "Audience d'ouverture des scellés : le 8 mars. Curieuse coïncidence…"),
+        h("p", { style: { fontFamily: "var(--f-type)", lineHeight: 1.6, marginTop: "14px" } }, "L'enquête est bouclée. Le coffre a été placé sous scellés judiciaires et transmis au juge d'instruction. Le délai légal expire le samedi 6 mars : l'audience est donc reportée au lundi 8."),
+        legalNote(),
+        h("p", { class: "hand", style: { fontSize: "22px", margin: "4px 0 10px" } }, "Audience : lundi 8 mars. Le Commissaire a protesté. En vain."),
         h("p", { class: "small muted" }, "Les affaires en souffrance peuvent encore être versées au dossier jusqu'à l'audience."),
         flipCountdown("Ouverture des scellés dans", () => (diffDays(now, OPENING_DAY) - 1) * 86400000 + msUntilParisMidnight(), timers, true)));
 }
 
-export function ceremonyCard(S, st) {
+export function ceremonyCard(S, st, { scroll = true } = {}) {
   const box = h("div", { class: "folder ceremony", "data-tab": "AUDIENCE D'OUVERTURE DES SCELLÉS" });
   const paper = h("div", { class: "paper center" });
   box.append(paper);
@@ -348,7 +358,7 @@ export function ceremonyCard(S, st) {
     const run = ++runId;
     const wait = async (ms) => { await sleep(ms); return run === runId && paper.isConnected; };
     paper.innerHTML = "";
-    const merit = meritOf(S.pot);
+    const merit = S.pot;
     const safe = h("div", { class: "safe" },
       h("div", { class: "safe-body" }, h("div", { class: "safe-inside" }, h("div", { class: "safe-treasure", html: treasureSVG() }), h("div", { class: "safe-glow" }), h("div", { class: "safe-shade" }),
         ...[[22, 58], [64, 30], [80, 74], [40, 86], [70, 52]].map(([x, y], i) => h("i", { class: "glint", style: { left: x + "%", top: y + "%", animationDelay: (2.2 + i * 0.37) + "s" } })))),
@@ -359,7 +369,7 @@ export function ceremonyCard(S, st) {
     const slip = h("div", { class: "payslip" });
     const msg = h("div", { class: "ceremony-msg" });
     const stage = h("div", { class: "safe-stage" }, safe);
-    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Joyeux anniversaire, ${PLAYER_NAME} !`), stage, label, total, slip, msg);
+    paper.append(h("div", { class: "small muted" }, "Le juge d'instruction lève les scellés…"), h("div", { class: "hand", style: { fontSize: "28px" } }, `Ton anniversaire continue, ${PLAYER_NAME} !`), stage, label, total, slip, msg);
 
     // 1. Le total, d'abord en étoiles
     if (!(await wait(700))) return;
@@ -381,11 +391,13 @@ export function ceremonyCard(S, st) {
       S.adj ? ["Primes exceptionnelles", (S.adj > 0 ? "+" : "") + stars(S.adj)] : null,
       ["Total des étoiles", stars(merit), "sum"],
       ["Conversion · 1 ★ = 1 €", euros(merit)],
-      ["Prime d'anniversaire", "+" + euros(BASE_POT), "gift"],
+      ["Prime d'anniversaire", "versée le 6 mars", "gift"],
     ].filter(Boolean);
     for (const r of rows) { if (!(await wait(650))) return; row(...r); }
     if (!(await wait(900))) return;
     row("Net à payer", euros(S.pot), "net");
+    if (!(await wait(500))) return;
+    row("Versement", "7 scellés, du 8 au 14 mars");
     if (!(await wait(700))) return;
     slip.append(h("div", { class: "stamp slam ps-stamp" }, "Payé"));
     sfx.stamp();
@@ -398,7 +410,7 @@ export function ceremonyCard(S, st) {
     label.textContent = "Contenu du coffre";
     cur.textContent = "€"; cur.classList.add("flip");
     total.classList.remove("bump");
-    countUp(value, merit, S.pot, 2600, (v) => fmtPot(v)).then(() => total.classList.add("bump"));
+    countUp(value, 0, S.pot, 2600, (v) => fmtPot(v)).then(() => total.classList.add("bump"));
     if (!(await wait(1000))) return;
     const sr = stage.getBoundingClientRect(), ir = safe.querySelector(".safe-inside").getBoundingClientRect();
     spill(stage, { mouth: { x: ir.left - sr.left, y: ir.top - sr.top, w: ir.width, h: ir.height }, floorY: ir.bottom - sr.top + 22, coins: Math.min(90, Math.max(40, Math.round(S.pot / 4))), bars: 3 });
@@ -409,24 +421,17 @@ export function ceremonyCard(S, st) {
     if (!(await wait(3000))) return;
     msg.append(h("h3", { class: "h-type" }, FINAL_MESSAGE.title), h("p", {}, FINAL_MESSAGE.text), h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME));
     msg.classList.add("in");
-    // Dossier 0803 : la pièce n°0 (la plus ancienne), sortie du double-fond
-    const p0 = FINALE.piece;
-    if (p0 && ctx.media?.pieces?.[p0.slot]) {
-      const img = h("img", { alt: "" });
-      piecePhoto(p0.slot).then((s) => s && (img.src = s));
-      paper.append(h("div", { class: "piece0 mt" },
-        h("div", { class: "brief-k" }, "Dossier 0803 · pièce n°0"),
-        h("div", { class: "piece0-row" },
-          h("div", { class: "piece0-pol" }, img, h("div", { class: "cb-caption" }, pieceCaption(p0))),
-          h("p", { class: "hand piece0-rev" }, pieceReveal(p0)))));
-      sfx.paper?.();
-    }
     // Dossier 0803 : le dernier pli, puis la dernière page
     const fl = FINALE.letter;
     if (fl) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-k" }, "Dossier 0803 · dernier pli"),
-      deskLetter(fl, { note: "Remis en main propre", onRead: () => setTimeout(celebrate, 800) })));
+      deskLetter(fl, { note: "Remis en main propre", onRead: () => { showWeek(); setTimeout(celebrate, 800); } })));
     const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
     if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), /—\s*Commissaire/i.test(lp.text) ? null : h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
+    // Les sept scellés, dès que le dernier pli est lu (ensuite ils passent en haut de l'accueil)
+    const wk = h("div", { class: "mt" });
+    const showWeek = () => scroll && wk.replaceChildren(weekCard({ preview: inPreview() }));
+    if (inPreview()) showWeek();
+    paper.append(wk);
     const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");
     board.onclick = () => openBoard();
     const again = h("button", { class: "link-btn mt" }, "Revoir l'ouverture");
@@ -439,6 +444,6 @@ export function ceremonyCard(S, st) {
     if (started || !es.some((e) => e.isIntersecting)) return;
     started = true; io.disconnect(); setTimeout(play, 250);
   }, { threshold: 0.35 });
-  setTimeout(() => { if (!box.isConnected) return; io.observe(box); if (!box.closest(".preview-ov")) box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
+  setTimeout(() => { if (!box.isConnected) return; io.observe(box); if (scroll && !box.closest(".preview-ov")) box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 900);
   return box;
 }

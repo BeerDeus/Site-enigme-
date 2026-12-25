@@ -15,11 +15,11 @@ export const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 
 export const START_DAY = "2026-12-25";
 export const FINAL_DAY = "2027-03-01";   // dernière affaire (la finale)
-export const OPENING_DAY = "2027-03-08"; // anniversaire : ouverture du coffre
+export const OPENING_DAY = "2027-03-08"; // un lundi : ouverture du coffre
+export const BIRTHDAY_DAY = "2027-03-06"; // samedi : son anniversaire (dossier 0603)
 export const TIMEZONE = "Europe/Paris";
 
-// Mise de départ : cachée à la joueuse, révélée seulement sur le bulletin de paie du 8 mars
-export const BASE_POT = 100;
+// Le coffre ne contient que ce qu'elle a gagné : le cadeau du 6 mars (boîte 0603) est à part
 // Bonus si TOUTES les affaires sont réussies (peu importe quand / en combien d'essais)
 export const BONUS_ALL = 50;
 
@@ -42,16 +42,11 @@ export function computeGain(level, attempt, late) {
   return Math.round(g * 100) / 100;
 }
 
-// Cagnotte : base + gains + ajustements + bonus « dossier parfait »
+// Cagnotte = étoiles de mérite : gains + ajustements + bonus « dossier parfait » (1 ★ = 1 €)
 export function potOf(progress, adjustments, days) {
   const gains = Object.values(progress).reduce((t, p) => t + (p.gain || 0), 0);
   const adj = adjustments.reduce((t, a) => t + (a.amount || 0), 0);
   const solved = days.filter((d) => progress[d]?.success).length;
   const bonus = solved === days.length ? BONUS_ALL : 0;
-  return { gains, adj, bonus, solved, pot: Math.round((BASE_POT + gains + adj + bonus) * 100) / 100 };
-}
-
-// Étoiles de mérite affichées à la joueuse = cagnotte sans la mise de départ
-export function meritOf(pot) {
-  return Math.round((pot - BASE_POT) * 100) / 100;
+  return { gains, adj, bonus, solved, pot: Math.round((gains + adj + bonus) * 100) / 100 };
 }

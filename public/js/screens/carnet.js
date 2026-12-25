@@ -10,9 +10,9 @@ import { ctx, SCHEDULE, byDay, caseInfo } from "../logic.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { backend } from "../backend.js";
 import { gradeBadge, medalSVG, GRADES, MEDALS } from "../insignes.js";
-import { gradeInfo, streaks, weeks, recapRead, markRecapRead, pref, setPref, letterRead } from "../agent.js";
+import { gradeInfo, streaks, weeks, recapRead, markRecapRead, pref, setPref, letterRead, sealBroken } from "../agent.js";
 import { buildBoard, chapterOf, openBoard } from "../board.js";
-import { CHAPTERS, DAYS, FINALE, WEEKLY } from "../content/story.js";
+import { CHAPTERS, DAYS, BIRTHDAY, FINALE, SEALS, WEEKLY } from "../content/story.js";
 import { LETTERS, letterTitle, openLetter, pendingLetters } from "../letters.js";
 import { OPENING_DAY, LEVEL_NAMES } from "../config.js";
 import { SENDER_NAME, PLAYER_NAME } from "../content/perso.js";
@@ -126,7 +126,9 @@ function tabCalendar(close) {
       const c = byDay[day];
       if (!c) {
         const isOpen = day === OPENING_DAY;
-        grid.append(h("div", { class: "cal-cell off" + (isOpen ? " opening" : "") }, h("span", { class: "d" }, d), isOpen ? icon("coffre") : null));
+        // Le 6 mars et les scellés n'apparaissent que le moment venu
+        const mark = (day === BIRTHDAY.day && now >= day) ? "etoile" : SEALS[day] && now >= OPENING_DAY && !isOpen ? (sealBroken(day) ? "check" : "cadenas") : null;
+        grid.append(h("div", { class: "cal-cell off" + (isOpen || mark ? " opening" : "") }, h("span", { class: "d" }, d), isOpen ? icon("coffre") : mark ? icon(mark) : null));
         continue;
       }
       const x = caseInfo(c, ctx.state, now);
@@ -220,7 +222,7 @@ function tabMail() {
       b.onclick = () => openLetter(l).then(() => { fill(); ctx.rerender?.(); });
       out.append(b);
     });
-    const next = LETTERS.find((l) => l.day > now);
+    const next = LETTERS.find((l) => l.day > now && !l.surprise);
     if (next) out.append(h("p", { class: "small muted center" }, `Prochain pli attendu le ${frDate(next.day)}.`));
   };
   fill();
