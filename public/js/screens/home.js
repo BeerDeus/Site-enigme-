@@ -10,7 +10,7 @@ import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/per
 import { topbar, installHint } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
-import { chapterOf, openBoard, unpinned, closedCount, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
+import { chapterOf, openBoard, unpinned, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
 import { CHAPTERS, DAYS, FINALE } from "../content/story.js";
 import { deskLetter, pendingLetters } from "../letters.js";
 import { weeks, recapRead, addShake, lateLifted } from "../agent.js";

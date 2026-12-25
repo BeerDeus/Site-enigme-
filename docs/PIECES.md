@@ -18,7 +18,7 @@ Le « Dossier 0803 » est un carton retrouvé aux archives, rempli de traces d'u
 
 ## La règle d'or de la pièce n°1
 
-La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin**, « **prise sur le vif** » (elle ne pose pas, elle ne regarde pas l'objectif). L'app l'affiche **très floue** au départ, puis la rend un peu plus nette à chaque chapitre terminé ; elle n'apparaît parfaitement nette que **le 8 mars**. Fournis-la donc **nette** : c'est l'app qui s'occupe du flou.
+La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin**, « **prise sur le vif** » (elle ne pose pas, elle ne regarde pas l'objectif). L'app l'affiche **très floue** au départ, puis la rend un peu plus nette à chaque affaire résolue ; elle n'apparaît parfaitement nette que **le 8 mars**. Fournis-la donc **nette** : c'est l'app qui s'occupe du flou.
 
 ## Les 10 pièces en un coup d'œil
 
@@ -43,14 +43,14 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 - **Sort du dossier le :** vendredi 25 décembre 2026 (affaire pivot du chapitre)  
 - **Emplacement :** pièce n°1
 
-**Quoi fournir.** Une photo d'ELLE, prise sur le vif : de dos, de trois quarts ou de loin idéalement (elle ne pose pas, elle ne regarde pas l'objectif). Format portrait 3:4, NETTE dans l'original : l'app la floute fortement puis la révèle un peu à chaque chapitre terminé, jusqu'au 8 mars où elle apparaît nette. Évite un visage plein cadre, pour garder le mystère quelques semaines.
+**Quoi fournir.** Une photo d'ELLE, prise sur le vif : de dos, de trois quarts ou de loin idéalement (elle ne pose pas, elle ne regarde pas l'objectif). Format portrait 3:4, NETTE dans l'original : l'app la floute fortement puis la révèle un peu à chaque affaire résolue, jusqu'au 8 mars où elle apparaît nette. Évite un visage plein cadre, pour garder le mystère quelques semaines.
 
 **Ce qu'elle lira dans l'app.**
 
 - Quand la pièce sort : « Première pièce sortie du carton : une photographie floue. Une femme, de dos ou presque, saisie sur le vif. »
 - Au dos (légende manuscrite) : « Prise de loin. Elle ne s'est doutée de rien. »
 
-**Pourquoi ça colle au récit.** C'est la pièce qui lance tout : « l'inconnue du dossier 0803 ». Prise sur le vif et floutée, elle doit intriguer sans tout dévoiler. Elle se précise un peu à chaque chapitre terminé et n'apparaît nette que le 8 mars : c'est le fil visuel de toute l'enquête.
+**Pourquoi ça colle au récit.** C'est la pièce qui lance tout : « l'inconnue du dossier 0803 ». Prise sur le vif et floutée, elle doit intriguer sans tout dévoiler. Elle se précise un peu à chaque affaire résolue et n'apparaît nette que le 8 mars : c'est le fil visuel de toute l'enquête.
 
 ---
 
@@ -166,7 +166,7 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 
 **Ce qu'elle lira dans l'app.**
 
-- Quand la pièce sort : « Un portrait, enfin. Plus de flou, plus de doute : l'inconnue regarde l'objectif. »
+- Quand la pièce sort : « Un portrait, enfin. Le tirage sort à peine du bain de révélateur : l'inconnue regarde l'objectif, et ses traits se préciseront d'affaire en affaire. »
 - Au dos (légende manuscrite) : « Signalement : voir photo. Aucune photo ne lui rend justice. »
 
 **Pourquoi ça colle au récit.** Après l'aveu, on dresse enfin le signalement officiel de l'inconnue. Le portrait est l'inverse de la pièce n°1 : face à l'objectif, sans flou, sans mystère.

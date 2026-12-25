@@ -36,7 +36,7 @@ export const CHAPTERS = [
       caption: "Prise de loin. Elle ne s'est doutée de rien.",
       reveal: "Première pièce sortie du carton : une photographie floue. Une femme, de dos ou presque, saisie sur le vif.",
       admin:
-        "Une photo d'ELLE, prise sur le vif : de dos, de trois quarts ou de loin idéalement (elle ne pose pas, elle ne regarde pas l'objectif). Format portrait 3:4, NETTE dans l'original : l'app la floute fortement puis la révèle un peu à chaque chapitre terminé, jusqu'au 8 mars où elle apparaît nette. Évite un visage plein cadre, pour garder le mystère quelques semaines.",
+        "Une photo d'ELLE, prise sur le vif : de dos, de trois quarts ou de loin idéalement (elle ne pose pas, elle ne regarde pas l'objectif). Format portrait 3:4, NETTE dans l'original : l'app la floute fortement puis la révèle un peu à chaque affaire résolue, jusqu'au 8 mars où elle apparaît nette. Évite un visage plein cadre, pour garder le mystère quelques semaines.",
     },
     letter: {
       id: "pli1",
@@ -314,7 +314,7 @@ export const CHAPTERS = [
       slot: 8,
       label: "Pièce n°8 — Le portrait",
       caption: "Signalement : voir photo. Aucune photo ne lui rend justice.",
-      reveal: "Un portrait, enfin. Plus de flou, plus de doute : l'inconnue regarde l'objectif.",
+      reveal: "Un portrait, enfin. Le tirage sort à peine du bain de révélateur : l'inconnue regarde l'objectif, et ses traits se préciseront d'affaire en affaire.",
       admin:
         "Un vrai portrait d'elle, visage bien visible : la photo d'elle que tu trouves la plus belle, ou celle qui lui ressemble le plus. Format portrait 3:4, nette, bonne lumière.",
     },
@@ -628,7 +628,7 @@ export const DAYS = {
     note: "Signalement, premier jet : « Insaisissable. » Barré. Corrigé à la main : « Impossible à oublier. »",
   },
   "2027-02-17": {
-    note: "Un portrait reconstitué pièce par pièce : plus de flou, plus de doute. L'inconnue regarde l'objectif. Elle ressemble à quelqu'un que vous croisez chaque matin dans le miroir.",
+    note: "Un portrait reconstitué pièce par pièce, encore humide du bain de révélateur. L'inconnue regarde l'objectif. Elle ressemble à quelqu'un que vous croisez chaque matin dans le miroir.",
   },
   "2027-02-18": {
     note: "Signes particuliers relevés par le Commissaire : la liste dépasse la case prévue, déborde dans la marge et continue au verso.",

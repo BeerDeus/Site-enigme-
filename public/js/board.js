@@ -24,13 +24,31 @@ export const chapterDays = (ch) => SCHEDULE.filter((c) => c.day >= ch.from && c.
 export const isPivot = (day) => CHAPTERS.some((ch) => ch.pivot === day);
 const solvedIn = (state, day) => !!state?.progress?.[day]?.success;
 export function chapterClosed(ch, state = ctx.state) { return chapterDays(ch).every((c) => solvedIn(state, c.day)); }
-export function closedCount(state = ctx.state) { return CHAPTERS.filter((ch) => chapterClosed(ch, state)).length; }
 
-// Netteté de la pièce n°1 (l'inconnue) : floue au départ, se précise à chaque chapitre clos, nette le 8 mars
+// Netteté des photos : chaque affaire résolue les précise.
+// - pièce n°1 (l'inconnue) : sur toute l'enquête, tout à fait nette le 8 mars seulement
+// - les autres : sur leur chapitre, nettes quand il est bouclé
+const BLUR = 16;
+const chapterLeft = (ch, state) => chapterDays(ch).filter((c) => !solvedIn(state, c.day)).length;
 export function pieceBlur(slot, state = ctx.state, now = today()) {
-  if (slot !== 1 || now >= OPENING_DAY) return 0;
-  return Math.max(1.5, 16 - closedCount(state) * 1.6);
+  if (now >= OPENING_DAY) return 0;
+  if (slot === 1) return Math.max(1.5, BLUR * (1 - SCHEDULE.filter((c) => solvedIn(state, c.day)).length / SCHEDULE.length));
+  const ch = CHAPTERS.find((c) => c.piece?.slot === slot);
+  const left = ch ? chapterLeft(ch, state) : 0;
+  if (!left) return 0;
+  // Floue au maximum à sa sortie (affaire maîtresse), puis un cran par affaire restante
+  const days = chapterDays(ch), after = days.filter((c) => c.day > ch.pivot).length || days.length - 1;
+  return BLUR * Math.min(1, left / after);
 }
+const pieceFilter = (blur) => (blur ? `blur(${blur}px) sepia(.35)` : "none");
+function blurNote(slot, state) {
+  if (!pieceBlur(slot, state)) return null;
+  if (slot === 1) return "Elle se précise à chaque affaire résolue. Tout à fait nette le 8 mars.";
+  const n = chapterLeft(CHAPTERS.find((c) => c.piece?.slot === slot), state);
+  return `Encore ${n} affaire${n > 1 ? "s" : ""} de ce chapitre à résoudre pour une image nette.`;
+}
+// La partie telle qu'elle était avant ces affaires (pour animer la mise au point)
+const without = (state, days) => ({ ...state, progress: Object.fromEntries(Object.entries(state.progress || {}).filter(([d]) => !days.includes(d))) });
 
 // Les 3 questions du dossier
 export function mysteries(state = ctx.state, now = today()) {
@@ -158,7 +176,7 @@ function cardEl(it, state, now, onOpen) {
   return el;
 }
 
-function pivotEl(it, state, now) {
+function pivotEl(it, state, now, photoState = state) {
   const x = caseInfo(it.c, state, now);
   const slot = it.ch.piece?.slot ?? it.ch.n;
   const style = { left: it.x + "px", top: it.y + "px", width: it.w + "px", height: it.h + "px", "--r": it.rot + "deg" };
@@ -170,8 +188,7 @@ function pivotEl(it, state, now) {
       h("div", { class: "cb-folder" }, h("div", { class: "cb-label" }, "Pièce maîtresse"), h("div", { class: "cb-label-s" }, future ? `scellée jusqu'au ${frDate(it.c.day)}` : `Affaire n°${it.c.n} · ${frDateShort(it.c.day)}`)));
   }
   const img = h("img", { class: "cb-photo", alt: "", src: PLACEHOLDER, draggable: "false" });
-  const blur = pieceBlur(slot, state, now);
-  if (blur) img.style.filter = `blur(${blur}px) sepia(.35)`;
+  img.style.filter = pieceFilter(pieceBlur(slot, photoState, now));
   piecePhoto(slot).then((src) => { if (src) img.src = src; });
   const caption = it.ch.piece ? pieceCaption(it.ch.piece) : `Pièce n°${slot}`;
   const el = h("div", { class: "cb-pivot", style, "data-day": it.c.day },
@@ -191,15 +208,15 @@ async function detail(c, state, slot = null) {
   let photo = null;
   if (slot != null) {
     photo = h("img", { class: "cb-detail-photo", src: PLACEHOLDER, alt: "" });
-    const blur = pieceBlur(slot, state);
-    if (blur) photo.style.filter = `blur(${blur * 0.8}px) sepia(.3)`;
+    photo.style.filter = pieceFilter(pieceBlur(slot, state) * 1.4); // affichée plus grande qu'au tableau
     piecePhoto(slot).then((s) => s && (photo.src = s));
   }
   const go = await modal({
     title: caseTitle(c),
     text: `Affaire n°${c.n} · ${frDate(c.day, true)} · ${g.name}`,
     body: h("div", {},
-      photo,
+      photo ? h("div", { class: "cb-detail-frame" }, photo) : null,
+      slot != null && blurNote(slot, state) ? h("p", { class: "small muted", style: { margin: "6px 0 0" } }, blurNote(slot, state)) : null,
       slot != null && pieceReveal(ch?.piece) ? h("p", { class: "hand", style: { fontSize: "20px", margin: "6px 0" } }, pieceReveal(ch.piece)) : null,
       h("div", { class: "cb-detail-note" }, d.note || "Affaire classée."),
       h("div", { class: "small muted mt" }, x.won ? `Résolue${x.prog.attempts === 1 ? " au 1er essai" : ` en ${x.prog.attempts} essais`} · prime ${stars(x.prog.gain || 0)}${x.prog.late ? " · en retard" : ""}` : "")),
@@ -209,7 +226,7 @@ async function detail(c, state, slot = null) {
 }
 
 // ---------- Construction ----------
-export function buildBoard({ width, state = ctx.state, now = today(), hide = [], onNav } = {}) {
+export function buildBoard({ width, state = ctx.state, now = today(), hide = [], photoState = state, onNav } = {}) { // photoState : état d'avant l'animation, les photos se précisent pendant
   const W = Math.max(300, Math.round(width));
   // Couverture du dossier + les 3 questions
   const head = h("div", { class: "cb-head", style: {} },
@@ -253,7 +270,7 @@ export function buildBoard({ width, state = ctx.state, now = today(), hide = [],
 
   const els = new Map();
   for (const it of L.items) {
-    const el = it.kind === "pivot" ? pivotEl(it, state, now) : cardEl(it, state, now, onNav);
+    const el = it.kind === "pivot" ? pivotEl(it, state, now, photoState) : cardEl(it, state, now, onNav);
     if (hide.includes(it.c.day)) el.classList.add("cb-hidden");
     els.set(it.c.day, el);
     board.append(el);
@@ -306,7 +323,7 @@ export function openBoard({ animate = [], title = "Tableau de l'enquête", onClo
     shut.onclick = close;
     const width = Math.min(scroller.clientWidth, 560) - 24;
     const days = animate.filter((d) => byDay[d] && chapterOf(d)).sort();
-    const B = buildBoard({ width, hide: days, onNav: () => close() });
+    const B = buildBoard({ width, hide: days, photoState: without(ctx.state, days), onNav: () => close() });
     const wrap = h("div", { class: "cb-wrap" }, B.el);
     scroller.append(wrap);
     if (!days.length) {
@@ -320,7 +337,8 @@ export function openBoard({ animate = [], title = "Tableau de l'enquête", onClo
     let skipping = false;
     skip.onclick = () => { skipping = true; ov.classList.add("skipping"); };
     (async () => {
-      for (const day of days) await pinOne(B, day, scroller, () => skipping);
+      for (const [i, day] of days.entries()) await pinOne(B, day, scroller, () => skipping, without(ctx.state, days.slice(i + 1)));
+      for (const ch of CHAPTERS) focusPhoto(B, ch, ctx.state);
       markPinned(days);
       skip.remove();
       shut.style.visibility = "";
@@ -332,9 +350,19 @@ export function openBoard({ animate = [], title = "Tableau de l'enquête", onClo
   });
 }
 
-async function pinOne(B, day, scroller, skipping) {
+// Règle la netteté de la photo d'un chapitre sur le tableau ; vrai si elle a changé
+function focusPhoto(B, ch, state) {
+  const img = B.els.get(ch.pivot)?.querySelector(".cb-photo");
+  if (!img || !ch.piece) return false;
+  const f = pieceFilter(pieceBlur(ch.piece.slot, state)), was = img.style.filter;
+  img.style.filter = f;
+  return was !== img.style.filter;
+}
+
+async function pinOne(B, day, scroller, skipping, state) {
   const el = B.els.get(day);
   if (!el) return;
+  if (day === chapterOf(day)?.pivot) focusPhoto(B, chapterOf(day), state);
   const wait = (ms) => (skipping() ? Promise.resolve() : sleep(ms));
   const top = parseFloat(el.style.top), left = parseFloat(el.style.left);
   const target = Math.max(0, top - scroller.clientHeight * 0.38);
@@ -397,8 +425,23 @@ async function pinOne(B, day, scroller, skipping) {
     await sleep(Math.min(700, 280 + len * 0.6));
   }
   await wait(strs.length ? 600 : 300);
-  // Chapitre clos ?
+  // La photo du chapitre se précise
   const ch = chapterOf(day);
+  const photoEl = ch && ch.pivot !== day ? B.els.get(ch.pivot) : null;
+  if (photoEl && !photoEl.matches(".ghost, .cb-hidden") && ch.piece?.slot !== 1) {
+    if (skipping()) focusPhoto(B, ch, state);
+    else {
+      scroller.scrollTo({ top: Math.max(0, parseFloat(photoEl.style.top) - scroller.clientHeight * 0.25), behavior: "smooth" });
+      await sleep(650);
+      if (focusPhoto(B, ch, state)) {
+        sfx.click();
+        photoEl.animate([{ scale: "1" }, { scale: "1.12", offset: 0.35 }, { scale: "1.12", offset: 0.75 }, { scale: "1" }], { duration: 2000, easing: "ease-in-out" });
+        await sleep(2100);
+      }
+    }
+  }
+  if (ch?.piece?.slot !== 1) focusPhoto(B, CHAPTERS[0], state);
+  // Chapitre clos ?
   if (ch && chapterClosed(ch) && !skipping()) {
     const lab = B.el.querySelector(`.cb-chap[data-ch="${ch.n}"] .cb-chap-stamp`);
     if (lab) {

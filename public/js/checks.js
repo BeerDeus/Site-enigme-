@@ -91,6 +91,7 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
     !clean(lp?.text) ? "Non écrite : elle ne s'affichera pas" : hasBrackets(lp.text) ? "Contient encore des [emplacements]" : "", "#/admin/dossier");
   if (FINALE.piece) add(G2, media.pieces?.[0] ? "ok" : "warn", FINALE.piece.label, media.pieces?.[0] ? "" : "Facultative : photo d'elle enfant, révélée le 08/03", "#/admin/dossier");
   const caps = perso.dossier?.captions || {}, revs = perso.dossier?.reveals || {};
+  if (/plus de flou/i.test(revs[8] || "")) add(G2, "warn", "Texte de sortie de la pièce n°8", "Dit « plus de flou », alors que la photo arrive floue et se précise ensuite", "#/admin/dossier");
   const capBr = [...CHAPTERS, FINALE].filter((ch) => ch.piece && (hasBrackets(caps[ch.piece.slot]) || hasBrackets(revs[ch.piece.slot])));
   if (capBr.length) add(G2, "warn", "Légendes des pièces", `[crochets] dans : ${capBr.map((ch) => ch.piece.label).join(", ")}`, "#/admin/dossier");
 

@@ -50,7 +50,7 @@ export function renderDossierAdmin(root) {
   const now = today();
   const body = h("div", { class: "ad-body" });
   root.append(body);
-  body.append(h("p", { class: "ad-note" }, "Un pli s'ouvre avant l'affaire du jour. Une photo sort quand la pièce maîtresse du chapitre est résolue."));
+  body.append(h("p", { class: "ad-note" }, "Un pli s'ouvre avant l'affaire du jour. Une photo sort floue avec la pièce maîtresse du chapitre, puis se précise à chaque affaire résolue. La n°1 reste floue jusqu'au 8 mars."));
   for (const ch of CHAPTERS) body.append(fold("ch" + ch.n, `${ch.n}. ${ch.title}`, state(ch, now), () => [letterEditor(ch.letter), pieceEditor(ch.piece, ch)]));
   body.append(
     fold("finale", "8 mars · ouverture du coffre", state(FINALE, now), () => [letterEditor(FINALE.letter), pieceEditor(FINALE.piece, { pivot: FINALE.day }), lastPageEditor()]),
