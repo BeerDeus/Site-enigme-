@@ -367,12 +367,12 @@ export const CHAPTERS = [
       hand: true,
       ideas: [
         "un souvenir récent avec elle : un moment ordinaire de ces dernières semaines",
-        "si tu as offert la boîte de Noël, ajoute : « Elle t'attend dans l'enveloppe scellée du carton. Ne triche pas. »",
       ],
       text: [
         "Dernière semaine d'enquête.",
         "Tu as dû le remarquer : il manque une page au dossier 0803. La toute dernière du carnet. Il n'en reste que la souche : un bord de papier déchiré, et quelques mots.",
         "Ne cherche pas le coupable, c'est moi qui l'ai arrachée. Pas pour la cacher. Pour la garder au chaud jusqu'au bon moment.",
+        "Tu l'as sous les yeux depuis Noël : elle est dans l'enveloppe, sous le scellé n°7. Celui que tu n'as pas eu le droit d'ouvrir. Tiens bon encore un peu, et ne triche pas.",
         "Toutes les autres pages parlent du passé. Juste avant la déchirure, le carnet change de sujet. La suite ne parle plus de ce qui a été.",
         "Encore quelques affaires, et l'enquête sera bouclée. Puis viendront les scellés. Puis le 8 mars.",
         "Courage, Agent. Je dis « Agent » par habitude. Et un peu parce que ça te va bien.",
@@ -648,7 +648,7 @@ export const DAYS = {
     note: "Récapitulatif avant clôture : toutes les pièces numérotées concordent. Sauf une. La dernière page du carnet a été arrachée.",
   },
   "2027-02-23": {
-    note: "Rien derrière la dernière serrure du bureau. La page manquante n'est pas dans les locaux. Quelqu'un la garde sur lui.",
+    note: "Rien derrière la dernière serrure du bureau. La page manquante n'a jamais quitté le carton : elle dort sous le scellé n°7, et personne n'a le droit d'y toucher.",
   },
   "2027-02-24": {
     note: "Reconstitution intégrale : de la première trace à aujourd'hui, tout s'enchaîne. La chronologie s'arrête net, au bord de la page arrachée.",
@@ -657,7 +657,7 @@ export const DAYS = {
     note: "La page arrachée a laissé une empreinte en creux sur la suivante. Passée à la mine de plomb, elle révèle un seul mot lisible : « toujours ».",
   },
   "2027-02-26": {
-    note: "Les archives ont été fouillées du sol au plafond : aucune trace de la page. Elle n'a pas quitté son gardien, et il refuse de dire quand il la rendra.",
+    note: "Les archives ont été fouillées du sol au plafond : aucune copie de la page. L'original reste sous le scellé n°7. Le cachet est intact, et sa gardienne tient bon.",
   },
   "2027-02-27": {
     note: "Le dernier mot de passe du dossier était une date. Pas celle du premier jour : celle du prochain. Pour la première fois, le dossier regarde devant lui.",
@@ -698,7 +698,6 @@ export const FINALE = {
     ideas: [
       "son prénom après « Joyeux anniversaire »",
       "ce que tu as prévu : le cadeau, ce que la cagnotte va permettre de faire… ou garde la surprise",
-      "si tu as offert la boîte de Noël, ajoute : « Tu peux ouvrir l'enveloppe, maintenant. »",
       "ce que tu veux vivre avec elle : un projet, une promesse",
       "ton message d'anniversaire, en 3 à 5 phrases",
     ],
@@ -708,7 +707,7 @@ export const FINALE = {
       "Il restait une question : pourquoi attendre le 8 mars ? Pourquoi un carton qu'on ne doit pas ouvrir avant ce jour-là ?",
       "Parce que le 8 mars, c'est le jour où tout a commencé. Pas notre histoire : la tienne. Le jour où tu es arrivée au monde, sans savoir qu'un jour quelqu'un passerait des années à recueillir tes traces. Toutes les pages du dossier découlent de celle-là. Sans le 8 mars, pas de photo floue, pas de carnet, pas de croix sur la carte. Pas de nous.",
       "Alors le dossier ne pouvait s'ouvrir qu'aujourd'hui.",
-      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. Et puis il y a la dernière page, celle que j'avais arrachée. Elle ne parle pas du passé. Elle parle de la suite.",
+      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. Et puis il y a la dernière page, celle que j'avais arrachée. Tu peux ouvrir l'enveloppe, maintenant : le scellé n°7 est levé. Elle ne parle pas du passé. Elle parle de la suite.",
       "Le dossier 0803 est officiellement clos. Enfin, non. Je mens, et c'est mon dernier mensonge : je n'arrêterai jamais d'y ajouter des pages.",
       "Affaire classée… jusqu'à demain matin.",
     ].join("\n\n"),
