@@ -4,11 +4,11 @@
 
 ## Le principe
 
-Le 25 décembre, dans l'app, la bande n°1 raconte qu'on a retrouvé aux archives « un carton que personne ne se souvient d'avoir rangé. Ficelle, scellés de cire, et une étiquette tapée à la machine : Dossier 0803. Ne pas ouvrir avant le 8 mars ». Le même matin, **elle trouve ce carton sous le sapin**. La fiction sort de l'écran : elle tient le dossier entre ses mains, avec la photo floue (la pièce n°1, la même que dans l'app), son badge d'agent, et une enveloppe scellée qu'elle n'a pas le droit d'ouvrir avant le 8 mars.
+Le 25 décembre, dans l'app, le pli n°1 raconte qu'on a retrouvé aux archives « un carton que personne ne se souvient d'avoir rangé. Ficelle, scellés de cire, et une étiquette tapée à la machine : Dossier 0803. Ne pas ouvrir avant le 8 mars ». Le même matin, **elle trouve ce carton sous le sapin**. La fiction sort de l'écran : elle tient le dossier entre ses mains, avec la photo floue (la pièce n°1, la même que dans l'app), son badge d'agent, et une enveloppe scellée qu'elle n'a pas le droit d'ouvrir avant le 8 mars.
 
-Paradoxe assumé : le carton dit « Ne pas ouvrir avant le 8 mars », mais un **ordre de mission** coincé sous la ficelle lui accorde une **dérogation** : elle peut ouvrir le carton et examiner les pièces… sauf l'enveloppe scellée. C'est exactement ce que dit la bande n°1 (« le règlement ne dit rien des pièces qui en dépassent »).
+Paradoxe assumé : le carton dit « Ne pas ouvrir avant le 8 mars », mais un **ordre de mission** coincé sous la ficelle lui accorde une **dérogation** : elle peut ouvrir le carton et examiner les pièces… sauf l'enveloppe scellée. C'est exactement ce que dit le pli n°1 (« le règlement ne dit rien des pièces qui en dépassent »).
 
-L'enveloppe scellée contient **dès le 25 décembre la vraie « dernière page »** : celle que tu auras écrite puis arrachée de ton carnet (pièce n°9). Elle la garde trois mois sans le savoir. Le 8 mars, la bande n°11 lui dit : « Tu peux ouvrir l'enveloppe, maintenant. »
+L'enveloppe scellée contient **dès le 25 décembre la vraie « dernière page »** : celle que tu auras écrite puis arrachée de ton carnet (pièce n°9). Elle la garde trois mois sans le savoir. Le 8 mars, le pli n°11 lui parle de cette page : c'est le moment d'ouvrir l'enveloppe.
 
 > Nous sommes à quelques jours de Noël : commande **tout de suite** ce qui se livre (tampon personnalisé, cire à cacheter). Le reste se trouve en magasin.
 
@@ -257,7 +257,7 @@ Toute ouverture anticipée sera consignée au dossier.
 - **QR code.** Crée un QR code qui pointe vers l'adresse du site : [adresse du site]. N'importe quel générateur gratuit fait l'affaire (sur ordinateur, le navigateur Chrome propose aussi « Créer un code QR pour cette page »). Teste-le avec l'appareil photo de ton iPhone **avant** d'imprimer le badge.
 - **« Présentez votre badge ».** Le QR code est imprimé sur le badge (et peut être reproduit en bas de l'ordre de mission). En le scannant, elle arrive au « bureau des affaires ». Une fois connectée, rappelle-lui d'ajouter l'app à son écran d'accueil (Safari → bouton Partager → « Sur l'écran d'accueil »).
 - **Si elle a déjà l'app** (prologue avant le 25), le badge reste un accessoire : le QR code devient un raccourci, et le carton fait le lien entre le compte à rebours qu'elle a vu et l'enquête qui commence.
-- **Cohérence avec l'app.** Le tirage flou est la même photo que la pièce n°1 du tableau de liège ; la légende au dos est la même ; le carton (ficelle, cire, étiquette tapée à la machine) correspond à la description de la bande n°1. Le 25 au matin, elle ouvre le carton, puis l'app : affaire n°1, bande n°1, pièce n°1. Tout se répond.
+- **Cohérence avec l'app.** Le tirage flou est la même photo que la pièce n°1 du tableau de liège ; la légende au dos est la même ; le carton (ficelle, cire, étiquette tapée à la machine) correspond à la description du pli n°1. Le 25 au matin, elle ouvre le carton, puis l'app : affaire n°1, pli n°1, pièce n°1. Tout se répond.
 
 ---
 
@@ -283,7 +283,7 @@ Toute ouverture anticipée sera consignée au dossier.
 - [ ] Coller l'étiquette « DOSSIER 0803 » et donner quelques coups de tampon.
 
 **Le 25 au matin**
-- [ ] Le carton sous le sapin. Laisse-la découvrir l'ordre de mission, ouvrir, cocher l'inventaire, scanner son badge. La bande n°1 et l'affaire n°1 l'attendent dans l'app.
+- [ ] Le carton sous le sapin. Laisse-la découvrir l'ordre de mission, ouvrir, cocher l'inventaire, scanner son badge. Le pli n°1 et l'affaire n°1 l'attendent dans l'app.
 
 **Le 8 mars**
-- [ ] Ouverture du coffre dans l'app, bande n°11 : « Tu peux ouvrir l'enveloppe, maintenant. »
+- [ ] Ouverture du coffre dans l'app, pli n°11, puis l'enveloppe scellée.

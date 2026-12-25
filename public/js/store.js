@@ -1,4 +1,4 @@
-import { db, fs, auth } from "./firebase.js";
+import { db, fs } from "./firebase.js";
 import { potOf } from "./config.js";
 import { SCHEDULE } from "./schedule.js";
 
@@ -7,16 +7,8 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, addDo
 // Détection du rôle : on tente de lire un doc protégé par les règles
 export async function detectRole() {
   try { await getDoc(doc(db, "meta", "admin")); return "admin"; } catch {}
-  try { await getDoc(doc(db, "meta", "modo")); return "modo"; } catch {}
   try { await getDoc(doc(db, "meta", "player")); return "player"; } catch {}
   return null;
-}
-
-// Compte inconnu : devient « modo » s'il donne le bon mot de passe (vérifié par les règles Firestore)
-export async function joinModo(code) {
-  const u = auth.currentUser;
-  if (!u) throw new Error("non connecté");
-  await setDoc(doc(db, "modos", u.uid), { code: String(code || "").trim(), email: u.email || "", at: Date.now() });
 }
 
 // Collection de progression utilisée par le jeu : "progress" (joueuse) ou "testprogress" (parcours test admin)
@@ -45,8 +37,8 @@ function snapshotState(s) {
   return { progress: s.progress, adjustments: s.adjustments, ...potOf(s.progress, s.adjustments, SCHEDULE.map((c) => c.day)) };
 }
 
-// Profil d'agent (grade, médailles, bandes écoutées, tutoriels vus…) : un doc par parcours
-const AGENT = { progress: "player", testprogress: "test", modoprogress: "modo" };
+// Profil d'agent (grade, médailles, plis lus, tutoriels vus…) : un doc par parcours
+const AGENT = { progress: "player", testprogress: "test" };
 export const agentId = (coll = COLL) => AGENT[coll] || "player";
 export function watchAgent(cb, coll = COLL) {
   return onSnapshot(doc(db, "agent", agentId(coll)), (s) => cb(s.exists() ? s.data() : {}), (e) => { console.error(e); cb({}); });
@@ -71,7 +63,7 @@ export async function voidAttempt(day, prev) {
   });
 }
 
-// Fichiers lourds (audio, photos des pièces) découpés en morceaux < 1 Mo, chargés à la demande
+// Fichiers lourds (photos des pièces) découpés en morceaux < 1 Mo, chargés à la demande
 const CHUNK = 900000;
 const blobCache = new Map();
 export async function loadBlob(key) {
@@ -129,7 +121,7 @@ export async function loadContent() {
   }));
   let tuning = {};
   try { const t = await getDoc(doc(db, "content", "tuning")); if (t.exists()) tuning = t.data().days || {}; } catch {}
-  // Index des médias du dossier 0803 : { audios: { bande1: { transcript, dur, at } }, pieces: { 1: { at } } }
+  // Index des médias du dossier 0803 : { pieces: { 1: { at } } }
   let media = {};
   try { const t = await getDoc(doc(db, "content", "media")); if (t.exists()) media = t.data(); } catch {}
   return { data, photos, tuning, media };
@@ -137,26 +129,19 @@ export async function loadContent() {
 
 // ---------- Admin ----------
 export const admin = {
-  getModoCode: async () => (await getDoc(doc(db, "meta", "access"))).data()?.modoCode || "",
-  setModoCode: (code) => setDoc(doc(db, "meta", "access"), { modoCode: code }, { merge: true }),
-  listModos: async () => (await getDocs(collection(db, "modos"))).docs.map((d) => ({ uid: d.id, email: d.data().email, at: d.data().at })),
-  removeModo: (uid) => deleteDoc(doc(db, "modos", uid)),
   reset: (day) => deleteDoc(doc(db, "progress", day)),
   set: (day, data) => setDoc(doc(db, "progress", day), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
   addAdjustment: (amount, label) => addDoc(collection(db, "adjustments"), { amount, label, createdAt: serverTimestamp() }),
   removeAdjustment: (id) => deleteDoc(doc(db, "adjustments", id)),
   resetTest: (day) => deleteDoc(doc(db, "testprogress", day)),
-  async resetModo() { const all = await getDocs(collection(db, "modoprogress")); await Promise.all([...all.docs.map((d) => deleteDoc(d.ref)), deleteDoc(doc(db, "agent", "modo"))]); },
   async resetAllTest() { const all = await getDocs(collection(db, "testprogress")); await Promise.all([...all.docs.map((d) => deleteDoc(d.ref)), deleteDoc(doc(db, "agent", "test"))]); },
   saveTuning: (days) => setDoc(doc(db, "content", "tuning"), { days, updatedAt: serverTimestamp() }),
   saveContent: (data) => setDoc(doc(db, "content", "perso"), { ...data, updatedAt: serverTimestamp() }),
-  // Médias du dossier 0803 (kind : "audio" | "piece")
-  async saveMedia(kind, id, dataUrl, info = {}) {
-    await saveBlob(`${kind}_${id}`, dataUrl);
-    const field = kind === "audio" ? "audios" : "pieces";
-    await setDoc(doc(db, "content", "media"), { [field]: { [id]: dataUrl ? { ...info, at: Date.now() } : deleteField() } }, { merge: true });
+  // Photos des pièces du dossier 0803
+  async savePiece(id, dataUrl, info = {}) {
+    await saveBlob(`piece_${id}`, dataUrl);
+    await setDoc(doc(db, "content", "media"), { pieces: { [id]: dataUrl ? { ...info, at: Date.now() } : deleteField() } }, { merge: true });
   },
-  saveMediaInfo: (kind, id, info) => setDoc(doc(db, "content", "media"), { [kind === "audio" ? "audios" : "pieces"]: { [id]: info } }, { merge: true }),
   addBoost: (b) => addDoc(collection(db, "boosts"), { ...b, read: false, createdAt: serverTimestamp() }),
   removeBoost: (id) => deleteDoc(doc(db, "boosts", id)),
   watchBoostsAll: (cb) => onSnapshot(collection(db, "boosts"), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.seconds ?? 9e9) - (b.createdAt?.seconds ?? 9e9))), (e) => { console.error(e); cb([]); }),

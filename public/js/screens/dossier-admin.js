@@ -1,12 +1,13 @@
-// Admin · Dossier 0803 : pièces (photos), bandes (audio + sous-titres), notes hebdo, dernière page, coups de pouce
+// Admin · Dossier 0803 : plis du Commissaire, pièces (photos), notes hebdo, dernière page + télégrammes
 import { h, frDate, frDateShort, today } from "../util.js";
 import { icon } from "../icons.js";
-import { toast, confirmBox, modal } from "../fx.js";
+import { toast, confirmBox } from "../fx.js";
 import { ctx, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
 import { CHAPTERS, FINALE, WEEKLY } from "../content/story.js";
 import { topbar } from "./common.js";
-import { tapeDeck, clearAudioCache } from "../tape.js";
+import { letterText, letterTitle, openLetter } from "../letters.js";
+import { fold } from "./admin-ui.js";
 import { clearPieceCache, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
 import { caseTitle } from "../games/index.js";
 
@@ -19,7 +20,7 @@ async function saveDossier(patch) {
 }
 
 // Photo en portrait 3:4, JPEG compressé.
-// whole = true : image entière, sans recadrage (captures d'écran), bandes remplies avec la couleur des bords
+// whole = true : image entière, sans recadrage (captures d'écran), bords remplis avec la couleur des bords
 async function portraitJpeg(file, w = 900, q = 0.8, whole = false) {
   const url = URL.createObjectURL(file);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -43,32 +44,54 @@ async function portraitJpeg(file, w = 900, q = 0.8, whole = false) {
   URL.revokeObjectURL(url);
   return cv.toDataURL("image/jpeg", q);
 }
-const fileToDataUrl = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
-const audioDuration = (src) => new Promise((res) => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => res(isFinite(a.duration) ? Math.round(a.duration) : 0); a.onerror = () => res(0); a.src = src; });
 
-let unsubs = [];
 export function renderDossierAdmin(root) {
-  unsubs = [];
   root.append(topbar({ back: "#/admin", title: "Dossier 0803" }));
-  root.append(h("div", { class: "paper" },
-    h("h2", { class: "h-stamp", style: { fontSize: "26px" } }, "Fil rouge · Dossier 0803"),
-    h("p", { class: "small" }, "Pour chaque chapitre : une pièce (photo) qui sort du dossier quand elle résout la pièce maîtresse, et une bande audio qu'elle doit écouter avant d'ouvrir l'affaire du jour indiqué. Les scripts à lire sont dans docs/AUDIOS.md (et pré-remplis ici comme sous-titres : corrige-les pour qu'ils collent à ce que tu as vraiment dit)."),
-    h("p", { class: "small muted" }, "Sans bande enregistrée, rien ne bloque : l'affaire s'ouvre normalement. Sans photo, une silhouette sépia s'affiche.")));
-  for (const ch of CHAPTERS) root.append(chapterBlock(ch));
-  root.append(finaleBlock());
-  root.append(weeklyBlock());
-  root.append(boostBlock());
-  return () => unsubs.forEach((u) => u());
+  const now = today();
+  const body = h("div", { class: "ad-body" });
+  root.append(body);
+  body.append(h("p", { class: "ad-note" }, "Un pli s'ouvre avant l'affaire du jour. Une photo sort quand la pièce maîtresse du chapitre est résolue."));
+  for (const ch of CHAPTERS) body.append(fold("ch" + ch.n, `${ch.n}. ${ch.title}`, state(ch, now), () => [letterEditor(ch.letter), pieceEditor(ch.piece, ch)]));
+  body.append(
+    fold("finale", "8 mars · ouverture du coffre", state(FINALE, now), () => [letterEditor(FINALE.letter), pieceEditor(FINALE.piece, { pivot: FINALE.day }), lastPageEditor()]),
+    fold("hebdo", "Rapports hebdomadaires", "notes", weeklyBlock));
 }
 
-function chapterBlock(ch) {
-  const box = h("div", { class: "paper mt dos-ch" },
-    h("div", { class: "row", style: { justifyContent: "space-between", alignItems: "baseline" } },
-      h("h3", { class: "h-type", style: { margin: 0 } }, `Chapitre ${ch.n} · ${ch.title}`),
-      h("span", { class: "small muted" }, `${frDateShort(ch.from)} → ${frDateShort(ch.to)}`)));
-  box.append(pieceEditor(ch.piece, ch));
-  if (ch.audio) box.append(audioEditor(ch.audio));
-  return box;
+function state(ch, now) {
+  if (!ctx.media?.pieces?.[ch.piece.slot]) return { tone: "ko", text: "photo manquante" };
+  return ch.letter.day <= now ? { tone: "ok", text: "livré" } : frDateShort(ch.letter.day);
+}
+
+// Lettre : texte modifiable, aperçu tel qu'elle le verra
+function letterEditor(l) {
+  const ta = h("textarea", { class: "field", rows: 12, "aria-label": letterTitle(l), style: { fontSize: "16px", lineHeight: 1.45, resize: "vertical" } });
+  ta.value = letterText(l);
+  const info = h("span", { class: "small muted" });
+  const reset = h("button", { class: "link-btn" }, "Texte d'origine");
+  const see = h("button", { class: "btn small ink" }, icon("oeil"), "Aperçu");
+  const upd = () => {
+    const custom = ta.value.trim() && ta.value.trim() !== l.text;
+    reset.hidden = !custom;
+    info.textContent = /\[[^\]]*\]/.test(ta.value) ? "Les [crochets] s'afficheront en noir, caviardés." : "";
+  };
+  const save = async () => {
+    const v = ta.value.trim(), all = { ...(D().dossier?.letters || {}) };
+    if (!v || v === l.text) delete all[l.id]; else all[l.id] = v;
+    if (!v) ta.value = l.text;
+    upd();
+    try { await saveDossier({ letters: all }); toast(`Pli n°${l.n} enregistré`); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
+  };
+  ta.addEventListener("input", upd);
+  ta.addEventListener("change", save);
+  reset.onclick = () => { ta.value = l.text; save(); };
+  see.onclick = () => openLetter(l, { preview: true, text: ta.value.trim() || l.text });
+  upd();
+  return h("div", { class: "dos-sec" },
+    h("div", { class: "dos-k" }, `${letterTitle(l)} · ${frDate(l.day)}`),
+    l.ideas.length ? h("details", { class: "small dos-hint" }, h("summary", {}, "À personnaliser si tu veux"), h("ul", {}, l.ideas.map((x) => h("li", {}, x)))) : null,
+    ta, info,
+    h("div", { class: "row mt", style: { alignItems: "center" } }, see, reset),
+    h("p", { class: "small muted" }, "Enregistré dès que tu quittes le champ. Ligne vide = nouveau paragraphe, ~~mot~~ = mot barré."));
 }
 
 function pieceEditor(piece, ch) {
@@ -86,14 +109,14 @@ function pieceEditor(piece, ch) {
     try {
       pick.disabled = true; pick.textContent = "Envoi…";
       const data = await portraitJpeg(f, 900, 0.8, whole.checked);
-      await admin.saveMedia("piece", slot, data, { w: 900 });
+      await admin.savePiece(slot, data, { w: 900 });
       ctx.media.pieces ||= {}; ctx.media.pieces[slot] = { at: Date.now() };
       clearPieceCache(slot);
       toast("Pièce enregistrée");
       ctx.rerender?.();
     } catch (e) { console.error(e); toast("Erreur : " + (e.message || e.code)); pick.disabled = false; }
   };
-  if (del) del.onclick = async () => { if (!(await confirmBox("La photo de cette pièce sera supprimée.", { title: "Supprimer ?", ok: "Supprimer", danger: true }))) return; await admin.saveMedia("piece", slot, null); delete ctx.media.pieces[slot]; clearPieceCache(slot); ctx.rerender?.(); };
+  if (del) del.onclick = async () => { if (!(await confirmBox("La photo de cette pièce sera supprimée.", { title: "Supprimer ?", ok: "Supprimer", danger: true }))) return; await admin.savePiece(slot, null); delete ctx.media.pieces[slot]; clearPieceCache(slot); ctx.rerender?.(); };
   // Textes : pré-remplis avec le texte actuel (perso ou d'origine), modifiables, aperçu en direct
   const preview = h("div", { class: "dos-prev" });
   const textEdit = (key, label, def, rows) => {
@@ -131,71 +154,14 @@ function pieceEditor(piece, ch) {
   renderPrev();
   return h("div", { class: "dos-sec" },
     h("div", { class: "dos-k" }, `${piece.label || "Pièce n°" + slot}${ch ? ` · révélée le ${frDate(ch.pivot)}` : ""}`),
-    piece.admin ? h("p", { class: "small dos-hint" }, piece.admin) : null,
+    piece.admin && !has ? h("p", { class: "small dos-hint" }, piece.admin) : null,
     h("div", { class: "row", style: { alignItems: "flex-start" } }, h("div", { class: "dos-photo-wrap" }, has ? prev : h("div", { class: "dos-empty" }, "pas de photo")),
       h("div", { style: { flex: 1, display: "grid", gap: "6px" } }, pick, del, inp,
         h("label", { class: "small", style: { display: "flex", gap: "6px", alignItems: "flex-start" } }, whole, h("span", {}, "Image entière, sans recadrage (capture d'écran, document) — à cocher avant de choisir la photo")))),
     rev.el, cap.el, preview);
 }
 
-function audioEditor(a) {
-  const info = ctx.media?.audios?.[a.id];
-  const box = h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, `${a.title} · diffusée le ${frDate(a.day || FINALE.day)}`));
-  if (a.admin) box.append(h("p", { class: "small dos-hint" }, a.admin));
-  const status = h("div", { class: "small" }, info ? `✔ Enregistrée (${info.dur ? Math.floor(info.dur / 60) + " min " + (info.dur % 60) + " s" : "durée ?"})` : "✘ Pas encore enregistrée");
-  box.append(status);
-  // Sous-titres
-  const tr = h("textarea", { class: "field", rows: 6, style: { fontSize: "15px", marginTop: "6px" } });
-  tr.value = info?.transcript ?? (Array.isArray(a.script) ? a.script.join("\n\n") : a.script || "");
-  const saveTr = h("button", { class: "btn small dark" }, "Enregistrer les sous-titres");
-  saveTr.onclick = async () => { if (!info) return toast("Enregistre d'abord la bande"); await admin.saveMediaInfo("audio", a.id, { transcript: tr.value.trim() }); info.transcript = tr.value.trim(); toast("Sous-titres enregistrés"); };
-  // Import / enregistrement
-  const inp = h("input", { type: "file", accept: "audio/*,.m4a,.mp3,.aac,.wav", hidden: true });
-  const imp = h("button", { class: "btn small ink" }, icon("enveloppe"), "Importer un fichier");
-  const rec = h("button", { class: "btn small" }, "● Enregistrer ici");
-  const preview = h("div");
-  imp.onclick = () => inp.click();
-  const store = async (dataUrl) => {
-    if (dataUrl.length > 12_000_000) return toast("Fichier trop lourd (> 9 Mo) : exporte en m4a/mp3 compressé");
-    status.textContent = "Envoi…";
-    const dur = await audioDuration(dataUrl);
-    await admin.saveMedia("audio", a.id, dataUrl, { dur, transcript: tr.value.trim() });
-    ctx.media.audios ||= {}; ctx.media.audios[a.id] = { dur, transcript: tr.value.trim(), at: Date.now() };
-    clearAudioCache(a.id);
-    status.textContent = `✔ Enregistrée (${Math.floor(dur / 60)} min ${dur % 60} s)`;
-    preview.replaceChildren(tapeDeck({ id: a.id, title: a.title, heard: true }));
-    toast("Bande enregistrée");
-  };
-  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { await store(await fileToDataUrl(f)); } catch (e) { console.error(e); toast("Erreur : " + (e.message || e.code)); } };
-  let mr = null, chunks = [];
-  rec.onclick = async () => {
-    if (mr) { mr.stop(); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
-      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || "";
-      mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : {});
-      chunks = [];
-      mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      mr.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        rec.textContent = "● Enregistrer ici"; rec.classList.remove("ink");
-        const blob = new Blob(chunks, { type: mr.mimeType || "audio/mp4" }); mr = null;
-        const url = URL.createObjectURL(blob);
-        const ok = await modal({ title: "Garder cet enregistrement ?", body: h("audio", { controls: true, src: url, style: { width: "100%" } }), actions: [{ label: "Recommencer", value: false, kind: "ghost" }, { label: "Garder", value: true, kind: "ink" }] });
-        if (ok) await store(await fileToDataUrl(blob));
-      };
-      mr.start(1000);
-      rec.textContent = "■ Arrêter"; rec.classList.add("ink");
-    } catch (e) { console.error(e); toast("Micro indisponible : " + e.message); mr = null; }
-  };
-  box.append(h("div", { class: "row mt" }, imp, rec, inp), preview,
-    h("div", { class: "small muted mt" }, "Sous-titres affichés pendant l'écoute (une phrase à la fois, calées au prorata de la durée) :"), tr, h("div", { class: "row mt" }, saveTr));
-  if (info) box.append(h("button", { class: "link-btn", style: { color: "var(--red)" }, onclick: async () => { if (!(await confirmBox("La bande sera supprimée.", { title: "Supprimer ?", ok: "Supprimer", danger: true }))) return; await admin.saveMedia("audio", a.id, null); delete ctx.media.audios[a.id]; clearAudioCache(a.id); ctx.rerender?.(); } }, "Supprimer la bande"));
-  if (info) preview.append(tapeDeck({ id: a.id, title: a.title, heard: true }));
-  return box;
-}
-
-function finaleBlock() {
+function lastPageEditor() {
   const lp = D().dossier?.lastPage || {};
   const t = h("input", { class: "field", placeholder: FINALE.lastPage?.title || "Titre", style: { fontSize: "16px" } });
   t.value = lp.title || "";
@@ -203,18 +169,13 @@ function finaleBlock() {
   x.value = lp.text || "";
   const save = h("button", { class: "btn small ink mt" }, "Enregistrer la dernière page");
   save.onclick = () => saveDossier({ lastPage: { title: t.value.trim(), text: x.value.trim() } }).then(() => toast("Dernière page enregistrée"));
-  return h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "8 mars · ouverture du coffre"),
-    FINALE.piece ? pieceEditor(FINALE.piece, { pivot: FINALE.day }) : null,
-    audioEditor(FINALE.audio),
-    h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, "Dernière page du dossier (lue après l'ouverture du coffre)"),
-      h("p", { class: "small dos-hint" }, "Vide = texte par défaut du dossier (avec des [emplacements] à éviter !). Remplace les crochets par ton vrai texte."), t, x, save));
+  return h("div", { class: "dos-sec" }, h("div", { class: "dos-k" }, "Dernière page du dossier (lue après l'ouverture du coffre)"),
+    h("p", { class: "small dos-hint" }, "Doit rester identique à la page écrite à la main."), t, x, save);
 }
 
 function weeklyBlock() {
   const notes = { ...(D().dossier?.weekly || {}) };
-  const box = h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Rapports hebdomadaires · note du Commissaire"),
-    h("p", { class: "small muted" }, "Une note manuscrite par rapport (disponible le dimanche à 18 h). Vide = note par défaut."));
+  const box = h("div", {}, h("p", { class: "small muted" }, "Une note manuscrite par rapport (disponible le dimanche à 18 h). Vide = note par défaut."));
   for (const [day, def] of Object.entries(WEEKLY)) {
     const ta = h("textarea", { class: "field", rows: 2, placeholder: def, style: { fontSize: "15px" } });
     ta.value = notes[day] || "";
@@ -226,20 +187,21 @@ function weeklyBlock() {
 
 // ---------- Coups de pouce (télégrammes) ----------
 const TYPES = [["message", "Message seul"], ["essai", "+1 essai sur une affaire"], ["indice", "Indice sur une affaire"], ["retard", "Lever le malus de retard"]];
-function boostBlock() {
-  const box = h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Coup de pouce · télégramme du QG"),
-    h("p", { class: "small muted" }, "Elle le reçoit sur l'accueil (télégramme). « +1 essai » lui rend un essai sur l'affaire (si non résolue). « Indice » s'affiche dans le briefing de l'affaire. « Retard » : prime pleine malgré le retard."));
+let draft = { type: "message", day: null, text: "", to: "player" }; // gardé si l'écran se redessine en direct
+export function boostPanel() {
+  const box = h("div");
   const type = h("select", { class: "field" }, TYPES.map(([v, l]) => h("option", { value: v }, l)));
   const now = today();
   const day = h("select", { class: "field" }, SCHEDULE.filter((c) => c.day <= now || ctx.role === "admin").map((c) => h("option", { value: c.day }, `N°${c.n} · ${frDateShort(c.day)} · ${caseTitle(c)}`)));
   const cur = SCHEDULE.filter((c) => c.day <= now).pop();
-  if (cur) day.value = cur.day;
+  day.value = draft.day || cur?.day || SCHEDULE[0].day;
   const text = h("textarea", { class: "field", rows: 3, placeholder: "Texte du télégramme (ou de l'indice)", style: { fontSize: "15px" } });
   const to = h("select", { class: "field" }, h("option", { value: "player" }, "Elle (vraie partie)"), h("option", { value: "test" }, "Moi (parcours test)"));
   const send = h("button", { class: "btn small ink" }, icon("enveloppe"), "Envoyer le télégramme");
   const dayRow = h("div", {}, h("div", { class: "small muted" }, "Affaire concernée"), day);
-  const upd = () => (dayRow.hidden = type.value === "message");
-  type.onchange = upd; upd();
+  type.value = draft.type; text.value = draft.text; to.value = draft.to;
+  const upd = () => { dayRow.hidden = type.value === "message"; draft = { type: type.value, day: day.value, text: text.value, to: to.value }; };
+  [type, day, text, to].forEach((el) => el.addEventListener("input", upd)); upd();
   send.onclick = async () => {
     const t = type.value, d = t === "message" ? null : day.value;
     if ((t === "message" || t === "indice") && !text.value.trim()) return toast("Écris le texte");
@@ -253,7 +215,7 @@ function boostBlock() {
         else return toast("+1 essai : seulement pour sa partie");
       }
       await admin.addBoost({ type: t, day: d, text: text.value.trim(), to: to.value });
-      text.value = ""; toast("Télégramme envoyé");
+      text.value = ""; upd(); toast("Télégramme envoyé");
     } catch (e) { console.error(e); toast("Erreur : " + (e.code || e.message)); }
   };
   const list = h("div", { class: "mt" });
@@ -268,6 +230,6 @@ function boostBlock() {
         h("span", { class: "tag " + (b.read ? "ok" : "todo") }, b.read ? "lu" : "non lu"), h("span", { class: "muted" }, b.to === "test" ? "test" : ""), del);
     }) : [h("div", { class: "small muted" }, "Aucun télégramme envoyé.")]));
   };
-  unsubs.push(admin.watchBoostsAll((bs) => render(bs)));
-  return box;
+  const stop = admin.watchBoostsAll((bs) => render(bs));
+  return { el: box, stop };
 }

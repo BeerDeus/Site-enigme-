@@ -52,10 +52,13 @@ export function medalReveal(id) {
   return stage("medal", box);
 }
 
+// Un pli ouvert entre-temps : on le laisse finir sa lecture
+const afterReading = async () => { while (document.querySelector(".pl-ov")) await sleep(400); };
+
 // Révèle tout ce qui est en attente : promotion puis nouvelles médailles
 export async function celebrate() {
   if (busy || !ctx.agent || !ctx.state || ctx.playing) return;
-  if (document.querySelector(".cb-overlay, .overlay, .modal-bg, .cer-ov, .ci")) return;
+  if (document.querySelector(".cb-overlay, .overlay, .modal-bg, .cer-ov, .ci, .pl-ov")) return;
   busy = true;
   try {
     syncMedals();
@@ -65,12 +68,14 @@ export async function celebrate() {
     else if (gi.level > seen) {
       saveAgent({ gradeSeen: gi.level });
       await sleep(300);
+      await afterReading();
       await promotion(gi.level);
     }
     const fresh = Object.entries(ctx.agent.medals || {}).filter(([, v]) => !v.seen && !v.shown).map(([k]) => k);
     for (const id of fresh) {
-      saveAgent({ medals: { [id]: { shown: true } } });
       await sleep(250);
+      await afterReading();
+      saveAgent({ medals: { [id]: { shown: true } } });
       await medalReveal(id);
     }
   } finally { busy = false; }

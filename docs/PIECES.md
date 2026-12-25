@@ -145,7 +145,7 @@ La pièce n°1 doit être **une photo d'elle**, idéalement **de dos ou de loin*
 - **Sort du dossier le :** dimanche 14 février 2027 (affaire pivot du chapitre)  
 - **Emplacement :** pièce n°7
 
-**Quoi fournir.** Une photo de vous deux, ta préférée : celle où l'on voit le mieux ce que tu ressens pour elle. C'est la pièce des aveux : elle sort le 14 février, le même jour que la bande n°7.
+**Quoi fournir.** Une photo de vous deux, ta préférée : celle où l'on voit le mieux ce que tu ressens pour elle. C'est la pièce des aveux : elle sort le 14 février, le même jour que le pli n°7.
 
 **Ce qu'elle lira dans l'app.**
 

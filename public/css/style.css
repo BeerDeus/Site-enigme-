@@ -774,7 +774,7 @@ body.in-case .siren, body.in-case .fg { display: none; }
 @keyframes newSlam { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } to { opacity: .88; transform: rotate(-8deg) scale(1); } }
 
 /* =========================================================
-   Admin : galerie d'animations / compte modo
+   Admin : galerie d'animations
    ========================================================= */
 .anim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
 .anim-btn { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; row-gap: 2px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid rgba(107,74,34,.35); background: linear-gradient(170deg, #f6eed9, #e9dcbc); box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.12); color: var(--ink); cursor: pointer; transition: transform .15s, box-shadow .15s; }
@@ -785,12 +785,6 @@ body.in-case .siren, body.in-case .fg { display: none; }
 .preview-ov { z-index: 60; }
 .preview-inner { width: 100%; max-width: 460px; display: grid; gap: 14px; justify-items: center; padding: 30px 0; }
 .preview-inner > .folder { width: 100%; }
-.modo-bar { margin: 0 0 14px; padding: 10px 12px; border-radius: 6px; background: rgba(0,0,0,.35); border: 1px dashed rgba(214,180,122,.45); color: var(--paper-2); display: grid; gap: 8px; }
-.modo-bar b { color: var(--gold-2); font-family: var(--f-stamp); letter-spacing: .08em; font-weight: 400; font-size: 16px; margin-right: 6px; }
-.modo-bar .muted { display: block; color: rgba(244,236,216,.6); }
-.modo-bar .row { flex-wrap: nowrap; }
-.modo-bar .field { flex: 1 1 auto; min-width: 0; width: 100%; }
-.modo-bar .btn { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; }
 
 /* Icônes animées hors écran : en pause (voir icons.js) */
 .ico.off * { animation-play-state: paused !important; }

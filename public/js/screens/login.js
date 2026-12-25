@@ -56,33 +56,12 @@ export function renderLogin(root) {
 export function renderDenied(root, user) {
   const out = h("button", { class: "btn dark block mt" }, icon("sortie"), "Changer de compte");
   out.onclick = () => backend.logout();
-  const code = h("input", { class: "field", type: "password", placeholder: "Mot de passe", autocomplete: "off", autocapitalize: "off", style: { textAlign: "center", letterSpacing: ".15em" } });
-  const err = h("p", { class: "small", style: { color: "var(--red)", minHeight: "1.2em", margin: "6px 0 0" } });
-  const go = h("button", { class: "btn block mt" }, icon("cle", "", true), "Valider");
-  const submit = async () => {
-    if (!code.value.trim()) { err.textContent = "Entre le mot de passe."; return; }
-    go.disabled = true; err.textContent = "";
-    try {
-      await backend.joinModo(code.value);
-      sfx.stamp();
-      toast("Accès accordé");
-      setTimeout(() => location.reload(), 600);
-    } catch (e) {
-      console.warn(e);
-      err.textContent = /permission/i.test(e.code || e.message) ? "Mot de passe incorrect." : "Impossible de vérifier (connexion ?).";
-      code.select(); go.disabled = false;
-      root.querySelector(".paper")?.animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 260 });
-    }
-  };
-  go.onclick = submit;
-  code.onkeydown = (e) => { if (e.key === "Enter") submit(); };
   root.append(h("div", { class: "login" },
     h("div", { class: "paper center", style: { maxWidth: "380px" } },
       h("div", { class: "stamp slam", style: { fontSize: "34px", margin: "10px 0 16px" } }, "Badge inconnu"),
-      h("p", { style: { fontFamily: "var(--f-type)" } }, "Ce compte n'est pas encore habilité pour cette opération."),
+      h("p", { style: { fontFamily: "var(--f-type)" } }, "Ce compte n'est pas habilité pour cette opération."),
       h("p", { class: "small muted" }, user.email),
-      h("p", { class: "small", style: { marginTop: "14px" } }, "Si on t'a confié un mot de passe, entre-le ici :"),
-      code, err, go),
+      h("p", { class: "small", style: { marginTop: "14px" } }, "Reviens avec le compte Google qui a reçu l'ordre de mission.")),
     out));
   sfx.stamp();
 }

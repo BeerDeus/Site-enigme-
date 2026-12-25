@@ -74,24 +74,17 @@ export function runChecks({ perso = {}, photos = [], media = {} } = {}) {
     okMots.length >= 10 ? `${okMots.length} mots` : okMots.length ? `${okMots.length} mot(s) : 10 ou plus conseillés pour varier` : "Aucun : seuls les mots génériques seront tirés", "#/admin/perso");
 
   // ---------- Dossier 0803 ----------
-  const G2 = "Dossier 0803 (photos & bandes)";
+  const G2 = "Dossier 0803 (photos & plis)";
   for (const ch of CHAPTERS) {
     if (ch.piece) {
       const has = !!media.pieces?.[ch.piece.slot];
       add(G2, has ? "ok" : "ko", `${ch.piece.label}`, has ? "" : `Photo manquante (révélée le ${fr(ch.pivot)})`, "#/admin/dossier");
     }
   }
-  const tapes = [...CHAPTERS.map((ch) => ch.audio).filter(Boolean), FINALE.audio].filter(Boolean);
-  for (const a of tapes) {
-    const info = media.audios?.[a.id];
-    if (!info) add(G2, "ko", a.title, `Bande non enregistrée (diffusée le ${fr(a.day || FINALE.day)})`, "#/admin/dossier");
-    else {
-      const notes = [];
-      if (!clean(info.transcript)) notes.push("pas de sous-titres");
-      else if (hasBrackets(info.transcript)) notes.push("sous-titres avec des [emplacements] à remplacer");
-      if (info.dur && info.dur < 15) notes.push(`très courte (${Math.round(info.dur)} s)`);
-      add(G2, notes.length ? "warn" : "ok", a.title, notes.join(" · "), "#/admin/dossier");
-    }
+  const mine = perso.dossier?.letters || {};
+  for (const l of [...CHAPTERS.map((ch) => ch.letter), FINALE.letter].filter(Boolean)) {
+    const br = hasBrackets(mine[l.id] || l.text);
+    add(G2, br ? "warn" : "ok", `Pli n°${l.n} — ${l.title}`, br ? "Contient des [emplacements] : ils s'afficheront caviardés" : clean(mine[l.id]) ? "Texte personnalisé" : "Texte d'origine", "#/admin/dossier");
   }
   const lp = perso.dossier?.lastPage;
   add(G2, clean(lp?.text) && !hasBrackets(lp.text) ? "ok" : "ko", "Dernière page (après l'ouverture du coffre)",

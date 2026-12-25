@@ -53,6 +53,15 @@ function render() {
 }
 ctx.rerender = () => { if (!ctx.playing) render(); };
 
+// Mise à jour en direct : en admin, on attend la fin d'une saisie pour ne pas effacer le champ en cours
+let waiting = 0;
+function liveRender() {
+  clearTimeout(waiting);
+  const el = document.activeElement;
+  if (ctx.role === "admin" && root.contains(el) && el.matches("input, textarea, select")) { waiting = setTimeout(liveRender, 1500); return; }
+  if (!ctx.playing) render();
+}
+
 window.addEventListener("hashchange", async () => {
   if (!ctx.playing) window.scrollTo(0, 0); // nouvel écran : toujours en haut de page
   if (ctx.playing) {
@@ -85,7 +94,7 @@ async function onAuth(user) {
   catch (e) { console.warn("contenu perso", e); }
   if (role === "player" && !DEMO) sessionStorage.removeItem("simDay");
   // Admin : le jeu tourne sur son parcours test ; sa partie à elle reste visible dans le tableau de bord
-  backend.setScope(role === "admin" ? "testprogress" : role === "modo" ? "modoprogress" : "progress");
+  backend.setScope(role === "admin" ? "testprogress" : "progress");
   const sigOf = (s) => JSON.stringify([s.pot, Object.entries(s.progress).map(([k, v]) => [k, v.attempts, v.success, v.open, v.gain]), s.adjustments.map((a) => a.id)]);
   let sigs = ["", ""];
   const watch = (i, coll) => backend.watchState((s) => {
@@ -94,7 +103,7 @@ async function onAuth(user) {
     const sig = sigOf(s);
     if (sig === sigs[i]) return;
     sigs[i] = sig;
-    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) liveRender();
   }, coll);
   const u0 = watch(0);
   const u1 = role === "admin" ? watch(1, "progress") : () => {};
@@ -112,7 +121,7 @@ async function onAuth(user) {
     const sig = JSON.stringify(b.map((x) => [x.id, x.read]));
     if (sig === bsig) return;
     bsig = sig;
-    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) render();
+    if (!ctx.playing && ctx.state && ctx.realState && ctx.agent) liveRender();
   });
   unsub = () => { u0(); u1(); u2(); u3(); };
 }
@@ -132,7 +141,7 @@ async function boot() {
       Object.assign(backend, {
         detectRole: store.detectRole, watchState: store.watchState, setScope: store.setScope,
         beginAttempt: store.beginAttempt, endAttempt: store.endAttempt, admin: store.admin, loadContent: store.loadContent,
-        login: store.login, logout: store.logout, joinModo: store.joinModo,
+        login: store.login, logout: store.logout,
         watchAgent: store.watchAgent, saveAgent: store.saveAgent, watchBoosts: store.watchBoosts, readBoost: store.readBoost,
         voidAttempt: store.voidAttempt, loadBlob: store.loadBlob,
       });

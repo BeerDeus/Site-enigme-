@@ -333,7 +333,7 @@ export function renderEditor(root) {
   const persistDraft = () => { localStorage.setItem(DRAFT, JSON.stringify(D)); progress(); };
 
   root.append(topbar({ back: "#/admin", title: "Dossier perso" }));
-  root.append(h("a", { class: "btn block ink", href: "#/admin/dossier", style: { marginBottom: "12px" } }, icon("empreinte", "", true), "Dossier 0803 · photos des pièces, bandes audio, coups de pouce"));
+  root.append(h("a", { class: "btn block ink", href: "#/admin/dossier", style: { marginBottom: "12px" } }, icon("empreinte", "", true), "Dossier 0803 · plis et photos des pièces"));
   root.append(importBox(D, () => { localStorage.setItem(DRAFT, JSON.stringify(D)); ctx.rerender?.(); }));
   const prog = h("div", { class: "g-msg", style: { color: "var(--kraft)" } });
   root.append(h("div", { class: "paper" },

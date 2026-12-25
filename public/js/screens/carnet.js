@@ -1,19 +1,19 @@
 // ======================================================
 //  Carnet de l'agent : menu ouvert depuis l'insigne (en haut à gauche)
-//  Tableau · Calendrier · Médailles · Bandes · Rapports · Réglages
+//  Tableau · Calendrier · Médailles · Courrier · Rapports · Réglages
 // ======================================================
 import { h, today, frDate, frDateShort, stars, addDays, diffDays } from "../util.js";
 import { icon } from "../icons.js";
 import { sfx, sound } from "../sfx.js";
 import { modal, confirmBox } from "../fx.js";
-import { ctx, SCHEDULE, byDay, caseInfo, stats } from "../logic.js";
+import { ctx, SCHEDULE, byDay, caseInfo } from "../logic.js";
 import { GAMES, caseTitle } from "../games/index.js";
 import { backend } from "../backend.js";
 import { gradeBadge, medalSVG, GRADES, MEDALS } from "../insignes.js";
-import { gradeInfo, streaks, weeks, recapRead, markRecapRead, pref, setPref, hasHeard, markHeard, AUDIO_IDS } from "../agent.js";
+import { gradeInfo, streaks, weeks, recapRead, markRecapRead, pref, setPref, letterRead } from "../agent.js";
 import { buildBoard, chapterOf, openBoard } from "../board.js";
 import { CHAPTERS, DAYS, FINALE, WEEKLY } from "../content/story.js";
-import { tapeDeck, hasAudio } from "../tape.js";
+import { LETTERS, letterTitle, openLetter, pendingLetters } from "../letters.js";
 import { OPENING_DAY, LEVEL_NAMES } from "../config.js";
 import { SENDER_NAME, PLAYER_NAME } from "../content/perso.js";
 import { installHint } from "./common.js";
@@ -23,7 +23,7 @@ const TABS = [
   ["tableau", "Tableau", "empreinte"],
   ["calendrier", "Calendrier", "calendrier"],
   ["medailles", "Médailles", "trophee"],
-  ["bandes", "Bandes", "son"],
+  ["courrier", "Courrier", "enveloppe"],
   ["rapports", "Rapports", "registre"],
   ["reglages", "Réglages", "engrenage"],
 ];
@@ -76,13 +76,14 @@ export function openCarnet(tab = "tableau") {
     nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     body.innerHTML = "";
     body.scrollTop = 0;
-    const fn = { tableau: tabBoard, calendrier: tabCalendar, medailles: tabMedals, bandes: tabTapes, rapports: tabReports, reglages: tabSettings }[t];
+    const fn = { tableau: tabBoard, calendrier: tabCalendar, medailles: tabMedals, courrier: tabMail, rapports: tabReports, reglages: tabSettings }[t];
     body.append(fn(close));
     body.firstChild?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
   };
   for (const [t, label, ic] of TABS) {
     const b = h("button", { "data-t": t, role: "tab" }, icon(ic), h("span", {}, label));
     if (t === "rapports" && weeks().some((w) => w.available && !recapRead(w.id))) b.append(h("i", { class: "badge-dot" }));
+    if (t === "courrier" && pendingLetters().length) b.append(h("i", { class: "badge-dot" }));
     if (t === "medailles" && Object.values(ctx.agent?.medals || {}).some((m) => !m.seen)) b.append(h("i", { class: "badge-dot" }));
     b.onclick = () => { sfx.click(); show(t); };
     nav.append(b);
@@ -204,33 +205,25 @@ function medalCard(m, got) {
   });
 }
 
-// ---------- Bandes ----------
-export function tapeList() {
-  const list = CHAPTERS.filter((ch) => ch.audio?.id).map((ch) => ({ ...ch.audio, ch })).concat(FINALE.audio?.id ? [{ ...FINALE.audio, day: FINALE.audio.day || FINALE.day }] : []);
-  return list;
-}
-function tabTapes(close) {
+// ---------- Courrier (plis du Commissaire) ----------
+function tabMail() {
   const now = today();
-  const out = h("div", { class: "tp-list" });
-  for (const a of tapeList()) {
-    const avail = a.day <= now;
-    const heard = hasHeard(a.id);
-    if (!avail) { out.append(h("div", { class: "tp-row sealed" }, icon("cadenas"), h("div", {}, h("b", {}, "Bande scellée"), h("div", { class: "small" }, `Disponible le ${frDate(a.day)}`)))); continue; }
-    if (!hasAudio(a.id)) { if (ctx.role === "admin") out.append(h("div", { class: "tp-row sealed" }, icon("croix"), h("div", {}, h("b", {}, a.title), h("div", { class: "small" }, "Pas encore enregistrée (admin)")))); continue; }
-    if (!heard && ctx.role !== "admin") {
-      const c = byDay[a.day];
-      const r = h("a", { class: "tp-row todo", href: c ? `#/affaire/${a.day}` : "#/" }, icon("son"), h("div", {}, h("b", {}, a.title), h("div", { class: "small" }, c ? `À écouter en ouvrant l'affaire du ${frDate(a.day)}` : `À écouter le ${frDate(a.day)}`)));
-      r.onclick = close;
-      out.append(r);
-      continue;
-    }
-    const row = h("div", { class: "tp-row" }, icon("son"), h("div", { style: { flex: 1 } }, h("b", {}, a.title), h("div", { class: "small" }, frDate(a.day, true))));
-    const play = h("button", { class: "btn small ink" }, "Écouter");
-    row.append(play);
-    play.onclick = () => { play.remove(); row.after(tapeDeck({ id: a.id, title: a.title, label: frDate(a.day), heard: true, onEnded: () => markHeard(a.id) })); };
-    out.append(row);
-  }
-  if (!out.childElementCount) out.append(h("p", { class: "small muted" }, "Aucune bande pour l'instant."));
+  const out = h("div", { class: "pl-list" });
+  const fill = () => {
+    out.replaceChildren();
+    const here = LETTERS.filter((l) => l.day <= now && (l.day !== FINALE.day || letterRead(l.id)));
+    here.slice().reverse().forEach((l) => {
+      const read = letterRead(l.id);
+      const b = h("button", { class: "pl-row" + (read ? "" : " new") }, icon("enveloppe"),
+        h("div", {}, h("b", {}, read ? letterTitle(l) : `Pli n°${l.n}`), h("div", { class: "small" }, read ? frDate(l.day, true) : "Cachet intact")),
+        read ? icon("suivant") : h("span", { class: "tag todo" }, "À OUVRIR"));
+      b.onclick = () => openLetter(l).then(() => { fill(); ctx.rerender?.(); });
+      out.append(b);
+    });
+    const next = LETTERS.find((l) => l.day > now);
+    if (next) out.append(h("p", { class: "small muted center" }, `Prochain pli attendu le ${frDate(next.day)}.`));
+  };
+  fill();
   return out;
 }
 

@@ -1,10 +1,9 @@
-import { h, today, realToday, frDate, addDays } from "../util.js";
+import { h } from "../util.js";
 import { icon } from "../icons.js";
-import { confirmBox, toast } from "../fx.js";
+import { confirmBox } from "../fx.js";
 import { sound } from "../sfx.js";
 import { backend } from "../backend.js";
 import { isAdmin, ctx } from "../logic.js";
-import { START_DAY, OPENING_DAY } from "../config.js";
 import { badgeButton, menuButton } from "./carnet.js";
 
 export function topbar({ back = null, title = null } = {}) {
@@ -40,22 +39,4 @@ export function installHint() {
       : h("div", { class: "small", style: { lineHeight: 1.7, marginTop: "6px" } }, "Dans le menu du navigateur : « Installer l'application » / « Ajouter à l'écran d'accueil »."));
   close.onclick = () => { localStorage.setItem("hideInstall", 1); box.remove(); };
   return box;
-}
-
-// Compte modo : choisir la date à laquelle l'app est rendue
-export function modoBar() {
-  const sim = sessionStorage.getItem("simDay");
-  const inp = h("input", { class: "field", type: "date", value: today(), min: addDays(START_DAY, -3), max: addDays(OPENING_DAY, 3) });
-  const go = h("button", { class: "btn small ink" }, "Voir");
-  const real = h("button", { class: "btn small dark" }, "Réel");
-  go.onclick = () => {
-    if (!inp.value) return;
-    if (inp.value === realToday()) sessionStorage.removeItem("simDay"); else sessionStorage.setItem("simDay", inp.value);
-    toast("Date affichée : " + frDate(inp.value));
-    ctx.rerender();
-  };
-  real.onclick = () => { sessionStorage.removeItem("simDay"); ctx.rerender(); };
-  return h("div", { class: "modo-bar" },
-    h("div", { class: "small" }, h("b", {}, "Modo"), sim ? `date simulée : ${frDate(sim)}` : "date réelle", h("span", { class: "muted small" }, "Ton parcours est séparé du sien.")),
-    h("div", { class: "row" }, inp, go, sim ? real : null));
 }

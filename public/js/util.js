@@ -28,7 +28,7 @@ const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi",
 
 export function frDate(day, withWeekday = false) {
   const d = new Date(day + "T12:00:00Z");
-  const s = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const n = d.getUTCDate(), s = `${n === 1 ? "1er" : n} ${MONTHS[d.getUTCMonth()]}`;
   return withWeekday ? `${WEEKDAYS[d.getUTCDay()]} ${s}` : s;
 }
 

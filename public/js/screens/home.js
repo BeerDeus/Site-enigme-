@@ -5,15 +5,15 @@ import { countUp, typewrite, confetti } from "../fx.js";
 import { sfx } from "../sfx.js";
 import { START_DAY, FINAL_DAY, OPENING_DAY, LEVEL_NAMES, BASE_POT, LATE_MULT, BONUS_ALL, meritOf } from "../config.js";
 import { GAMES, caseTitle } from "../games/index.js";
-import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin, isModo } from "../logic.js";
+import { ctx, caseInfo, todayCase, stats, SCHEDULE, isAdmin } from "../logic.js";
 import { WELCOME, PLAYER_NAME, FINAL_MESSAGE, SENDER_NAME } from "../content/perso.js";
-import { topbar, installHint, modoBar } from "./common.js";
+import { topbar, installHint } from "./common.js";
 import { tilt, flipClock, sparkles, mugEl } from "../decor.js";
 import { treasureSVG, spill } from "../treasure.js";
 import { chapterOf, openBoard, unpinned, closedCount, piecePhoto, pieceCaption, pieceReveal } from "../board.js";
 import { CHAPTERS, DAYS, FINALE } from "../content/story.js";
-import { hasAudio, tapeDeck } from "../tape.js";
-import { hasHeard, markHeard, weeks, recapRead, addShake, lateLifted } from "../agent.js";
+import { deskLetter, pendingLetters } from "../letters.js";
+import { weeks, recapRead, addShake, lateLifted } from "../agent.js";
 import { openRecap } from "./carnet.js";
 import { celebrate } from "../ceremony.js";
 import { backend } from "../backend.js";
@@ -49,7 +49,10 @@ export function renderHome(root) {
 
   root.append(topbar());
   if (isAdmin()) root.append(h("div", { class: "g-msg small", style: { color: "var(--gold-2)" } }, "Mode admin : parcours test, cagnotte séparée de la sienne."));
-  if (isModo()) root.append(modoBar());
+
+  // ---------- Courrier livré ----------
+  const mail = pendingLetters(now)[0];
+  if (mail) root.append(deskLetter(mail, { onRead: () => ctx.rerender?.() }));
 
   // ---------- Coffre ----------
   const jar = createJar({ width: Math.min(210, window.innerWidth - 120), capacity: Math.max(st.maxStars, meritOf(S.pot)) + 12 });
@@ -278,7 +281,6 @@ function caseCard(c) {
     h("div", { class: "title" }, caseTitle(c)),
     h("div", { class: "kind" }, icon(g.icon, "", true), g.name),
     chapterOf(c.day) ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${chapterOf(c.day).n} · ${chapterOf(c.day).title}`) : null,
-    tapePending(c) ? h("div", { class: "case-tape" }, icon("son", "", true), "Une bande du Commissaire vous attend") : null,
     h("div", { class: "stats" },
       h("div", { class: "stat" }, h("div", { class: "k" }, "Prime"), h("div", { class: "v gold" }, x.won ? stars(x.prog.gain) : x.nextGain ? "+" + stars(x.nextGain) : "0 ★")),
       h("div", { class: "stat" }, h("div", { class: "k" }, "Difficulté"), h("div", { class: "v", style: { fontSize: "16px", paddingTop: "4px" } }, levelMarks(c.level))),
@@ -290,11 +292,6 @@ function caseCard(c) {
   } else if (!x.attempts) card.append(h("div", { class: "stamp result-stamp new-stamp" }, "Nouveau"));
   tilt(card, 4);
   return card;
-}
-
-function tapePending(c) {
-  const ch = CHAPTERS.find((x) => x.audio?.day === c.day);
-  return ch && hasAudio(ch.audio.id) && !hasHeard(ch.audio.id);
 }
 
 function archItem(c, now) {
@@ -409,15 +406,16 @@ export function ceremonyCard(S, st) {
       const img = h("img", { alt: "" });
       piecePhoto(p0.slot).then((s) => s && (img.src = s));
       paper.append(h("div", { class: "piece0 mt" },
-        h("div", { class: "brief-tape-k" }, "Dossier 0803 · pièce n°0"),
+        h("div", { class: "brief-k" }, "Dossier 0803 · pièce n°0"),
         h("div", { class: "piece0-row" },
           h("div", { class: "piece0-pol" }, img, h("div", { class: "cb-caption" }, pieceCaption(p0))),
           h("p", { class: "hand piece0-rev" }, pieceReveal(p0)))));
       sfx.paper?.();
     }
-    // Dossier 0803 : la dernière bande, puis la dernière page
-    const fa = FINALE.audio;
-    if (fa && hasAudio(fa.id)) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-tape-k" }, "Dossier 0803 · dernière pièce"), tapeDeck({ id: fa.id, title: fa.title, label: "le Commissaire, 8 mars", heard: hasHeard(fa.id), onEnded: () => { markHeard(fa.id); setTimeout(celebrate, 800); } })));
+    // Dossier 0803 : le dernier pli, puis la dernière page
+    const fl = FINALE.letter;
+    if (fl) paper.append(h("div", { class: "mt", style: { textAlign: "left" } }, h("div", { class: "brief-k" }, "Dossier 0803 · dernier pli"),
+      deskLetter(fl, { note: "Remis en main propre", onRead: () => setTimeout(celebrate, 800) })));
     const lp = { ...(FINALE.lastPage || {}), ...Object.fromEntries(Object.entries(ctx.persoRaw?.dossier?.lastPage || {}).filter(([, v]) => v)) };
     if (lp.text && (ctx.persoRaw?.dossier?.lastPage?.text || !/\[/.test(lp.text))) paper.append(h("div", { class: "last-page mt" }, h("div", { class: "lp-k" }, "Dossier 0803 · dernière page"), h("h3", { class: "h-type" }, lp.title || "Dernière page"), h("p", {}, lp.text), /—\s*Commissaire/i.test(lp.text) ? null : h("div", { class: "hand", style: { textAlign: "right" } }, "— " + SENDER_NAME)));
     const board = h("button", { class: "btn small ink mt" }, icon("empreinte"), "Voir le tableau complet");

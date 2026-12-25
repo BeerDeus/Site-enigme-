@@ -23,16 +23,3 @@ try {
   await client.request({ url: `${API}/releases`, method: "POST", data: release });
   console.log("Release créée.");
 }
-
-// Mot de passe modo par défaut (« modo »), créé une seule fois : ensuite il se change dans l'admin
-try {
-  await client.request({
-    url: `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/meta?documentId=access`,
-    method: "POST",
-    data: { fields: { modoCode: { stringValue: "modo" } } },
-  });
-  console.log("Mot de passe modo initialisé.");
-} catch (e) {
-  if (e.response?.status === 409) console.log("Mot de passe modo déjà présent.");
-  else throw e;
-}

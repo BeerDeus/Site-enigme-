@@ -40,22 +40,14 @@ const list = runChecks({ perso, photos, media });
 const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 list.unshift({ group: "Technique", status: /email\.de\.ta\.copine/.test(rules) ? "ko" : "ok", label: "Email de la joueuse dans firestore.rules", detail: /email\.de\.ta\.copine/.test(rules) ? "Encore l'adresse d'exemple : elle ne pourra pas se connecter" : "" });
 
-// Partie en direct : sur quel parcours joue-t-elle ? (statuts et compteurs seulement)
+// Partie en direct : statuts et compteurs seulement
 async function all(path) {
   try { const { data } = await client.request({ url: `${DOCS}/${path}?pageSize=200` }); return (data.documents || []).map((d) => ({ id: d.name.split("/").pop(), ...obj(d.fields) })); }
   catch (e) { if (e.response?.status === 404) return []; throw e; }
 }
-const playerMail = /isPlayer\(\)\s*\{\s*return email\(\) in \["([^"]+)"/.exec(rules)?.[1]?.toLowerCase();
-const [prog, modoProg, modos] = await Promise.all(["progress", "modoprogress", "modos"].map(all));
-const asModo = modos.some((m) => String(m.email || "").toLowerCase() === playerMail);
+const prog = await all("progress");
 const G9 = "Partie en direct";
-list.push({ group: G9, status: prog.length ? "ok" : "ko", label: "Parcours joueuse", detail: `${prog.length} affaire(s) commencée(s), ${prog.filter((p) => p.success).length} résolue(s)` });
-list.push({ group: G9, status: asModo ? "ko" : "ok", label: "Compte joueuse", detail: asModo ? "enregistré comme modo : sa partie part dans le mauvais parcours" : "reconnu comme joueuse" });
-list.push({ group: G9, status: "ok", label: "Ancien parcours modo", detail: `${modos.length} compte(s), ${modoProg.length} affaire(s)` });
-// Textes déjà enregistrés dans l'admin qui parlent encore des bandes
-const strings = (o, path = "") => typeof o === "string" ? [[path, o]] : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => strings(v, path ? `${path}.${k}` : k)) : [];
-const old = strings(perso).filter(([, s]) => /\bbandes?\b|magnéto|enregistrement|\baudio\b/i.test(s)).map(([k]) => k);
-list.push({ group: G9, status: old.length ? "warn" : "ok", label: "Textes saisis qui mentionnent une bande", detail: old.join(", ") || "aucun" });
+list.push({ group: G9, status: "ok", label: "Parcours joueuse", detail: `${prog.length} affaire(s) commencée(s), ${prog.filter((p) => p.success).length} résolue(s)` });
 
 const n = summary(list);
 const ico = { ok: "✅", warn: "🟠", ko: "❌" };

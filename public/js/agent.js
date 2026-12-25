@@ -1,4 +1,4 @@
-// Profil d'agent : grade, médailles, records, séries, bandes écoutées, tutoriels vus, épingles du tableau
+// Profil d'agent : grade, médailles, records, séries, plis lus, tutoriels vus, épingles du tableau
 import { ctx, SCHEDULE, byDay } from "./logic.js";
 import { backend } from "./backend.js";
 import { GRADES, MEDALS } from "./insignes.js";
@@ -7,7 +7,7 @@ import { TIMEZONE, meritOf } from "./config.js";
 import { today, addDays, realToday } from "./util.js";
 
 export { GRADES, MEDALS };
-export const AUDIO_IDS = [...CHAPTERS.map((c) => c.audio?.id).filter(Boolean), FINALE.audio?.id].filter(Boolean);
+export const LETTER_IDS = [...CHAPTERS.map((c) => c.letter?.id), FINALE.letter?.id].filter(Boolean);
 
 const A = () => ctx.agent || (ctx.agent = {});
 
@@ -87,7 +87,7 @@ export function evalMedals(state = ctx.state, agent = A()) {
   add("polyvalente", TYPES.every((t) => won.some((c) => c.game === t)));
   add("reveillon", P["2026-12-31"]?.success && !P["2026-12-31"].late);
   add("coeur", P["2027-02-14"]?.success && !P["2027-02-14"].late);
-  add("archiviste", AUDIO_IDS.length > 0 && AUDIO_IDS.every((id) => agent.heard?.[id]));
+  add("archiviste", LETTER_IDS.every((id) => agent.letters?.[id]));
   add("tresoriere", meritOf(state?.pot || 0) >= 100);
   add("parfait", won.length === SCHEDULE.length);
   add("pickpocket", (agent.shakes || 0) >= 20);
@@ -125,8 +125,8 @@ export function recordWin(c, meta = {}, { attempt, late } = {}) {
 }
 
 // ---------- Divers ----------
-export const markHeard = (id) => !A().heard?.[id] && saveAgent({ heard: { [id]: Date.now() } });
-export const hasHeard = (id) => !!A().heard?.[id];
+export const markLetterRead = (id) => !A().letters?.[id] && saveAgent({ letters: { [id]: Date.now() } });
+export const letterRead = (id) => !!A().letters?.[id];
 export const markSeenGame = (game) => !A().seen?.[game] && saveAgent({ seen: { [game]: Date.now() } });
 export const hasSeenGame = (game) => !!A().seen?.[game];
 export const markPinned = (days) => { const p = {}; days.forEach((d) => (p[d] = Date.now())); return saveAgent({ pinned: p }); };
@@ -162,7 +162,7 @@ export const lateLifted = (day) => boostsFor(day, "retard").length > 0;
 // ---------- Présence (tableau de bord admin) ----------
 // Note la visite (au plus toutes les 15 min) : dernière venue + nombre d'ouvertures par jour réel
 export function touchVisit() {
-  if (ctx.role !== "player" && ctx.role !== "modo") return;
+  if (ctx.role !== "player") return;
   const now = Date.now();
   if (now - (A().lastSeen || 0) < 15 * 60 * 1000) return;
   const d = realToday();

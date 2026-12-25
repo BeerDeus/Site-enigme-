@@ -8,10 +8,9 @@ import { computeGain, attemptMult, MAX_PAID_ATTEMPTS, LATE_MULT, LEVEL_NAMES, RE
 import { GAMES, caseTitle } from "../games/index.js";
 import { ctx, caseInfo, byDay, isAdmin, stats, SCHEDULE } from "../logic.js";
 import { backend } from "../backend.js";
-import { lateLifted, boostsFor, hasHeard, markHeard, hasSeenGame, markSeenGame, pref, recordWin, syncMedals } from "../agent.js";
+import { lateLifted, boostsFor, letterRead, hasSeenGame, markSeenGame, pref, recordWin, syncMedals } from "../agent.js";
 import { chapterOf, openBoard, isPivot } from "../board.js";
-import { CHAPTERS } from "../content/story.js";
-import { tapeDeck, hasAudio } from "../tape.js";
+import { letterFor, openLetter, deskLetter } from "../letters.js";
 import { practiceOpts } from "../games/practice.js";
 import { celebrate } from "../ceremony.js";
 import { redacted } from "./home.js";
@@ -83,28 +82,27 @@ export function renderCase(root, day) {
   const ch = chapterOf(c.day);
   const thread = ch ? h("div", { class: "case-thread" }, h("span", {}, "Dossier 0803"), `Chapitre ${ch.n} · ${ch.title}${ch.pivot === c.day ? " · pièce maîtresse" : ""}`) : null;
 
-  // Bande du Commissaire : à écouter avant de pouvoir commencer
-  const tapeCh = CHAPTERS.find((k) => k.audio?.day === c.day);
-  let tapeBox = null;
-  if (tapeCh && hasAudio(tapeCh.audio.id)) {
-    const id = tapeCh.audio.id;
-    if (!hasHeard(id)) {
-      startBtn.disabled = true;
-      startBtn.classList.remove("pulse");
-      startBtn.replaceChildren(icon("cadenas"), "Écoutez d'abord la bande");
-      tapeBox = h("div", { class: "brief-tape" },
-        h("div", { class: "brief-tape-k" }, "Pièce jointe au dossier"),
-        tapeDeck({ id, title: tapeCh.audio.title, label: "à écouter avant d'ouvrir l'enquête", required: true, onEnded: () => {
-          markHeard(id);
-          startBtn.disabled = false;
-          startBtn.classList.add("pulse");
-          startBtn.replaceChildren(icon(resume ? "suivant" : "loupe"), startLabel);
-          startBtn.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 400 });
-        } }));
-    } else {
-      const again = h("button", { class: "link-btn" }, icon("son"), "Réécouter la bande du Commissaire");
-      tapeBox = h("div", { class: "brief-tape done" }, again);
-      again.onclick = () => again.replaceWith(tapeDeck({ id, title: tapeCh.audio.title, heard: true }));
+  // Pli du Commissaire : à ouvrir avant de pouvoir commencer
+  const letter = letterFor(c.day);
+  let letterBox = null;
+  if (letter) {
+    const reread = () => { const b = h("button", { class: "link-btn" }, icon("enveloppe"), "Relire le pli du Commissaire"); b.onclick = () => openLetter(letter); return b; };
+    if (letterRead(letter.id)) letterBox = h("div", { class: "brief-letter done" }, reread());
+    else {
+      if (!sandbox) {
+        startBtn.disabled = true;
+        startBtn.classList.remove("pulse");
+        startBtn.replaceChildren(icon("cadenas"), "Ouvrez d'abord le pli");
+      }
+      letterBox = h("div", { class: "brief-letter" }, deskLetter(letter, { note: "Pièce jointe au dossier", onRead: () => {
+        letterBox.classList.add("done");
+        letterBox.replaceChildren(reread());
+        if (sandbox) return;
+        startBtn.disabled = false;
+        startBtn.classList.add("pulse");
+        startBtn.replaceChildren(icon(resume ? "suivant" : "loupe"), startLabel);
+        startBtn.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 400 });
+      } }));
     }
   }
 
@@ -135,7 +133,7 @@ export function renderCase(root, day) {
     h("h2", {}, caseTitle(c)),
     h("div", { class: "hand", style: { marginBottom: "8px", display: "flex", alignItems: "center", gap: "8px" } }, icon(game.icon, "", true), game.name),
     thread,
-    tapeBox,
+    letterBox,
     typed,
     h("ul", { class: "rules" }, brief.rules.map((r) => h("li", {}, r))),
     hintBox,

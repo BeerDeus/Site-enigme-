@@ -1,11 +1,12 @@
 // ============================================================
 //  FIL ROUGE — « Le Dossier 0803 »
 //  Données narratives pures (aucun import) : chapitres, pièces,
-//  bandes audio, notes du tableau de liège, thèmes des jours de fête,
+//  plis (lettres) du Commissaire, notes du tableau de liège, thèmes des jours de fête,
 //  rapports hebdomadaires et finale du 8 mars.
 //
 //  Les [crochets] sont des emplacements à compléter (dans l'admin)
 //  par le Commissaire : souvenirs, surnoms, détails réels.
+//  Plis : ~~texte~~ = mot barré, [texte] = passage caviardé (barre noire).
 // ============================================================
 
 export const DOSSIER = {
@@ -37,20 +38,22 @@ export const CHAPTERS = [
       admin:
         "Une photo d'ELLE, prise sur le vif : de dos, de trois quarts ou de loin idéalement (elle ne pose pas, elle ne regarde pas l'objectif). Format portrait 3:4, NETTE dans l'original : l'app la floute fortement puis la révèle un peu à chaque chapitre terminé, jusqu'au 8 mars où elle apparaît nette. Évite un visage plein cadre, pour garder le mystère quelques semaines.",
     },
-    audio: {
-      id: "bande1",
+    letter: {
+      id: "pli1",
+      n: 1,
       day: "2026-12-25",
-      title: "Bande n°1 — Le carton du sous-sol",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Ton officiel, posé, un peu mystérieux : tu es le Commissaire qui transmet une affaire étrange à son meilleur agent. Vouvoiement. Tu ne sais (officiellement) rien de ce dossier. Une petite pause avant « Floue. » et avant « Joyeux Noël ».",
-      script: [
-        "Agent, ici le Commissaire. Enregistrement du 25 décembre, archives de la Brigade spéciale.",
-        "Ce matin, en descendant chercher les guirlandes de la salle de repos, l'archiviste est tombé sur un carton que personne ne se souvient d'avoir rangé. Ficelle, scellés de cire, et une étiquette tapée à la machine : « Dossier 0803. Ne pas ouvrir avant le 8 mars. »",
+      title: "Le carton du sous-sol",
+      ideas: [],
+      text: [
+        "Agent,",
+        "Ce pli aurait dû accompagner votre première affaire. Le courrier de la Brigade a ses lenteurs, surtout un matin de Noël. On me dit que vous ne l'avez pas attendu pour vous mettre au travail. Je n'en espérais pas moins.",
+        "Je vous dois une explication. Ce matin, en descendant chercher les guirlandes de la salle de repos, l'archiviste est tombé sur un carton que personne ne se souvient d'avoir rangé. Ficelle, scellés de cire, et une étiquette tapée à la machine : « Dossier 0803. Ne pas ouvrir avant le 8 mars. »",
         "Aucun nom. Aucun numéro d'enregistrement. Rien dans les registres.",
         "Le règlement nous interdit d'ouvrir ce carton avant la date. En revanche, il ne dit rien des pièces qui en dépassent… J'ai donc obtenu une dérogation : chaque affaire que vous résoudrez nous autorisera à en examiner une de plus.",
-        "La première est une photographie. Floue. Une femme, prise de loin, sans qu'elle s'en doute. Quelqu'un, pendant des années, a recueilli ses traces avec une patience… disons, peu commune.",
-        "Je vous confie le dossier, Agent. Trouvez qui elle est. Trouvez qui a constitué tout cela. Et pourquoi il faut attendre le 8 mars.",
-        "Joyeux Noël. Votre première affaire est sur votre bureau.",
+        "La première est une photographie. Floue. Une femme, prise de loin, sans qu'elle s'en doute. Quelqu'un, pendant des années, a recueilli ses traces avec une patience ~~touchante~~ peu commune.",
+        "Je vous confie le dossier. Trouvez qui elle est. Trouvez qui a constitué tout cela. Et pourquoi il faut attendre le 8 mars.",
+        "Joyeux Noël, Agent.",
+        "P.-S. — D'autres plis suivront. Conservez-les : au bout du compte, tout sert au dossier.",
       ].join("\n\n"),
     },
   },
@@ -74,17 +77,19 @@ export const CHAPTERS = [
       admin:
         "La plus ancienne trace d'elle que tu possèdes : capture d'écran de votre tout premier message, première photo d'elle dans ton téléphone, ticket ou billet du premier rendez-vous, carte, invitation… Elle doit dater du tout début. Si c'est une capture d'écran, recadre-la pour ne garder que l'essentiel (et masque ce qui ne doit pas apparaître).",
     },
-    audio: {
-      id: "bande2",
+    letter: {
+      id: "pli2",
+      n: 2,
       day: "2027-01-01",
-      title: "Bande n°2 — La plus ancienne trace",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Toujours officiel et vouvoiement, mais tu laisses passer une première fêlure : la citation du carnet te touche plus que tu ne voudrais. Lis la citation un peu plus lentement, puis reprends-toi (« Bref. »).",
-      script: [
-        "Agent, le Commissaire. Bonne année — et pardon de vous déranger un 1er janvier, mais le dossier 0803 ne prend pas de congés.",
-        "Cette semaine, une question : quand tout cela a-t-il commencé ? Le carton est rangé avec soin, du plus récent au plus ancien. Tout au fond, il y a la première trace. Celle du jour où l'auteur du dossier a remarqué l'inconnue pour la première fois.",
-        "Il a noté, je cite : « [une phrase sur ce que tu as remarqué chez elle la toute première fois, écrite à la 3e personne : ce qu'elle portait, ce qu'elle faisait, ce qu'elle a dit] ».",
-        "Une seule phrase. Et pourtant, on sent que… Bref. Ce n'est pas à moi d'interpréter.",
+      title: "La plus ancienne trace",
+      ideas: [
+        "une phrase sur ce que tu as remarqué chez elle la toute première fois, à la 3e personne : ce qu'elle portait, ce qu'elle faisait, ce qu'elle a dit (à citer après « Il a noté une seule phrase »)",
+      ],
+      text: [
+        "Agent,",
+        "Bonne année, et pardon de vous écrire un 1er janvier : le dossier 0803 ne prend pas de congés.",
+        "Cette semaine, une seule question : quand tout cela a-t-il commencé ? Le carton est rangé avec soin, du plus récent au plus ancien. Tout au fond, il y a la première trace. Celle du jour où l'auteur du dossier a remarqué l'inconnue pour la première fois.",
+        "Il a noté une seule phrase, ce jour-là. Je l'ai relue plusieurs fois. Elle n'a rien d'un constat de police. ~~On sent bien qu'il était déjà~~ Bref. Ce n'est pas à moi d'interpréter.",
         "Ce qui m'intrigue, c'est la précision. Quand on remarque quelqu'un par hasard, on oublie vite. L'auteur de ce dossier, lui, n'a rien oublié.",
         "Ouvrez l'interrogatoire du jour. Les questions ont été retrouvées dans le carton, sans les réponses. J'ai comme l'impression que vous les connaissez.",
       ].join("\n\n"),
@@ -110,19 +115,22 @@ export const CHAPTERS = [
       admin:
         "Une photo de groupe où elle figure avec des proches (amis, famille) lors d'un moment heureux : fête, anniversaire, mariage, vacances. Ce sont les « témoins » de sa vie. Idéalement une photo où TU n'apparais pas : l'auteur du dossier doit rester caché jusqu'au 14 février.",
     },
-    audio: {
-      id: "bande3",
+    letter: {
+      id: "pli3",
+      n: 3,
       day: "2027-01-08",
-      title: "Bande n°3 — Les dépositions",
-      admin:
-        "Durée cible : 1 min à 1 min 15. Ton d'officier qui fait un point d'étape. Le lapsus (« Je l'aurais dit moi-même ») doit sortir naturellement, puis tu te rattrapes un peu trop vite, comme quelqu'un de gêné. Un léger sourire dans la voix.",
-      script: [
-        "Agent, ici le Commissaire. Point d'étape sur le dossier 0803.",
-        "Nous avons entendu des témoins. Des gens qui ont croisé l'inconnue, qui la connaissent, certains depuis très longtemps. Leurs dépositions ne concordent sur rien… sauf sur un point. Tous parlent de [un trait de caractère que ses proches lui reconnaissent tous : sa façon de rire, sa générosité, sa franchise…].",
-        "L'un d'eux a même ajouté : « [une phrase que ses amis ou sa famille disent souvent d'elle] ».",
-        "Je l'ai noté. Je l'aurais dit moi-même, d'ailleurs. Enfin… si je la connaissais, évidemment. Ce que je ne prétends pas.",
+      title: "Les dépositions",
+      ideas: [
+        "un trait de caractère que ses proches lui reconnaissent tous : sa façon de rire, sa générosité, sa franchise…",
+        "une phrase que ses amis ou sa famille disent souvent d'elle",
+      ],
+      text: [
+        "Agent,",
+        "Point d'étape sur le dossier 0803.",
+        "Nous avons entendu des témoins. Des gens qui ont croisé l'inconnue, qui la connaissent, certains depuis très longtemps. Leurs dépositions ne concordent sur rien : ni les dates, ni les lieux, ni la météo. Sauf sur un point. Tous se mettent à sourire dès qu'on prononce son nom.",
+        "L'un d'eux a ajouté : « On voit bien que vous ne l'avez jamais rencontrée, Commissaire. Sinon, vous ne poseriez pas la question. »",
+        "J'en ai pris note. ~~Il se trompe.~~ Je ne la connais pas, évidemment. Je tiens à ce que ce soit écrit noir sur blanc.",
         "Aujourd'hui, justement, une affaire de témoin : une scène vous sera montrée une seule fois. Regardez bien. C'est toujours dans les détails que les gens se trahissent.",
-        "Fin de l'enregistrement.",
       ].join("\n\n"),
     },
   },
@@ -146,19 +154,23 @@ export const CHAPTERS = [
       admin:
         "La photo d'un lieu qui compte pour vous deux (lieu de la rencontre, du premier rendez-vous, d'un premier voyage, un banc, un café, une rue…), idéalement SANS personne dessus. Si tu peux, retournes-y exprès pour la prendre. Sinon : une ancienne photo du lieu, ou une carte / un plan avec l'endroit entouré.",
     },
-    audio: {
-      id: "bande4",
+    letter: {
+      id: "pli4",
+      n: 4,
       day: "2027-01-15",
-      title: "Bande n°4 — Les croix sur la carte",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Ton d'enquêteur de terrain, un peu rêveur sur le passage où tu décris le lieu : tu t'y perds, puis tu te reprends sèchement (« Pour le rapport. »).",
-      script: [
-        "Agent, le Commissaire.",
+      title: "Les croix sur la carte",
+      ideas: [
+        "2 ou 3 lieux qui comptent pour vous deux, juste par leur nom, sans expliquer pourquoi",
+        "une phrase sur l'un de ces lieux : ce qui s'y est passé, à la 3e personne, sans dire « nous »",
+        "un détail concret de ce lieu : un banc, une enseigne, une odeur, la lumière à une certaine heure",
+      ],
+      text: [
+        "Agent,",
         "Le dossier 0803 contient une carte. Pliée en huit, usée aux plis. Dessus, des croix au stylo. Pas de légende, juste des croix. Et, glissée dedans, la photographie d'un endroit désert.",
-        "Nous avons identifié certains de ces endroits : [cite 2 ou 3 lieux qui comptent pour vous deux, juste par leur nom, sans expliquer pourquoi].",
-        "Près de l'une des croix, l'auteur a écrit en tout petit : « [une phrase sur l'un de ces lieux : ce qui s'y est passé, vu de tes yeux, à la 3e personne, sans dire « nous »] ».",
-        "J'y suis passé, pour l'enquête. Il y a [un détail concret de ce lieu : un banc, une enseigne, une odeur, la lumière à une certaine heure]… Je m'en souvenais très bien. Enfin — je veux dire : je l'ai très bien remarqué. Pour le rapport.",
-        "L'énigme du jour porte sur l'un de ces lieux. Si vous trouvez, ce ne sera pas grâce à la carte.",
+        "Nous avons identifié plusieurs de ces endroits. Rien de remarquable, à première vue : le genre de lieux devant lesquels on passe sans s'arrêter. À moins d'y avoir laissé un souvenir.",
+        "Près de l'une des croix, l'auteur a écrit en tout petit : « Ici. » Un seul mot, souligné deux fois.",
+        "J'y suis allé, pour l'enquête. J'y suis resté un moment. ~~Rien n'a changé depuis~~ L'endroit est conforme à la photographie. C'est tout ce que j'ai à en dire dans ce rapport.",
+        "Quant à l'énigme du jour : si vous la résolvez, ce ne sera pas grâce à la carte.",
       ].join("\n\n"),
     },
   },
@@ -182,17 +194,19 @@ export const CHAPTERS = [
       admin:
         "La photo d'un objet de son quotidien qui la résume (sa tasse, son carnet, ses lunettes, son écharpe, son trousseau de clés…), posé à plat sur un fond neutre ou sur du bois, en lumière naturelle. Elle doit le reconnaître au premier coup d'œil.",
     },
-    audio: {
-      id: "bande5",
+    letter: {
+      id: "pli5",
+      n: 5,
       day: "2027-01-22",
-      title: "Bande n°5 — Heure par heure",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Lis l'emploi du temps comme un vrai rapport (voix neutre, heures bien détachées)… mais la tendresse doit percer sur la troisième habitude. Le « Enfin. C'est une hypothèse de travail. » se dit vite, embarrassé.",
-      script: [
-        "Agent, ici le Commissaire. On progresse.",
-        "Dans le carton, nous avons trouvé un emploi du temps. Pas celui d'un suspect : celui de l'inconnue. Pas ses rendez-vous, non… ses habitudes. Heure par heure, de toutes petites choses que personne ne remarque. Sauf quelqu'un qui regarde vraiment.",
-        "Je vous en lis un extrait. « [une heure] : [une habitude d'elle]. [une heure] : [une autre habitude]. [une heure] : [une troisième, plus drôle ou plus tendre]. »",
-        "Vous voyez le genre. Ce n'est pas de la surveillance, Agent. On ne note pas ce genre de choses pour surveiller quelqu'un. On les note parce qu'on y tient. Enfin. C'est une hypothèse de travail.",
+      title: "Heure par heure",
+      ideas: [
+        "trois habitudes d'elle, chacune avec une heure ; la troisième plus drôle ou plus tendre",
+      ],
+      text: [
+        "Agent,",
+        "On progresse. Dans le carton, nous avons trouvé un emploi du temps. Pas celui d'un suspect : celui de l'inconnue. Pas ses rendez-vous, non… ses habitudes. Heure par heure, de toutes petites choses que personne ne remarque. Sauf quelqu'un qui regarde vraiment.",
+        "Il y a là sa façon de commencer la journée. Ce qui la met de bonne humeur, et ce qui la fait lever les yeux au ciel. Et tout en bas, d'une encre plus appuyée, une ligne qui n'a rien à faire dans un rapport. Je vous l'épargne.",
+        "Vous voyez le genre. Ce n'est pas de la surveillance, Agent. On ne note pas ce genre de choses pour surveiller quelqu'un. On les note parce qu'on y tient. ~~Parce qu'on l'~~ C'est une hypothèse de travail.",
         "Dernière remarque : certaines de ces habitudes me sont étrangement familières. Je mets ça sur le compte de la fatigue.",
         "Demain, interrogatoire. Révisez vos habitudes.",
       ].join("\n\n"),
@@ -218,17 +232,20 @@ export const CHAPTERS = [
       admin:
         "Écris TOI-MÊME, à la main, sur une page de carnet : 5 à 8 lignes sur elle, à la 3e personne (ce que tu as remarqué au début, ce qui te faisait sourire, ce que tu n'osais pas lui dire), SANS signature. Photographie la page à plat, bien éclairée, sans ombre. Elle doit reconnaître ton écriture : c'est l'indice qui prépare l'aveu du 14 février.",
     },
-    audio: {
-      id: "bande6",
+    letter: {
+      id: "pli6",
+      n: 6,
       day: "2027-02-01",
-      title: "Bande n°6 — L'écriture",
-      admin:
-        "Durée cible : 1 min à 1 min 30. Le masque se fissure : voix plus basse, plus lente, presque troublée. Après la citation, laisse un vrai silence (2 secondes). Le « Promis. » final doit sonner sincère, plus du tout officiel.",
-      script: [
-        "Agent. Le Commissaire.",
+      title: "L'écriture",
+      ideas: [
+        "2 ou 3 phrases que tu aurais pu écrire sur elle au tout début, à la 3e personne (à mettre à la place de la citation du carnet)",
+      ],
+      text: [
+        "Agent,",
         "Nous avons sorti un carnet du dossier. Couverture fatiguée, coins cornés, des pages entières d'une écriture serrée. L'auteur y parlait d'elle. Pas comme on rédige un rapport : comme on écrit quand personne ne doit lire.",
-        "Je vous en lis quelques lignes. « [2 ou 3 phrases que tu aurais pu écrire sur elle au tout début : ce que tu pensais d'elle, ce qui te faisait sourire, ce que tu n'osais pas lui dire, à la 3e personne] ».",
-        "Je dois vous avouer quelque chose, Agent. J'ai regardé cette écriture longtemps. Je… je la connais. Je pourrais même vous dire avec quel stylo elle a été tracée.",
+        "Je vous en recopie une ligne : « Je crois qu'elle ne se rend pas compte de l'effet qu'elle fait. Je ne sais pas comment le lui dire, alors je l'écris ici. »",
+        "Je dois vous avouer quelque chose. J'ai regardé cette écriture longtemps. ~~Je la connais.~~ Je pourrais même vous dire avec quel stylo elle a été tracée.",
+        "~~C'est m~~",
         "Non. Pas maintenant. Le règlement m'impose de rester neutre, et je ne le suis plus tout à fait.",
         "Résolvez vos affaires. Le 14, je vous dirai tout. Promis.",
       ].join("\n\n"),
@@ -252,26 +269,32 @@ export const CHAPTERS = [
       caption: "Pour la première fois, l'auteur du dossier apparaît dans le cadre.",
       reveal: "Une photo de vous deux. L'auteur du dossier n'est plus derrière l'objectif : il est à côté d'elle. À côté de vous.",
       admin:
-        "Une photo de vous deux, ta préférée : celle où l'on voit le mieux ce que tu ressens pour elle. C'est la pièce des aveux : elle sort le 14 février, le même jour que la bande n°7.",
+        "Une photo de vous deux, ta préférée : celle où l'on voit le mieux ce que tu ressens pour elle. C'est la pièce des aveux : elle sort le 14 février, le même jour que le pli n°7.",
     },
-    audio: {
-      id: "bande7",
+    letter: {
+      id: "pli7",
+      n: 7,
       day: "2027-02-14",
-      title: "Bande n°7 — Aveux complets",
-      admin:
-        "Durée cible : 1 min 30 à 2 min. LA bande la plus importante. Plus de Commissaire officiel : c'est toi qui parles, doucement, sans jouer. Tutoiement à partir de maintenant. Prends ton temps, respire entre les paragraphes, et ne cherche pas à être parfait : une voix qui tremble un peu, c'est exactement ce qu'il faut. Enregistre-la plusieurs fois et garde la plus sincère, pas la plus propre.",
-      script: [
-        "[son prénom, ou ton petit nom pour elle].",
-        "Pas « Agent ». Pas aujourd'hui.",
+      title: "Aveux complets",
+      hand: true,
+      ideas: [
+        "commence par son prénom ou ton petit nom pour elle, à la place de « Toi, »",
+        "depuis quand tu gardes des traces d'elle : le premier jour, la première semaine…",
+        "le moment où tu as su que tu l'aimais, en une ou deux phrases",
+        "deux ou trois petites choses que tu aimes chez elle, très concrètes",
+      ],
+      text: [
+        "Toi,",
+        "Pas « Agent ». Pas aujourd'hui. Et pas de machine à écrire non plus.",
         "Je voulais faire ça dans les règles, avec un procès-verbal et un tampon. Mais on ne passe pas aux aveux avec un tampon.",
-        "Le dossier 0803, c'est moi. C'est moi qui l'ai constitué. Les photos prises de loin, les tickets, les notes, la carte et ses croix, le carnet. Depuis [depuis quand : le premier jour, la première semaine, le premier mois…], j'ai gardé des traces de toi. Je ne l'ai dit à personne. Au début, je ne savais même pas pourquoi je le faisais.",
+        "Le dossier 0803, c'est moi. C'est moi qui l'ai constitué. Les photos prises de loin, les tickets, les notes, la carte et ses croix, le carnet. J'ai gardé des traces de toi et je ne l'ai dit à personne. Au début, je ne savais même pas pourquoi je le faisais.",
         "Maintenant, je sais. Le mobile, puisqu'il en faut un, est le plus vieux du monde. Je t'aime.",
-        "Je crois que je l'ai su [le moment où tu as su : décris-le en une ou deux phrases]. Et depuis, chaque jour, j'ai trouvé quelque chose de nouveau à noter : [deux ou trois petites choses que tu aimes chez elle, très concrètes].",
+        "Je serais incapable de te donner l'heure exacte où je l'ai su. Un enquêteur sérieux l'aurait notée. Moi, j'étais trop occupé à te regarder. Et depuis, chaque jour, j'ai trouvé quelque chose de nouveau à écrire sur toi.",
         "L'inconnue du dossier 0803… tu l'as compris depuis longtemps, je pense. Tu as toujours été meilleure enquêtrice que moi. C'est toi. Ça a toujours été toi.",
-        "Je te dois une confession complète : je ne suis pas un très bon commissaire. Un bon commissaire reste neutre. Moi, j'ai perdu toute neutralité [quand : le jour de votre rencontre, il y a … ans…].",
+        "Je te dois une confession complète : je ne suis pas un très bon commissaire. Un bon commissaire reste neutre. Moi, j'ai perdu toute neutralité il y a bien longtemps.",
         "Je ne regrette rien. Ni les années de traces, ni ces semaines d'enquête, ni d'avoir fait semblant de ne pas savoir. Tu me pardonnes ?",
         "Bonne Saint-Valentin, mon amour. Il reste encore des pièces dans le carton… et une question : pourquoi le 8 mars ? Tu t'en doutes sûrement. Mais laisse-moi te le dire le moment venu.",
-        "Fin de l'enregistrement. Et je t'aime. Ça, tu peux le verser au dossier.",
+        "Je t'aime. Ça, tu peux le verser au dossier.",
       ].join("\n\n"),
     },
   },
@@ -295,19 +318,24 @@ export const CHAPTERS = [
       admin:
         "Un vrai portrait d'elle, visage bien visible : la photo d'elle que tu trouves la plus belle, ou celle qui lui ressemble le plus. Format portrait 3:4, nette, bonne lumière.",
     },
-    audio: {
-      id: "bande8",
+    letter: {
+      id: "pli8",
+      n: 8,
       day: "2027-02-15",
-      title: "Bande n°8 — Signalement",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Après l'émotion du 14, place à l'humour tendre : tu reprends ta voix de Commissaire, mais pour rire. Lis le signalement comme un avis de recherche, avec le plus grand sérieux, et laisse le sourire s'entendre sur « Dangerosité : élevée ».",
-      script: [
-        "C'est encore moi. Ton Commissaire — démasqué, mais toujours en service.",
-        "Maintenant que tout est sur la table, il faut finir le travail proprement : le dossier 0803 n'a toujours pas de signalement officiel. Alors je m'en charge. Prends un crayon.",
-        "Signalement de l'inconnue. Taille : [à ta façon, avec humour]. Yeux : [leur couleur, et ce qu'ils font quand elle rit]. Signes particuliers : [trois choses qui n'appartiennent qu'à elle]. Dangerosité : élevée. Surtout pour mon rythme cardiaque.",
-        "Mode opératoire : [ce qu'elle fait qui te désarme à chaque fois].",
-        "Cette semaine, la photo du dossier va enfin ressembler à quelque chose. Regarde-la bien. Elle ne te rend pas justice — aucune photo ne te rend justice — mais c'est un début.",
-        "Fin du signalement. Approuvé et signé : moi.",
+      title: "Signalement",
+      hand: true,
+      ideas: [
+        "taille : à ta façon, avec humour",
+        "yeux : leur couleur, et ce qu'ils font quand elle rit",
+        "trois signes particuliers qui n'appartiennent qu'à elle",
+        "mode opératoire : ce qu'elle fait qui te désarme à chaque fois",
+      ],
+      text: [
+        "C'est encore moi. Ton Commissaire : démasqué, mais toujours en service.",
+        "Maintenant que tout est sur la table, il faut finir le travail proprement. Le dossier 0803 n'a toujours pas de signalement officiel, alors je m'en charge.",
+        "Taille : exactement la bonne.\nYeux : circonstance aggravante.\nSignes particuliers : trop nombreux pour cette fiche, voir les annexes 1 à 47.\nDangerosité : élevée. Surtout pour mon rythme cardiaque.\nMode opératoire : sourit, puis nie les faits.",
+        "Cette semaine, la photo du dossier va enfin ressembler à quelque chose. Regarde-la bien. Elle ne te rend pas justice, aucune photo ne te rend justice, mais c'est un début.",
+        "Fin du signalement. Lu, approuvé et signé : moi.",
       ].join("\n\n"),
     },
   },
@@ -331,18 +359,21 @@ export const CHAPTERS = [
       admin:
         "Dans un carnet (le même que pour la pièce n°6, idéalement), écris « Le 8 mars, je… » tout près de la reliure (dans la marge intérieure, à la verticale si besoin), puis arrache la page en laissant une bande déchirée de 2 à 3 cm côté reliure : ces mots doivent rester lisibles sur la souche. Photographie le carnet ouvert sur la souche, à plat, bonne lumière. Garde la page arrachée : c'est la « dernière page », que tu compléteras et lui remettras le 8 mars (voir BOITE-NOEL.md, enveloppe scellée).",
     },
-    audio: {
-      id: "bande9",
+    letter: {
+      id: "pli9",
+      n: 9,
       day: "2027-02-22",
-      title: "Bande n°9 — La page arrachée",
-      admin:
-        "Durée cible : 1 min à 1 min 20. Voix complice, un peu malicieuse : tu sais quelque chose qu'elle ne sait pas encore. Si tu n'as pas offert la boîte de Noël (ou pas d'enveloppe scellée), supprime simplement la phrase entre crochets qui la concerne.",
-      script: [
-        "C'est le Commissaire. Dernière semaine d'enquête.",
-        "Tu as dû le remarquer : il manque une page au dossier 0803. La toute dernière du carnet. Il n'en reste que la souche : une bande de papier déchirée, et quelques mots.",
-        "Ne cherche pas le coupable : c'est moi qui l'ai arrachée. Pas pour la cacher. Pour la garder au chaud jusqu'au bon moment.",
-        "Toutes les autres pages parlent du passé. La dernière ligne avant la déchirure, c'est [un souvenir récent avec elle que tu aimes : un moment ordinaire de ces dernières semaines]. Après, le carnet change de sujet. La suite ne parle plus de ce qui a été.",
-        "[si tu as offert la boîte de Noël : « Elle t'attend dans l'enveloppe scellée du carton. Ne triche pas. »]",
+      title: "La page arrachée",
+      hand: true,
+      ideas: [
+        "un souvenir récent avec elle : un moment ordinaire de ces dernières semaines",
+        "si tu as offert la boîte de Noël, ajoute : « Elle t'attend dans l'enveloppe scellée du carton. Ne triche pas. »",
+      ],
+      text: [
+        "Dernière semaine d'enquête.",
+        "Tu as dû le remarquer : il manque une page au dossier 0803. La toute dernière du carnet. Il n'en reste que la souche : un bord de papier déchiré, et quelques mots.",
+        "Ne cherche pas le coupable, c'est moi qui l'ai arrachée. Pas pour la cacher. Pour la garder au chaud jusqu'au bon moment.",
+        "Toutes les autres pages parlent du passé. Juste avant la déchirure, le carnet change de sujet. La suite ne parle plus de ce qui a été.",
         "Encore quelques affaires, et l'enquête sera bouclée. Puis viendront les scellés. Puis le 8 mars.",
         "Courage, Agent. Je dis « Agent » par habitude. Et un peu parce que ça te va bien.",
       ].join("\n\n"),
@@ -368,19 +399,23 @@ export const CHAPTERS = [
       admin:
         "La photo de vous deux la plus récente possible (prise en février, et pourquoi pas exprès pour l'occasion). Elle referme la boucle : le dossier est parti d'une silhouette floue, il arrive à aujourd'hui.",
     },
-    audio: {
-      id: "bande10",
+    letter: {
+      id: "pli10",
+      n: 10,
       day: "2027-03-01",
-      title: "Bande n°10 — Dernière affaire",
-      admin:
-        "Durée cible : 1 min à 1 min 30. Voix chaleureuse, fière d'elle, un brin solennelle : c'est la veille d'un grand jour (même s'il reste une semaine). Le « Enfin… pas souvent. » se dit avec un sourire.",
-      script: [
-        "C'est le jour, [son prénom ou ton petit nom pour elle]. La dernière affaire.",
-        "Derrière trois verrous, il y a le coffre. Pendant soixante-sept jours, tu l'as rempli, affaire après affaire. [une phrase sur ce que tu as aimé la voir faire pendant l'enquête : sa persévérance, ses cris de victoire, ses messages agacés…].",
+      title: "Dernière affaire",
+      hand: true,
+      ideas: [
+        "son prénom ou ton petit nom pour elle",
+        "ce que tu as aimé la voir faire pendant l'enquête : sa persévérance, ses cris de victoire, ses messages agacés…",
+      ],
+      text: [
+        "C'est le jour, mon amour. La dernière affaire.",
+        "Derrière trois verrous, il y a le coffre. Pendant soixante-sept jours, tu l'as rempli, affaire après affaire. Je t'ai regardée faire, et je n'en ai pas perdu une miette.",
         "Après aujourd'hui, le dossier 0803 part chez le juge. Le coffre sera placé sous scellés, et personne ne l'ouvrira avant l'audience. Tu connais la date : elle est écrite sur le carton depuis le premier jour.",
         "Je voulais te dire merci. D'avoir joué le jeu. D'avoir enquêté sur toi-même avec autant de sérieux. Et d'être, encore aujourd'hui, la personne dont j'ai le plus envie de tout noter.",
         "Va. Les trois verrous t'attendent. Je ne t'aide pas : un commissaire ne triche pas pour son agent. Enfin… pas souvent.",
-        "À dans une semaine. Pour l'ouverture des scellés.",
+        "À dans une semaine, pour l'ouverture des scellés.",
       ].join("\n\n"),
     },
   },
@@ -582,7 +617,7 @@ export const DAYS = {
   "2027-02-14": {
     note: "Aveux complets : l'auteur du dossier 0803, c'est le Commissaire. Mobile : l'amour. Pièce jointe : une photo de vous deux. Vous n'avez jamais été seule dans le cadre.",
     theme: "valentin",
-    story: "Dernière enveloppe du carnet : rouge, cachetée à la cire, adressée à « l'inconnue du dossier 0803 ». À l'intérieur, une question… et la réponse à une autre : qui a constitué ce dossier, et pourquoi. Écoutez la bande du jour.",
+    story: "Dernière enveloppe du carnet : rouge, cachetée à la cire, adressée à « l'inconnue du dossier 0803 ». À l'intérieur, une question… et la réponse à une autre : qui a constitué ce dossier, et pourquoi. Tout est dans le pli du jour.",
   },
 
   // ===== Chapitre 8 — Le portrait =====
@@ -654,22 +689,28 @@ export const FINALE = {
     admin:
       "Une photo d'ELLE enfant (ou bébé), la plus ancienne possible : elle sort pendant l'audience du 8 mars, juste après l'ouverture du coffre, comme la pièce qui précède toutes les autres. Une photo de photo papier convient très bien (le côté « archive » colle au récit) : évite juste les reflets.",
   },
-  audio: {
-    id: "bande11",
-    title: "Bande n°11 — L'ouverture des scellés",
-    admin:
-      "Durée cible : 1 min 30 à 2 min. Elle est jouée pendant l'ouverture du coffre. Commence avec la voix solennelle et amusée du Commissaire qui préside l'audience, puis laisse tomber le personnage dès « Joyeux anniversaire » : c'est toi, simplement. Le message libre est le cœur de la bande : écris-le à l'avance, lis-le lentement. Termine sur un sourire. Sans boîte de Noël (ou sans enveloppe scellée), supprime la phrase entre crochets qui la concerne.",
-    script: [
+  letter: {
+    id: "pli11",
+    n: 11,
+    day: "2027-03-08",
+    title: "L'ouverture des scellés",
+    hand: true,
+    ideas: [
+      "son prénom après « Joyeux anniversaire »",
+      "ce que tu as prévu : le cadeau, ce que la cagnotte va permettre de faire… ou garde la surprise",
+      "si tu as offert la boîte de Noël, ajoute : « Tu peux ouvrir l'enveloppe, maintenant. »",
+      "ce que tu veux vivre avec elle : un projet, une promesse",
+      "ton message d'anniversaire, en 3 à 5 phrases",
+    ],
+    text: [
       "Audience du 8 mars. Ouverture des scellés du dossier 0803. Présidée par… bon, par moi, faute de juge disponible.",
-      "Joyeux anniversaire, [son prénom].",
+      "Joyeux anniversaire, mon amour.",
       "Il restait une question : pourquoi attendre le 8 mars ? Pourquoi un carton qu'on ne doit pas ouvrir avant ce jour-là ?",
       "Parce que le 8 mars, c'est le jour où tout a commencé. Pas notre histoire : la tienne. Le jour où tu es arrivée au monde, sans savoir qu'un jour quelqu'un passerait des années à recueillir tes traces. Toutes les pages du dossier découlent de celle-là. Sans le 8 mars, pas de photo floue, pas de carnet, pas de croix sur la carte. Pas de nous.",
       "Alors le dossier ne pouvait s'ouvrir qu'aujourd'hui.",
-      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. [une phrase sur ce que tu as prévu : le cadeau, ce que la cagnotte va permettre de faire… ou garde la surprise].",
-      "Et puis il y a la dernière page. Celle que j'avais arrachée. [si tu as offert la boîte de Noël : « Tu peux ouvrir l'enveloppe, maintenant. »] Elle ne parle pas du passé. Elle parle de [ce que tu veux vivre avec elle : un projet, une promesse, ou simplement les jours ordinaires].",
-      "[ton message d'anniversaire, en 3 à 5 phrases : ce que tu lui souhaites, ce que tu admires chez elle, ce que tu veux qu'elle sache aujourd'hui].",
+      "Dans le coffre, il y a ce que tu as gagné, affaire après affaire. Et puis il y a la dernière page, celle que j'avais arrachée. Elle ne parle pas du passé. Elle parle de la suite.",
       "Le dossier 0803 est officiellement clos. Enfin, non. Je mens, et c'est mon dernier mensonge : je n'arrêterai jamais d'y ajouter des pages.",
-      "Joyeux anniversaire, mon amour. Affaire classée… jusqu'à demain matin.",
+      "Affaire classée… jusqu'à demain matin.",
     ].join("\n\n"),
   },
   lastPage: {
@@ -696,7 +737,7 @@ export const WEEKLY = {
   "2027-01-24": "Emploi du temps en cours de reconstitution. Je remarque que vous aussi, vous avez vos habitudes. Je le note. Pour le dossier.",
   "2027-01-31": "Fin janvier. Le dossier s'épaissit, la photo s'éclaircit. Préparez-vous : en février, on ouvre le carnet.",
   "2027-02-07": "L'écriture du carnet m'empêche de dormir, Agent. Encore une semaine. Le 14, je vous dois des explications.",
-  "2027-02-14": "Bonne Saint-Valentin, Agent. Écoutez la bande du jour jusqu'au bout. Après, vous aurez le droit de m'appeler autrement.",
+  "2027-02-14": "Bonne Saint-Valentin, Agent. Lisez le pli du jour jusqu'au bout. Après, vous aurez le droit de m'appeler autrement.",
   "2027-02-21": "Portrait terminé, et fidèle : je le certifie. Je suis fier de toi. Plus qu'une semaine d'enquête.",
   "2027-02-28": "Dernier dimanche d'enquête. Demain, les trois verrous. Puis les scellés. Puis le 8 mars. Je suis là, à chaque étape.",
   "2027-03-07": "Veille d'audience. Le coffre dort sous scellés, la page manquante aussi. Demain, on ouvre tout. Dors bien, Agent de mon cœur.",

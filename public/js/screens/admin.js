@@ -1,7 +1,8 @@
-import { h, today, realToday, frDateShort, euros, stars } from "../util.js";
+import { h, today, frDateShort, euros, stars } from "../util.js";
 import { icon } from "../icons.js";
 import { toast, modal, confirmBox, confetti } from "../fx.js";
 import { sfx, sound } from "../sfx.js";
+import { LETTERS, letterFor, openLetter } from "../letters.js";
 import { sirenFlash } from "../decor.js";
 import { caseIntro, showResult } from "./case.js";
 import { sealedCard, ceremonyCard } from "./home.js";
@@ -16,158 +17,131 @@ import { topbar } from "./common.js";
 import { editPersoCase } from "./editor.js";
 import { activityPanel } from "./activity.js";
 import { checkupPanel } from "./checkup.js";
+import { boostPanel } from "./dossier-admin.js";
+import { fold, linkCard } from "./admin-ui.js";
+
+const TABS = [["suivi", "Suivi", "oeil"], ["affaires", "Affaires", "dossier"], ["contenu", "Contenu", "plume"], ["outils", "Outils", "engrenage"]];
 
 export function renderAdmin(root) {
-  const S = ctx.realState;
-  const st = stats(S);
-  const T = ctx.state, tst = stats(T);
-  root.append(topbar({ title: "Admin" }));
-
-  // ---------- Résumé ----------
-  root.append(h("div", { class: "paper" },
-    h("h2", { class: "h-stamp", style: { fontSize: "28px" } }, "Sa partie"),
-    h("div", { class: "grid mt", style: { gridTemplateColumns: "1fr 1fr" } },
-      kv("Étoiles (ce qu'elle voit)", stars(S.pot - BASE_POT)),
-      kv("Cagnotte réelle", euros(S.pot)),
-      kv("Max théorique", euros(st.maxPot)),
-      kv("Gains jeux", euros(S.gains)),
-      kv("Ajustements", euros(S.adj)),
-      kv("Bonus parfait", S.bonus ? "+" + euros(S.bonus) : "—"),
-      kv("Résolues", `${st.solved}/${st.total}`),
-      kv("Ouvertes à date", `${st.available}`)),
-    h("p", { class: "small muted" }, `Base cachée (révélée le 8 mars) : ${euros(BASE_POT)} · 1 ★ = 1 € · Date réelle : ${realToday()} · Date affichée : ${today()}`)));
-
-  // ---------- Activité (en direct) ----------
-  const act = activityPanel();
-  root.append(act.el);
-
-  // ---------- Vérification du contenu ----------
-  root.append(checkupPanel());
-
-  // ---------- Parcours test ----------
-  const resetTest = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
-  resetTest.onclick = async () => {
-    if (!(await confirmBox("Toutes tes affaires de test redeviennent non résolues et ta cagnotte de test revient à " + euros(BASE_POT) + ".", { title: "Recommencer le parcours test ?", ok: "Remettre à zéro", danger: true }))) return;
-    await admin.resetAllTest();
-    for (const k of Object.keys(localStorage)) if (k.startsWith("game:") || k.startsWith("lastPot:")) localStorage.removeItem(k);
-    toast("Parcours test remis à zéro");
+  root.append(topbar({ back: "#/", title: "Admin" }));
+  const nav = h("div", { class: "ad-tabs", role: "tablist" });
+  const body = h("div", { class: "ad-body" });
+  root.append(nav, body);
+  let stop = null;
+  const show = (t) => {
+    stop?.(); stop = null;
+    sessionStorage.setItem("adminTab", t);
+    nav.querySelectorAll("button").forEach((b) => { const on = b.dataset.t === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    body.replaceChildren();
+    stop = { suivi: tabLive, affaires: tabCases, contenu: tabContent, outils: tabTools }[t](body) || null;
   };
-  root.append(h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Ton parcours test"),
-    h("p", { class: "small muted" }, "Quand tu joues en admin, tout est enregistré ici comme pour elle (essais, primes, retards, animation de la cagnotte), mais dans une cagnotte séparée : la sienne n'est jamais touchée."),
-    h("div", { class: "grid", style: { gridTemplateColumns: "1fr 1fr" } }, kv("Cagnotte test", euros(T.pot)), kv("Résolues", `${tst.solved}/${tst.total}`)),
-    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/" }, icon("dossier"), "Jouer"), resetTest)));
+  for (const [t, label, ic] of TABS) {
+    const b = h("button", { "data-t": t, role: "tab" }, icon(ic), h("span", {}, label));
+    b.onclick = () => { sfx.click(); show(t); };
+    nav.append(b);
+  }
+  const last = sessionStorage.getItem("adminTab");
+  show(TABS.some(([t]) => t === last) ? last : "suivi");
+  return () => stop?.();
+}
 
-  // ---------- Date simulée ----------
-  const dateIn = h("input", { class: "field", type: "date", value: today() });
-  const setD = h("button", { class: "btn small ink" }, "Simuler");
-  const resetD = h("button", { class: "btn small dark" }, "Date réelle");
-  setD.onclick = () => { sessionStorage.setItem("simDay", dateIn.value); toast("Date simulée : " + dateIn.value); ctx.rerender(); };
-  resetD.onclick = () => { sessionStorage.removeItem("simDay"); ctx.rerender(); };
-  root.append(h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Voyager dans le temps"),
-    h("p", { class: "small muted" }, "Change la date vue par TOI (admin) pour prévisualiser l'accueil. Ne change rien pour elle."),
-    h("div", { class: "row" }, dateIn, setD, resetD)));
+// ---------- Suivi : sa partie, en direct ----------
+function tabLive(root) {
+  const S = ctx.realState;
+  const act = activityPanel();
+  const tel = boostPanel();
+  root.append(act.el,
+    fold("telegramme", "Envoyer un télégramme", "", () => tel.el),
+    fold("cagnotte", "Cagnotte et bonus", euros(S.pot), () => potPanel(S)));
+  root.append(act.more);
+  return () => { act.stop(); tel.stop(); };
+}
 
-  // ---------- Ajustements ----------
+function potPanel(S) {
+  const st = stats(S);
   const amt = h("input", { class: "field", type: "number", step: "0.5", placeholder: "± ★ (= €)" });
   const lbl = h("input", { class: "field", placeholder: "Motif (ex : bonus sourire)" });
   const add = h("button", { class: "btn small" }, "Ajouter");
   add.onclick = async () => {
     const v = parseFloat(amt.value);
     if (!v) return toast("Montant invalide");
-    try { await admin.addAdjustment(v, lbl.value || "Ajustement"); amt.value = lbl.value = ""; toast("Ajustement ajouté"); } catch (e) { toast("Erreur : " + e.code); }
+    try { await admin.addAdjustment(v, lbl.value || "Ajustement"); amt.value = lbl.value = ""; toast("Ajustement ajouté"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
   };
-  const adjList = h("div", { class: "mt" }, S.adjustments.length ? S.adjustments.map((a) => {
-    const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Suppr.");
-    del.onclick = async () => { if (await confirmBox(`« ${a.label} » (${euros(a.amount)})`, { title: "Supprimer l'ajustement ?", ok: "Supprimer", danger: true })) await admin.removeAdjustment(a.id); };
-    return h("div", { class: "row small", style: { borderBottom: "1px dashed rgba(0,0,0,.2)", padding: "4px 0" } }, h("span", {}, a.label), h("b", { style: { flex: "0 0 auto" } }, (a.amount > 0 ? "+" : "") + euros(a.amount)), del);
-  }) : h("div", { class: "small muted" }, "Aucun ajustement."));
-  root.append(h("div", { class: "paper mt" }, h("h3", { class: "h-type" }, "Bonus / malus manuels"), h("div", { class: "row" }, amt, lbl, add), adjList));
+  const line = (k, v, extra) => h("div", { class: "ad-line" }, h("span", {}, k), h("b", {}, v), extra);
+  return [
+    line("Étoiles (ce qu'elle voit)", stars(S.pot - BASE_POT)),
+    line("Base cachée, révélée le 8 mars", euros(BASE_POT)),
+    S.bonus ? line("Bonus dossier parfait", "+" + euros(S.bonus)) : null,
+    ...S.adjustments.map((a) => {
+      const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Suppr.");
+      del.onclick = async () => { if (await confirmBox(`« ${a.label} » (${euros(a.amount)})`, { title: "Supprimer l'ajustement ?", ok: "Supprimer", danger: true })) await admin.removeAdjustment(a.id); };
+      return line(a.label, (a.amount > 0 ? "+" : "") + euros(a.amount), del);
+    }),
+    line("Maximum possible", euros(st.maxPot)),
+    h("div", { class: "ad-k" }, "Bonus ou malus manuel"),
+    h("div", { class: "row" }, amt, lbl), h("div", { class: "row mt" }, add)];
+}
 
-  // ---------- Accès rapides ----------
-  root.append(h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Raccourcis"),
-    h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/admin/perso" }, icon("dossier", "", true), "Dossier perso"),
-      h("a", { class: "btn small", href: "#/admin/dossier" }, icon("empreinte", "", true), "Dossier 0803 · photos, bandes, coups de pouce"),
-      h("a", { class: "btn small", href: "#/admin/boite" }, icon("coffre", "", true), "Boîte de Noël · aperçu 3D"))));
-
-  // ---------- Galerie d'animations (aperçus, rien n'est enregistré) ----------
-  root.append(animGallery());
-
-  // ---------- Compte modo ----------
-  const resetModo = h("button", { class: "btn small dark" }, icon("rafraichir"), "Remettre son parcours à zéro");
-  resetModo.onclick = async () => {
-    if (!(await confirmBox("Toutes les affaires jouées par le compte modo redeviennent non résolues.", { title: "Parcours modo à zéro ?", ok: "Remettre à zéro", danger: true }))) return;
-    try { await admin.resetModo(); toast("Parcours modo remis à zéro"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
+// ---------- Affaires ----------
+function tabCases(root) {
+  const S = ctx.realState, now = today();
+  const row = (c) => {
+    const x = caseInfo(c, S), p = x.prog, g = GAMES[c.game];
+    const [tone, txt] = !p?.attempts && !p?.success ? ["", x.locked ? "" : "à faire"]
+      : p.success ? ["ok", stars(p.gain)] : p.open ? ["warn", "en cours"] : ["ko", "ratée"];
+    const sub = [frDateShort(c.day), LEVEL_NAMES[c.level], p?.attempts ? `${p.attempts} essai${p.attempts > 1 ? "s" : ""}` : null, p?.late ? "en retard" : null, c.opts.tune ? "réglée" : null, g.perso?.(c.opts)?.todo ? "contenu d'exemple" : null].filter(Boolean).join(" · ");
+    const b = h("button", { class: "ad-case" + (c.day === now ? " today" : "") },
+      h("span", { class: "ad-n" }, c.n), h("div", {}, h("b", {}, g.name), h("span", {}, sub)),
+      txt ? h("span", { class: "ad-st " + tone }, txt) : null, icon("suivant", "ad-chev"));
+    b.onclick = () => actions(c, x);
+    return b;
   };
-  // Mot de passe modo + comptes ajoutés par mot de passe
-  const codeIn = h("input", { class: "field", placeholder: "Mot de passe modo", autocomplete: "off", autocapitalize: "off" });
-  const saveCode = h("button", { class: "btn small ink" }, "Enregistrer");
-  admin.getModoCode?.().then((c) => (codeIn.value = c || "")).catch(() => {});
-  saveCode.onclick = async () => {
-    const v = codeIn.value.trim();
-    if (v.length < 3) return toast("3 caractères minimum");
-    try { await admin.setModoCode(v); toast("Mot de passe modo enregistré"); } catch (e) { toast("Erreur : " + (e.code || e.message)); }
-  };
-  const modoList = h("div", { class: "small mt" }, "Chargement…");
-  const loadModos = () => admin.listModos?.().then((l) => modoList.replaceChildren(...(l.length ? l.map((m) => {
-    const del = h("button", { class: "link-btn", style: { color: "var(--red)" } }, "Retirer");
-    del.onclick = async () => { if (await confirmBox(`${m.email || m.uid} ne pourra plus entrer (sauf en redonnant le mot de passe).`, { title: "Retirer ce modo ?", ok: "Retirer", danger: true })) { await admin.removeModo(m.uid); loadModos(); } };
-    return h("div", { class: "row", style: { borderBottom: "1px dashed rgba(0,0,0,.2)", padding: "4px 0" } }, h("span", {}, m.email || m.uid), del);
-  }) : [h("span", { class: "muted" }, "Aucun compte ajouté par mot de passe.")]))).catch(() => modoList.replaceChildren(h("span", { class: "muted" }, "Liste indisponible.")));
-  loadModos();
-  root.append(h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Compte modo"),
-    h("p", { class: "small muted" }, "Il voit l'app exactement comme elle, joue sur son propre parcours (cagnotte séparée) et peut changer la date affichée depuis l'accueil. Aucun droit admin."),
-    h("p", { class: "small" }, "N'importe quel compte Google qui n'est pas reconnu peut devenir modo en donnant ce mot de passe (tous les modos partagent le même parcours) :"),
-    h("div", { class: "row" }, codeIn, saveCode),
-    modoList,
-    h("div", { class: "mt" }, resetModo)));
+  const past = SCHEDULE.filter((c) => c.day <= now).reverse(), next = SCHEDULE.filter((c) => c.day > now);
+  root.append(h("p", { class: "ad-note" }, "Touche une affaire pour la gérer, la régler ou la tester."));
+  if (past.length) root.append(h("div", { class: "paper ad-cases" }, past.slice(0, 7).map(row)));
+  if (past.length > 7) root.append(fold("passees", "Plus anciennes", `${past.length - 7}`, () => h("div", { class: "ad-cases" }, past.slice(7).map(row))));
+  if (next.length) root.append(fold("avenir", "À venir", `${next.length}`, () => h("div", { class: "ad-cases" }, next.map(row))));
+}
 
-  // ---------- Contenu perso à compléter ----------
-  const todos = SCHEDULE.filter((c) => GAMES[c.game].perso?.(c.opts)?.todo);
-  root.append(h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Contenu perso"),
-    todos.length
-      ? h("p", { class: "small" }, h("span", { class: "tag todo" }, "À FAIRE"), ` ${todos.length} affaire(s) utilisent encore du contenu d'exemple : `, todos.map((c) => `${frDateShort(c.day)} (${c.opts.set})`).join(", "), ". À remplir dans « Dossier perso ».")
-      : h("p", { class: "small" }, h("span", { class: "tag ok" }, "OK"), " Tout le contenu perso est renseigné.")));
+// ---------- Contenu ----------
+function tabContent(root) {
+  root.append(
+    linkCard("#/admin/dossier", "enveloppe", "Dossier 0803", "Plis du Commissaire, photos des pièces, rapports, dernière page"),
+    linkCard("#/admin/perso", "plume", "Dossier perso", "Énigmes, quiz, reconstitutions, puzzles, message du 8 mars"),
+    checkupPanel());
+}
 
-  // ---------- Calendrier ----------
-  const now = today();
-  const table = h("table", { class: "admin-table" },
-    h("tr", {}, h("th", {}, "N°"), h("th", {}, "Date"), h("th", {}, "Jeu"), h("th", {}, "Niv."), h("th", {}, "État"), h("th", {}, "")));
-  SCHEDULE.forEach((c) => {
-    const x = caseInfo(c, S);
-    const g = GAMES[c.game];
-    const p = x.prog;
-    const state = p
-      ? h("span", {}, h("span", { class: "tag " + (p.success ? "ok" : "ko") }, p.success ? euros(p.gain) : "×"), ` ${p.attempts} ess.${p.open ? " (en cours)" : ""}${p.late ? " · retard" : ""}`)
-      : h("span", { class: "muted" }, x.locked ? "—" : "à faire");
-    const tunedTag = c.opts.tune ? h("span", { class: "tag todo", style: { marginLeft: "4px", background: "#2f5d8a" } }, "réglé") : null;
-    const menu = h("button", { class: "btn-gerer" }, icon("engrenage"), "Gérer");
-    menu.onclick = () => actions(c, x);
-    table.append(h("tr", { class: c.day === now ? "today-row" : "" },
-      h("td", {}, c.n), h("td", {}, frDateShort(c.day)),
-      h("td", {}, g.name, g.perso ? (g.perso(c.opts)?.todo ? h("span", { class: "tag todo", style: { marginLeft: "4px" } }, "perso") : h("span", { class: "tag ok", style: { marginLeft: "4px" } }, "perso ✓")) : null, tunedTag),
-      h("td", { title: LEVEL_NAMES[c.level] }, `${c.level} · ${euros(c.reward)}`),
-      h("td", {}, state), h("td", {}, menu)));
-  });
-  root.append(h("div", { class: "paper mt", style: { overflowX: "auto" } }, h("h3", { class: "h-type" }, "Calendrier des affaires"), h("p", { class: "small muted mb" }, "La colonne « État » montre SA progression. « Gérer » agit sur sa partie, sauf mention « test »."), table));
-
-  // ---------- Export ----------
+// ---------- Outils ----------
+function tabTools(root) {
+  const T = ctx.state, tst = stats(T);
+  const sim = sessionStorage.getItem("simDay");
+  root.append(
+    fold("test", "Parcours test", `${tst.solved}/${tst.total}`, () => {
+      const reset = h("button", { class: "btn small" }, icon("rafraichir"), "Remettre à zéro");
+      reset.onclick = async () => {
+        if (!(await confirmBox("Toutes tes affaires de test redeviennent non résolues et ta cagnotte de test revient à " + euros(BASE_POT) + ".", { title: "Recommencer le parcours test ?", ok: "Remettre à zéro", danger: true }))) return;
+        await admin.resetAllTest();
+        for (const k of Object.keys(localStorage)) if (k.startsWith("game:") || k.startsWith("lastPot:")) localStorage.removeItem(k);
+        toast("Parcours test remis à zéro");
+      };
+      return [h("p", { class: "small muted" }, "Quand tu joues en admin, tout est enregistré à part : sa partie n'est jamais touchée."),
+        h("div", { class: "row mt" }, h("a", { class: "btn small ink", href: "#/" }, icon("dossier"), "Jouer"), reset)];
+    }),
+    fold("date", "Voyager dans le temps", sim ? { tone: "warn", text: frDateShort(sim) } : "date réelle", () => {
+      const dateIn = h("input", { class: "field", type: "date", value: today() });
+      const go = h("button", { class: "btn small ink" }, "Simuler"), real = h("button", { class: "btn small dark" }, "Date réelle");
+      go.onclick = () => { if (!dateIn.value) return; sessionStorage.setItem("simDay", dateIn.value); toast("Date simulée : " + dateIn.value); ctx.rerender(); };
+      real.onclick = () => { sessionStorage.removeItem("simDay"); ctx.rerender(); };
+      return [h("p", { class: "small muted" }, "Change la date pour toi seulement. Rien ne bouge pour elle."), dateIn, h("div", { class: "row mt" }, go, real)];
+    }),
+    fold("anims", "Animations", "aperçus", animGallery),
+    linkCard("#/admin/boite", "coffre", "Boîte de Noël", "Aperçu 3D"));
   const exp = h("button", { class: "btn small dark mt" }, "Exporter les données (JSON)");
   exp.onclick = async () => {
     const data = await admin.exportAll();
-    const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), download: "operation-8-mars.json" });
-    a.click();
+    h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), download: "operation-8-mars.json" }).click();
   };
   root.append(h("div", { class: "center" }, exp));
-  return act.stop;
-}
-
-function kv(k, v) {
-  return h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v", style: { fontSize: "22px" } }, v));
 }
 
 async function actions(c, x) {
@@ -178,7 +152,7 @@ async function actions(c, x) {
     dismiss: null,
     body: (close) => h("div", { class: "modal-menu" },
       ...[
-        g.perso || c.game === "taquin" ? ["perso", c.game === "taquin" ? "Personnaliser (photo du puzzle)" : "Personnaliser (questions, textes…)", "plume", ""] : null,
+        g.perso || c.game === "taquin" ? ["perso", c.game === "taquin" ? "Personnaliser (photo du puzzle)" : "Personnaliser (questions, textes…)", "plume", "ink"] : null,
         g.cfg ? ["tune", "Réglages du jeu (durées, difficulté…)", "engrenage", "ink"] : null,
         ["test", "Tester l'affaire", "loupe", "ink"],
         ["win", `La marquer résolue (prime pleine ${euros(c.reward)})`, "check", "dark"],
@@ -317,6 +291,7 @@ function animGallery() {
     ["Étoiles dans le bocal", "etoile", "L'animation de l'accueil quand elle revient avec des gains.", () => { sessionStorage.setItem("potAnimFrom", String(Math.max(0, ctx.state.pot - 7.5))); location.hash = "#/"; }],
     ["Coffre sous scellés", "registre", "L'accueil du 2 au 7 mars, compte à rebours compris.", () => previewOverlay((t) => sealedCard(today() < "2027-03-02" ? "2027-03-02" : today(), t))],
     ["Cérémonie du 8 mars", "coffre", "Total en étoiles, bulletin de paie, ouverture du coffre en € et ton message final (avec SA cagnotte actuelle).", () => previewOverlay(() => ceremonyCard(S, stats(S)))],
+    ["Pli du Commissaire", "enveloppe", "Le cachet se rompt, l'enveloppe s'ouvre, la lettre se déplie.", () => openLetter(letterFor(today()) || [...LETTERS].reverse().find((l) => l.day <= today()) || LETTERS[0], { demo: true })],
     ["Gyrophare", "eclair", "Le flash rouge/bleu qui passe de temps en temps.", () => sirenFlash()],
     ["Confettis", "etoile", "La pluie de confettis des grandes victoires.", () => { sfx.win(); confetti(160); }],
   ];
@@ -326,8 +301,5 @@ function animGallery() {
     b.onclick = () => { sound.unlock(); run(); };
     grid.append(b);
   }
-  return h("div", { class: "paper mt" },
-    h("h3", { class: "h-type" }, "Animations"),
-    h("p", { class: "small muted" }, "Aperçus : rien n'est enregistré, ni chez toi ni chez elle."),
-    grid);
+  return [h("p", { class: "small muted" }, "Rien n'est enregistré, ni chez toi ni chez elle."), grid];
 }

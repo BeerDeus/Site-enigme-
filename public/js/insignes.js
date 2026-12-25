@@ -32,7 +32,7 @@ export const MEDALS = [
   { id: "polyvalente",  name: "Polyvalente",         desc: "Réussir chaque type d'épreuve au moins une fois" },
   { id: "reveillon",    name: "Réveillon",           desc: "Affaire du 31 décembre résolue le jour même" },
   { id: "coeur",        name: "Cœur d'artichaut",    desc: "Affaire du 14 février résolue le jour même" },
-  { id: "archiviste",   name: "Archiviste",          desc: "Écouter toutes les bandes magnétiques" },
+  { id: "archiviste",   name: "Archiviste",          desc: "Ouvrir tous les plis du Commissaire" },
   { id: "tresoriere",   name: "Constellation",       desc: "Plus de 100 étoiles de mérite" },
   { id: "parfait",      name: "Dossier parfait",     desc: "Résoudre les 67 affaires" },
   { id: "pickpocket",   name: "Pickpocket",          desc: "Secouer le bocal 20 fois", secret: true },
@@ -782,11 +782,7 @@ const MOTIFS = {
     return `<path d="M-19 10.5L-6 3" stroke="${c.ln}" stroke-width="2.6"/><path d="M-19 10.5L-6 3" stroke="${c.s}" stroke-width="1.4"/><path d="M-20.6 9.2L-17 6.6L-17.6 9.8ZM-19.4 12.6L-15.6 10.2L-18.4 9.4Z" fill="${c.s}" stroke="${c.ln}" stroke-width=".4"/><path d="${h}" fill="${c.x}" stroke="${c.ln}" stroke-width="1"/><path d="M-11 -6.4C-11 -9 -9 -10.4 -7 -10.4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round"/><path d="M6 -3L17 -9.4" stroke="${c.ln}" stroke-width="2.6"/><path d="M6 -3L17 -9.4" stroke="${c.s}" stroke-width="1.4"/><path d="M15.6 -12L21 -11.4L17.8 -7.2Z" fill="${c.f}" stroke="${c.ln}" stroke-width=".5"/>`;
   },
 
-  bobine: (c) => {
-    let win = "";
-    for (let i = 0; i < 3; i++) { const [x, y] = pol(0, 0, 9.6, i * 120); win += circ(x, y, 4.6); }
-    return `<path d="M10.4 11.6L19.6 19L21 17.4L12.6 9.6Z" fill="${c.d}" stroke="${c.ln}" stroke-width=".5"/><circle r="13" fill="${c.d}" stroke="${c.ln}" stroke-width=".5"/><path d="${circ(0, 0, 17)}${win}${circ(0, 0, 2.6)}" fill="${c.f}" fill-rule="evenodd" stroke="${c.ln}" stroke-width=".8"/><circle r="4.4" fill="none" stroke="${c.s}" stroke-width="1"/><path d="M0 -2.6V-5M2.25 1.3L4.3 2.5M-2.25 1.3L-4.3 2.5" stroke="${c.s}" stroke-width="1"/>`;
-  },
+  pli: (c) => `<path d="M-15 -8.5L0 -19.5L15 -8.5Z" fill="${c.d}" stroke="${c.ln}" stroke-width=".8" stroke-linejoin="round"/><path d="M-11 4V-12.5H11V4Z" fill="${c.s}" stroke="${c.ln}" stroke-width=".7"/><path d="M-7.4 -8.6H7.4M-7.4 -5.2H7.4M-7.4 -1.8H4" stroke="${c.ln}" stroke-width=".9" opacity=".75"/><path d="M-15 -8.5L0 3L15 -8.5V14H-15Z" fill="${c.f}" stroke="${c.ln}" stroke-width=".9" stroke-linejoin="round"/><path d="M-15 14L-3.4 .6M15 14L3.4 .6" stroke="${c.ln}" stroke-width=".7" opacity=".7"/><circle cy="4.4" r="4.6" fill="${c.d}" stroke="${c.ln}" stroke-width=".8"/><circle cy="4.4" r="2.7" fill="none" stroke="${c.s}" stroke-width=".8"/>`,
 
   astre: (c) => {
     const st = (x, y, R, r) => "M" + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; return (x + Math.cos(a) * q).toFixed(2) + " " + (y + Math.sin(a) * q).toFixed(2); }).join("L") + "Z";
@@ -894,7 +890,7 @@ const RIB = {
   arcEnCiel: [["#b3261e", 1.6], ["#d4a62a", 1.6], ["#2f6b3a", 1.6], ["#1f3a5f", 1.6], ["#2f6b3a", 0], ["#b3261e", 0]],
   nouvelAn: [["#d4a62a", 0.8], ["#171411", 2.4], ["#d4a62a", 1.4], ["#171411", 2.4], ["#d4a62a", 0.8]],
   rose:    [["#8e1b15", 1.4], ["#e7869a", 2.6], ["#b3261e", 2], ["#e7869a", 2.6], ["#8e1b15", 1.4]],
-  bande:   [["#3a2514", 1.4], ["#8a6634", 2.2], ["#d4a62a", 0.9], ["#8a6634", 2.2], ["#3a2514", 1.4]],
+  archives: [["#3a2514", 1.4], ["#8a6634", 2.2], ["#d4a62a", 0.9], ["#8a6634", 2.2], ["#3a2514", 1.4]],
   argent:  [["#2f6b3a", 2.4], ["#d4a62a", 0.8], ["#2f6b3a", 2.6], ["#d4a62a", 0.8], ["#2f6b3a", 2.4]],
   royal:   [["#d4a62a", 0.8], ["#1f3a5f", 2], ["#f3d27a", 0.5], ["#b3261e", 2.6], ["#f3d27a", 0.5], ["#1f3a5f", 2], ["#d4a62a", 0.8]],
   voleur:  [["#3e4a3a", 1.6], ["#7d8a6a", 2], ["#c49a5a", 0.8], ["#7d8a6a", 2], ["#3e4a3a", 1.6]],
@@ -918,7 +914,7 @@ const MSPEC = {
   polyvalente:  { shape: "compass", metal: "silver",   field: "blue",   motif: "rose",         ribbon: "arcEnCiel" },
   reveillon:    { shape: "pearl",   metal: "gold",     field: "black",  motif: "champagne",    ribbon: "nouvelAn" },
   coeur:        { shape: "heart",   metal: "gold",     field: "red",    motif: "coeur",        ribbon: "rose" },
-  archiviste:   { shape: "scallop", metal: "bronze",   field: "mat",    motif: "bobine",       ribbon: "bande" },
+  archiviste:   { shape: "scallop", metal: "bronze",   field: "mat",    motif: "pli",          ribbon: "archives" },
   tresoriere:   { shape: "star8",   metal: "gold",     field: "night",  motif: "astre",        ribbon: "argent" },
   parfait:      { shape: "grand",   metal: "gold",     field: "red",    motif: "coffre",       ribbon: "royal", rosette: true },
   pickpocket:   { shape: "oct",     metal: "copper",   field: "green",  motif: "main",         ribbon: "voleur", glove: true },

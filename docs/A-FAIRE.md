@@ -1,6 +1,6 @@
 # Opération 8 mars — À faire
 
-*Check-list courte. Détails dans `PIECES.md`, `BOITE-NOEL.md` et `AUDIOS.md`.*
+*Check-list courte. Détails dans `PIECES.md` et `BOITE-NOEL.md`. Les plis du Commissaire se relisent et se modifient dans Admin → Contenu → Dossier 0803.*
 
 > **Il y a deux carnets différents**
 > - **Le carnet de l'Agent** (scellé n°5) : vierge, il va dans la boîte. C'est le sien, pour noter les indices.
@@ -31,21 +31,20 @@
 - [ ] Préparer la boîte : achats, impressions, vieillissement du papier, étiquettes de scellés (`BOITE-NOEL.md` § 6).
 - [ ] Recopier à la main le mot du Commissaire (scellé n°2).
 - [ ] Imprimer le badge et tester son QR code.
-- [ ] Enregistrer et importer la bande n°1.
 - [ ] Le 24 au soir : remplir la boîte (l'enveloppe n°7 tout au fond), nouer la ficelle, cacheter à la cire, glisser l'ordre de mission sous la ficelle.
 
 ## Janvier
 
 - [ ] Pièce n°5 (un objet à elle, photographié à plat) : avant le 23 janvier.
-- [ ] Bandes n°2 à 5 : avant leur date.
+- [ ] Plis n°2 à 5 : prêts tels quels ; y glisser un détail perso avant leur date (facultatif).
 
 ## Février
 
-- [ ] Bandes n°6 à 9.
+- [ ] Plis n°6 à 9 : idem, surtout le n°7 (14 février).
 - [ ] Reconstitution du 24/02 : saisir l'ordre réel des événements (chronologie « histoire 3 »).
 - [ ] Pièces n°6 et n°9 importées, si ce n'est pas déjà fait.
 
 ## Mars
 
-- [ ] Bandes n°10 et 11.
-- [ ] **Le 8 mars** : après la bande n°11, elle ouvre l'enveloppe. Donne-lui ensuite ton carnet pour qu'elle remette la page contre la bande déchirée.
+- [ ] Plis n°10 et 11 : idem, surtout le n°11 (8 mars).
+- [ ] **Le 8 mars** : après le pli n°11, elle ouvre l'enveloppe. Donne-lui ensuite ton carnet pour qu'elle remette la page contre la bande déchirée.
